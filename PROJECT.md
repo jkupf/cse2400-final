@@ -52,12 +52,12 @@ All three are free and need no key, so nothing secret ends up in a public repo.
 | API | What it gives the site | How it's used |
 | --- | --- | --- |
 | [Met Museum Collection API](https://metmuseum.github.io/) | Object records with images, dates, culture, medium | Each era has a hand-picked list of object IDs. The page fetches each record live and shows it in the fragment card. |
-| [Art Institute of Chicago API](https://api.artic.edu/docs/) | Artwork records plus IIIF images that can be cropped | Fills gaps where the Met is thin (Crusader, Mamluk). IIIF cropping shows just the detail a border was traced from. |
+| [Art Institute of Chicago API](https://api.artic.edu/docs/) | Artwork records plus IIIF images | Fills gaps where the Met is thin (Crusader, Mamluk). IIIF region crops return 403, so show just the traced detail by cropping the full image in CSS. |
 | [iTunes Search API](https://performance-partners.apple.com/search-api) | 30-second music previews | A quiet ambient background layer: one preview per era (oud, Byzantine chant, and so on), off by default with a sound toggle. |
 
 The objects are picked by hand rather than letting a search fill the page. The curation is the originality, and it avoids search results that are broken or off-topic.
 
-Two things to test early: whether the iTunes API allows browser requests from GitHub Pages (it may need a JSONP workaround), and how many of the chosen Met objects actually have public-domain images.
+Tested from the live GitHub Pages site (2026-11-30): all three APIs allow browser requests (CORS `*`), so no JSONP is needed, and iTunes previews play in an `<audio>` element. The Met retired its old `/v1/search`; use `/v1.1/search?q=…&hasImages=true&limit=…` (paginated). Object records still come from `/v1/objects/{id}`. Every object chosen must have `isPublicDomain: true` and a `primaryImageSmall`.
 
 ## Interactions
 
