@@ -31,6 +31,4 @@
     <rect x="-8" y="32" width="208" height="5" fill="#2aa5b5"/>
     <rect x="-8" y="45" width="208" height="3" fill="#1d3889"/>
   </g>
-  <!-- joint between two tiles -->
-  <path d="M0.4 0V48" stroke="#bdb6a6" stroke-width="0.8"/>
 </svg>
