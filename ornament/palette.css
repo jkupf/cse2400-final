@@ -1,0 +1,40 @@
+/* Era palettes. Each era: a ground for the page, an ink for text on it (WCAG AA on the ground),
+   and accents for ornament and rules. Values match the border and divider SVGs, so page and
+   ornament agree; the photos set the hues, but they are shot in dim light, so their raw
+   averages run too dark to use directly. */
+:root {
+  /* herodian: inspiration/herodian/palette-1.jpg (meleke limestone), palette-3.jpg (fresco for ink and red) */
+  --herodian-ground: #e4d3ac;
+  --herodian-ink: #4a3834;
+  --herodian-joint: #8c7b5a;
+  --herodian-red: #624036;
+
+  /* byzantine: inspiration/byzantine/palette-2.jpg and palette-3.jpg (loose tesserae, Met) */
+  --byzantine-ground: #e6dbc0;
+  --byzantine-ink: #3e4a55;
+  --byzantine-gold: #cf9a45;
+  --byzantine-red: #9b4a3c;
+  --byzantine-lapis: #2c4a8a;
+
+  /* early-islamic: inspiration/early-islamic/palette-1.jpg (Dome of the Rock soffits, green and gold) */
+  --early-islamic-ground: #e9e6da;
+  --early-islamic-ink: #336847;
+  --early-islamic-gold: #d2a842;
+  --early-islamic-red: #9e3a2e;
+
+  /* crusader: inspiration/crusader/palette-1.jpg (Melisende Psalter red), palette-2.jpg (dark ink) */
+  --crusader-ground: #dccaa2;
+  --crusader-ink: #2a2017;
+  --crusader-red: #9a2e24;
+
+  /* mamluk: inspiration/mamluk/palette-3.jpg (al-Sallamiyya ablaq: cream, black, brick red) */
+  --mamluk-ground: #e3d8bf;
+  --mamluk-ink: #2d2c2a;
+  --mamluk-red: #9a3b2c;
+
+  /* ottoman: inspiration/ottoman/palette-1.jpg (Dome of the Rock facade tiles: white, cobalt, turquoise) */
+  --ottoman-ground: #f2efe6;
+  --ottoman-ink: #1d3889;
+  --ottoman-turquoise: #2aa5b5;
+  --ottoman-stone: #d9c9a6;
+}

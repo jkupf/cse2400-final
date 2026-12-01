@@ -1,6 +1,6 @@
 """Generate the two mosaic border tiles (Byzantine, Early Islamic) as individual tesserae.
 
-Run: python3 ornament/build-mosaics.py
+Run: python3 ornament/build/build-mosaics.py
 
 Laid the way a mosaicist works:
 1. The motif first, in rows that follow its curves (opus vermiculatum).
@@ -19,7 +19,7 @@ from pathlib import Path
 W, H = 192, 48
 S = H / 18                       # tessera pitch: 18 rows
 COLS = round(W / S)
-OUT = Path(__file__).parent
+OUT = Path(__file__).parent.parent / "border"
 GREY = "0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1"
 HEIGHTS = (0.62, 0.74, 0.86, 1.0)  # how proud of the mortar each tessera sits
 

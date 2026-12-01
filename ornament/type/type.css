@@ -1,0 +1,84 @@
+/* Era heading lettering. Only the letterforms are borrowed; headings stay in English.
+   Fonts load from Google Fonts with the one import below (all SIL Open Font License); Georgia is the fallback.
+   Use: <h2 class="h-herodian">Herodian</h2> */
+@import url("https://fonts.googleapis.com/css2?family=Philosopher:wght@700&family=Reem+Kufi:wght@700&family=Almendra+SC&family=Aref+Ruqaa:wght@700&family=Amiri:wght@700&display=swap");
+
+/* Herodian Scroll: our own Latin capitals in the reed-pen square script of the Dead Sea Scrolls, drawn by
+   build-herodian-font.py after herodian/type-2.jpg (Great Isaiah Scroll); #ink adds carbon ink on a torn scrap of
+   parchment (type-3.jpg, Temple Scroll), with a dry-point ruled line the letters hang from. */
+@font-face {
+  font-family: "Herodian Scroll";
+  src: url(herodian-scroll.woff2) format("woff2");
+  font-display: swap;
+}
+.h-herodian {
+  font: 400 2rem/1.2 "Herodian Scroll", Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  color: #231c17; /* any colour works: #ink reads the letters' opacity, not their colour */
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  padding: .4em 1.3em; /* room for the scrap the filter grows round the words */
+  /* one quarter-opacity line touching each line's roofs; #ink finds it by that exact opacity and runs it across the scrap */
+  background: repeating-linear-gradient(transparent 0 .15em, rgb(0 0 0 / .25) .15em calc(.15em + 1px), transparent 0 1.2em) content-box;
+  filter: url(type-herodian.svg#ink);
+}
+
+/* Philosopher 700 (OFL): the monoline capitals of the mosaic tabula ansata (byzantine/type-1.jpg), set in
+   dark red stone tesserae: the text is clipped to a tessera pattern and #mosaic bevels each cube. */
+.h-byzantine {
+  font: 700 2rem/1.2 Philosopher, Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #7a2e1f; /* fallback where background-clip: text is unsupported */
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><rect x='-0.11' y='0.08' width='2.51' height='2.30' fill='%2393432c'/><rect x='3.08' y='-0.01' width='2.35' height='2.28' fill='%2393432c'/><rect x='5.86' y='0.08' width='2.37' height='2.50' fill='%237a2e1f'/><rect x='9.06' y='-0.06' width='2.52' height='2.44' fill='%237a2e1f'/><rect x='12.12' y='-0.11' width='2.21' height='2.42' fill='%2393432c'/><rect x='15.06' y='0.11' width='2.49' height='2.41' fill='%2393432c'/><rect x='-2.94' y='0.11' width='2.49' height='2.41' fill='%2393432c'/><rect x='0.02' y='-0.04' width='2.47' height='2.50' fill='%236b281c'/><rect x='1.63' y='2.98' width='2.57' height='2.57' fill='%237a2e1f'/><rect x='4.41' y='3.12' width='2.54' height='2.25' fill='%236b281c'/><rect x='7.62' y='3.11' width='2.40' height='2.59' fill='%237f3322'/><rect x='10.60' y='3.04' width='2.32' height='2.44' fill='%2393432c'/><rect x='13.60' y='3.00' width='2.44' height='2.21' fill='%238c3a26'/><rect x='16.57' y='2.98' width='2.47' height='2.35' fill='%236b281c'/><rect x='-1.43' y='2.98' width='2.47' height='2.35' fill='%237a2e1f'/><rect x='1.48' y='3.00' width='2.51' height='2.41' fill='%2393432c'/><rect x='-0.04' y='6.06' width='2.39' height='2.32' fill='%237f3322'/><rect x='3.03' y='5.97' width='2.27' height='2.40' fill='%237a2e1f'/><rect x='6.08' y='6.01' width='2.54' height='2.29' fill='%237f3322'/><rect x='8.95' y='6.08' width='2.34' height='2.56' fill='%237f3322'/><rect x='12.03' y='6.06' width='2.35' height='2.54' fill='%237f3322'/><rect x='15.09' y='6.00' width='2.42' height='2.37' fill='%237a2e1f'/><rect x='-2.91' y='6.00' width='2.42' height='2.37' fill='%2393432c'/><rect x='0.11' y='6.02' width='2.28' height='2.40' fill='%2393432c'/><rect x='1.59' y='8.98' width='2.20' height='2.42' fill='%237f3322'/><rect x='4.45' y='9.02' width='2.52' height='2.45' fill='%237f3322'/><rect x='7.53' y='9.09' width='2.52' height='2.52' fill='%236b281c'/><rect x='10.36' y='9.11' width='2.23' height='2.55' fill='%2393432c'/><rect x='13.35' y='9.06' width='2.30' height='2.24' fill='%237f3322'/><rect x='16.41' y='8.95' width='2.27' height='2.30' fill='%238c3a26'/><rect x='-1.59' y='8.95' width='2.27' height='2.30' fill='%236b281c'/><rect x='1.54' y='8.95' width='2.48' height='2.40' fill='%237a2e1f'/><rect x='-0.14' y='11.97' width='2.37' height='2.28' fill='%237a2e1f'/><rect x='2.93' y='12.06' width='2.59' height='2.59' fill='%2393432c'/><rect x='6.10' y='11.88' width='2.21' height='2.26' fill='%238c3a26'/><rect x='8.98' y='12.00' width='2.37' height='2.53' fill='%237f3322'/><rect x='11.99' y='12.01' width='2.21' height='2.47' fill='%236b281c'/><rect x='15.05' y='11.98' width='2.49' height='2.25' fill='%238c3a26'/><rect x='-2.95' y='11.98' width='2.49' height='2.25' fill='%237a2e1f'/><rect x='17.94' y='12.09' width='2.32' height='2.58' fill='%238c3a26'/><rect x='-0.06' y='12.09' width='2.32' height='2.58' fill='%2393432c'/><rect x='1.52' y='14.91' width='2.42' height='2.54' fill='%237f3322'/><rect x='4.60' y='15.11' width='2.43' height='2.27' fill='%237f3322'/><rect x='7.50' y='14.97' width='2.34' height='2.28' fill='%2393432c'/><rect x='10.53' y='15.00' width='2.58' height='2.36' fill='%237f3322'/><rect x='13.50' y='14.96' width='2.55' height='2.56' fill='%237a2e1f'/><rect x='16.40' y='15.09' width='2.52' height='2.43' fill='%238c3a26'/><rect x='-1.60' y='15.09' width='2.52' height='2.43' fill='%236b281c'/><rect x='1.48' y='14.94' width='2.24' height='2.35' fill='%237f3322'/></svg>");
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: url(type-filters.svg#mosaic);
+}
+
+/* Reem Kufi 700 (OFL): early Kufic's flat baseline and heavy strokes (early-islamic/type-1.jpg, type-2.jpg), in gold
+   glass tesserae on a green tessera band, like the Dome of the Rock's inscription band; #mosaic-glass makes the gold flash. */
+.h-early-islamic {
+  font: 700 1.9rem/1.2 "Reem Kufi", Georgia, serif;
+  letter-spacing: .06em;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  padding: .25em .9em;
+  color: #f5c842;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><rect x='0.14' y='0.11' width='2.24' height='2.25' fill='%23ffd65c'/><rect x='3.07' y='0.04' width='2.34' height='2.46' fill='%23f0bf38'/><rect x='5.86' y='0.04' width='2.61' height='2.47' fill='%23f0bf38'/><rect x='9.13' y='0.01' width='2.39' height='2.32' fill='%23f5c842'/><rect x='12.11' y='-0.03' width='2.58' height='2.57' fill='%23ffe07a'/><rect x='15.12' y='0.01' width='2.44' height='2.31' fill='%23f5c842'/><rect x='-2.88' y='0.01' width='2.44' height='2.31' fill='%23ffd65c'/><rect x='17.95' y='-0.09' width='2.42' height='2.61' fill='%23f0bf38'/><rect x='-0.05' y='-0.09' width='2.42' height='2.61' fill='%23ffd65c'/><rect x='1.65' y='2.99' width='2.38' height='2.42' fill='%23eab52c'/><rect x='4.59' y='2.96' width='2.60' height='2.60' fill='%23ffd65c'/><rect x='7.64' y='2.98' width='2.51' height='2.48' fill='%23ffd65c'/><rect x='10.50' y='3.10' width='2.42' height='2.54' fill='%23eab52c'/><rect x='13.55' y='2.99' width='2.57' height='2.36' fill='%23f0bf38'/><rect x='16.57' y='3.00' width='2.31' height='2.35' fill='%23ffd65c'/><rect x='-1.43' y='3.00' width='2.31' height='2.35' fill='%23f0bf38'/><rect x='1.43' y='3.10' width='2.34' height='2.59' fill='%23f0bf38'/><rect x='0.02' y='6.00' width='2.46' height='2.38' fill='%23ffd65c'/><rect x='3.00' y='5.97' width='2.49' height='2.56' fill='%23eab52c'/><rect x='6.07' y='6.10' width='2.29' height='2.51' fill='%23f5c842'/><rect x='9.02' y='5.89' width='2.45' height='2.49' fill='%23f5c842'/><rect x='12.08' y='5.91' width='2.32' height='2.54' fill='%23f5c842'/><rect x='14.98' y='6.05' width='2.23' height='2.36' fill='%23ffd65c'/><rect x='17.92' y='5.89' width='2.26' height='2.25' fill='%23f5c842'/><rect x='-0.08' y='5.89' width='2.26' height='2.25' fill='%23f5c842'/><rect x='1.46' y='8.91' width='2.59' height='2.51' fill='%23f0bf38'/><rect x='4.56' y='8.97' width='2.24' height='2.61' fill='%23ffd65c'/><rect x='7.64' y='8.88' width='2.59' height='2.46' fill='%23f5c842'/><rect x='10.44' y='9.00' width='2.34' height='2.44' fill='%23f0bf38'/><rect x='13.57' y='9.10' width='2.51' height='2.56' fill='%23ffd65c'/><rect x='16.49' y='8.93' width='2.48' height='2.34' fill='%23f5c842'/><rect x='-1.51' y='8.93' width='2.48' height='2.34' fill='%23f5c842'/><rect x='1.48' y='9.09' width='2.27' height='2.45' fill='%23ffe07a'/><rect x='-0.00' y='11.96' width='2.56' height='2.35' fill='%23eab52c'/><rect x='3.03' y='11.98' width='2.23' height='2.44' fill='%23ffd65c'/><rect x='6.05' y='11.94' width='2.27' height='2.29' fill='%23ffe07a'/><rect x='9.04' y='12.00' width='2.60' height='2.58' fill='%23ffd65c'/><rect x='11.92' y='11.99' width='2.32' height='2.45' fill='%23f0bf38'/><rect x='15.09' y='12.03' width='2.36' height='2.49' fill='%23eab52c'/><rect x='-2.91' y='12.03' width='2.36' height='2.49' fill='%23f0bf38'/><rect x='0.08' y='11.92' width='2.37' height='2.28' fill='%23f0bf38'/><rect x='1.57' y='14.94' width='2.26' height='2.29' fill='%23ffd65c'/><rect x='4.38' y='14.89' width='2.48' height='2.40' fill='%23f0bf38'/><rect x='7.54' y='14.93' width='2.57' height='2.60' fill='%23ffe07a'/><rect x='10.48' y='14.89' width='2.45' height='2.56' fill='%23f0bf38'/><rect x='13.52' y='15.10' width='2.48' height='2.41' fill='%23f5c842'/><rect x='16.51' y='15.10' width='2.46' height='2.33' fill='%23eab52c'/><rect x='-1.49' y='15.10' width='2.46' height='2.33' fill='%23eab52c'/><rect x='1.36' y='15.04' width='2.26' height='2.34' fill='%23f5c842'/></svg>"), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect x='-0.08' y='0.01' width='3.15' height='3.27' fill='%2316473a'/><rect x='3.87' y='-0.12' width='3.40' height='3.09' fill='%230f3326'/><rect x='7.91' y='0.05' width='3.24' height='3.25' fill='%230c2c22'/><rect x='12.04' y='-0.08' width='3.29' height='3.41' fill='%2316473a'/><rect x='15.97' y='-0.12' width='3.36' height='3.04' fill='%2316473a'/><rect x='19.86' y='0.07' width='3.39' height='3.10' fill='%2316473a'/><rect x='-0.14' y='0.07' width='3.39' height='3.10' fill='%230c2c22'/><rect x='2.06' y='4.10' width='3.17' height='3.38' fill='%230c2c22'/><rect x='6.14' y='3.91' width='3.15' height='2.98' fill='%230c2c22'/><rect x='9.92' y='4.11' width='3.19' height='3.29' fill='%23174536'/><rect x='13.98' y='4.08' width='3.26' height='3.24' fill='%230c2c22'/><rect x='18.03' y='4.10' width='3.31' height='3.44' fill='%23174536'/><rect x='-1.97' y='4.10' width='3.31' height='3.44' fill='%2316473a'/><rect x='2.05' y='3.92' width='3.41' height='3.46' fill='%2316473a'/><rect x='0.02' y='8.05' width='3.07' height='3.39' fill='%2316473a'/><rect x='3.93' y='7.91' width='3.21' height='3.29' fill='%230c2c22'/><rect x='7.88' y='8.07' width='3.17' height='3.04' fill='%23174536'/><rect x='11.98' y='7.98' width='3.02' height='3.27' fill='%23123a2c'/><rect x='15.96' y='8.02' width='3.25' height='3.44' fill='%23174536'/><rect x='0.00' y='8.12' width='3.12' height='3.00' fill='%2316473a'/><rect x='2.01' y='12.11' width='3.47' height='3.11' fill='%23174536'/><rect x='5.90' y='11.89' width='3.41' height='3.12' fill='%230f3326'/><rect x='10.12' y='11.97' width='3.20' height='3.23' fill='%2316473a'/><rect x='14.05' y='11.90' width='3.47' height='3.38' fill='%23174536'/><rect x='17.98' y='12.05' width='3.08' height='3.12' fill='%23174536'/><rect x='-2.02' y='12.05' width='3.08' height='3.12' fill='%2316473a'/><rect x='1.94' y='11.96' width='3.37' height='3.47' fill='%23174536'/><rect x='-0.14' y='16.03' width='3.29' height='2.99' fill='%23174536'/><rect x='3.99' y='16.04' width='3.14' height='3.33' fill='%230c2c22'/><rect x='7.86' y='15.89' width='3.31' height='3.46' fill='%23174536'/><rect x='12.04' y='15.95' width='3.27' height='3.05' fill='%230f3326'/><rect x='15.94' y='15.97' width='3.27' height='3.12' fill='%230c2c22'/><rect x='19.88' y='16.08' width='3.47' height='3.32' fill='%230f3326'/><rect x='-0.12' y='16.08' width='3.47' height='3.32' fill='%23174536'/></svg>");
+  -webkit-background-clip: text, padding-box;
+  background-clip: text, padding-box;
+  -webkit-text-fill-color: transparent;
+  filter: url(type-filters.svg#mosaic-glass);
+}
+
+/* Almendra SC (OFL): Romanesque display capitals of mixed widths (crusader/type-1.jpg, Walsingham Bible),
+   V-cut into tooled limestone with worn red ochre in the groove (#carve). */
+.h-crusader {
+  font: 400 2rem/1.2 "Almendra SC", Georgia, serif;
+  letter-spacing: .08em;
+  color: #9a2e24;
+  filter: url(type-filters.svg#carve);
+}
+
+/* Aref Ruqaa (OFL): the tall verticals over a flowing baseline of Mamluk thuluth (mamluk/type-1.jpg, type-2.jpg),
+   as dark stone paste inlaid in the cream limestone (#inlay). */
+.h-mamluk {
+  font: 700 1.9rem/1.3 "Aref Ruqaa", Georgia, serif;
+  letter-spacing: .02em;
+  color: #2d2c2a;
+  filter: url(type-filters.svg#inlay);
+}
+
+/* Amiri (OFL): a refined naskh-tradition serif for the Jaffa Gate thuluth cartouches (ottoman/type-1.jpg, type-2.jpg),
+   brushed in cobalt under a clear Iznik glaze (#glaze). */
+.h-ottoman {
+  font: 700 1.8rem/1.3 Amiri, Georgia, serif;
+  letter-spacing: .04em;
+  color: #1d3889;
+  filter: url(type-filters.svg#glaze);
+}
