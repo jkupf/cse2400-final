@@ -13,7 +13,21 @@
   section { max-width: none; padding: 0 0 3rem; }
   h2 { font-size: 1rem; font-weight: normal; margin: 2rem 0 .5rem; }
   .border { height: 48px; background-repeat: repeat-x; }
-  .divider { display: block; margin: 1rem auto 0; }
+  /* Frame demo: sizes are the 48px border height plus whole 192px repeats, so each side meets its corner where build-corners.py joins them. */
+  .frame { position: relative; width: 480px; height: 288px; margin: 1rem auto 0; }
+  .frame > * { position: absolute; left: 0; top: 0; }
+  .frame i { height: 48px; background: var(--border) repeat-x; transform-origin: top left; }
+  .frame .top { left: 48px; top: 0; width: 384px; }
+  .frame .right { left: 480px; top: 48px; width: 192px; transform: rotate(90deg); }
+  .frame .bottom { left: 432px; top: 288px; width: 384px; transform: rotate(180deg); }
+  .frame .left { left: 0; top: 240px; width: 192px; transform: rotate(-90deg); }
+  /* the other corners are the top-left one rotated, never mirrored. will-change rasterises each corner upright and
+     rotates the bitmap: Chrome blacks out the lighting filter when it draws the SVG already rotated. */
+  .frame .corner { will-change: transform; }
+  .frame .tr { left: 432px; transform: rotate(90deg); }
+  .frame .br { left: 432px; top: 240px; transform: rotate(180deg); }
+  .frame .bl { top: 240px; transform: rotate(-90deg); }
+  .frame .divider { left: 48px; top: 48px; width: 384px; height: 192px; object-fit: contain; }
   .era { padding: 1rem 0 2rem; }
   .pieces { display: flex; gap: 2rem; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
   .swatches { display: flex; gap: .25rem; list-style: none; padding: 0; margin: 0; }
@@ -34,9 +48,12 @@
   <article class="era" style="background-image: url(ornament/texture/herodian-texture.svg); color: var(--herodian-ink)">
     <h2 class="h-herodian">Herodian</h2>
     <div class="border" style="background-image: url(ornament/border/herodian-border.svg)" role="img" aria-label="Herodian border"></div>
-    <img class="divider" src="ornament/divider/herodian-divider.svg" width="480" height="120" alt="Herodian divider: Wilson's Arch">
+    <div class="frame" style="--border: url(ornament/border/herodian-border.svg)">
+      <i class="top"></i><i class="right"></i><i class="bottom"></i><i class="left"></i>
+      <img class="corner tl" src="ornament/corner/herodian-corner.svg" width="48" height="48" alt=""><img class="corner tr" src="ornament/corner/herodian-corner.svg" width="48" height="48" alt=""><img class="corner br" src="ornament/corner/herodian-corner.svg" width="48" height="48" alt=""><img class="corner bl" src="ornament/corner/herodian-corner.svg" width="48" height="48" alt="">
+      <img class="divider" src="ornament/divider/herodian-divider.svg" width="480" height="120" alt="Herodian divider: Wilson's Arch">
+    </div>
     <div class="pieces">
-      <img src="ornament/corner/herodian-corner.svg" width="48" height="48" alt="Herodian corner">
       <img src="ornament/vignette/herodian-vignette.svg" width="240" height="200" alt="Herodian vignette: Temple Mount platform">
       <ul class="swatches" aria-label="Herodian palette: ground, ink, joint, red"><li style="background: var(--herodian-ground)" title="ground"></li><li style="background: var(--herodian-ink)" title="ink"></li><li style="background: var(--herodian-joint)" title="joint"></li><li style="background: var(--herodian-red)" title="red"></li></ul>
     </div>
@@ -44,9 +61,12 @@
   <article class="era" style="background-image: url(ornament/texture/byzantine-texture.svg); color: var(--byzantine-ink)">
     <h2 class="h-byzantine">Byzantine</h2>
     <div class="border" style="background-image: url(ornament/border/byzantine-border.svg)" role="img" aria-label="Byzantine border"></div>
-    <img class="divider" src="ornament/divider/byzantine-divider.svg" width="480" height="120" alt="Byzantine divider: basilica arcade">
+    <div class="frame" style="--border: url(ornament/border/byzantine-border.svg)">
+      <i class="top"></i><i class="right"></i><i class="bottom"></i><i class="left"></i>
+      <img class="corner tl" src="ornament/corner/byzantine-corner.svg" width="48" height="48" alt=""><img class="corner tr" src="ornament/corner/byzantine-corner.svg" width="48" height="48" alt=""><img class="corner br" src="ornament/corner/byzantine-corner.svg" width="48" height="48" alt=""><img class="corner bl" src="ornament/corner/byzantine-corner.svg" width="48" height="48" alt="">
+      <img class="divider" src="ornament/divider/byzantine-divider.svg" width="480" height="120" alt="Byzantine divider: basilica arcade">
+    </div>
     <div class="pieces">
-      <img src="ornament/corner/byzantine-corner.svg" width="48" height="48" alt="Byzantine corner">
       <img src="ornament/vignette/byzantine-vignette.svg" width="240" height="200" alt="Byzantine vignette: Holy Sepulchre rotunda and basilica">
       <ul class="swatches" aria-label="Byzantine palette: ground, ink, gold, red, lapis"><li style="background: var(--byzantine-ground)" title="ground"></li><li style="background: var(--byzantine-ink)" title="ink"></li><li style="background: var(--byzantine-gold)" title="gold"></li><li style="background: var(--byzantine-red)" title="red"></li><li style="background: var(--byzantine-lapis)" title="lapis"></li></ul>
     </div>
@@ -54,9 +74,12 @@
   <article class="era" style="background-image: url(ornament/texture/early-islamic-texture.svg); color: var(--early-islamic-ink)">
     <h2 class="h-early-islamic">Early Islamic</h2>
     <div class="border" style="background-image: url(ornament/border/early-islamic-border.svg)" role="img" aria-label="Early Islamic border"></div>
-    <img class="divider" src="ornament/divider/early-islamic-divider.svg" width="480" height="120" alt="Early Islamic divider: Dome of the Rock arcade">
+    <div class="frame" style="--border: url(ornament/border/early-islamic-border.svg)">
+      <i class="top"></i><i class="right"></i><i class="bottom"></i><i class="left"></i>
+      <img class="corner tl" src="ornament/corner/early-islamic-corner.svg" width="48" height="48" alt=""><img class="corner tr" src="ornament/corner/early-islamic-corner.svg" width="48" height="48" alt=""><img class="corner br" src="ornament/corner/early-islamic-corner.svg" width="48" height="48" alt=""><img class="corner bl" src="ornament/corner/early-islamic-corner.svg" width="48" height="48" alt="">
+      <img class="divider" src="ornament/divider/early-islamic-divider.svg" width="480" height="120" alt="Early Islamic divider: Dome of the Rock arcade">
+    </div>
     <div class="pieces">
-      <img src="ornament/corner/early-islamic-corner.svg" width="48" height="48" alt="Early Islamic corner">
       <img src="ornament/vignette/early-islamic-vignette.svg" width="240" height="200" alt="Early Islamic vignette: Dome of the Rock">
       <ul class="swatches" aria-label="Early Islamic palette: ground, ink, gold, red"><li style="background: var(--early-islamic-ground)" title="ground"></li><li style="background: var(--early-islamic-ink)" title="ink"></li><li style="background: var(--early-islamic-gold)" title="gold"></li><li style="background: var(--early-islamic-red)" title="red"></li></ul>
     </div>
@@ -64,9 +87,12 @@
   <article class="era" style="background-image: url(ornament/texture/crusader-texture.svg); color: var(--crusader-ink)">
     <h2 class="h-crusader">Crusader</h2>
     <div class="border" style="background-image: url(ornament/border/crusader-border.svg)" role="img" aria-label="Crusader border"></div>
-    <img class="divider" src="ornament/divider/crusader-divider.svg" width="480" height="120" alt="Crusader divider: Holy Sepulchre twin portals">
+    <div class="frame" style="--border: url(ornament/border/crusader-border.svg)">
+      <i class="top"></i><i class="right"></i><i class="bottom"></i><i class="left"></i>
+      <img class="corner tl" src="ornament/corner/crusader-corner.svg" width="48" height="48" alt=""><img class="corner tr" src="ornament/corner/crusader-corner.svg" width="48" height="48" alt=""><img class="corner br" src="ornament/corner/crusader-corner.svg" width="48" height="48" alt=""><img class="corner bl" src="ornament/corner/crusader-corner.svg" width="48" height="48" alt="">
+      <img class="divider" src="ornament/divider/crusader-divider.svg" width="480" height="120" alt="Crusader divider: Holy Sepulchre twin portals">
+    </div>
     <div class="pieces">
-      <img src="ornament/corner/crusader-corner.svg" width="48" height="48" alt="Crusader corner">
       <img src="ornament/vignette/crusader-vignette.svg" width="240" height="200" alt="Crusader vignette: Holy Sepulchre south front">
       <ul class="swatches" aria-label="Crusader palette: ground, ink, red"><li style="background: var(--crusader-ground)" title="ground"></li><li style="background: var(--crusader-ink)" title="ink"></li><li style="background: var(--crusader-red)" title="red"></li></ul>
     </div>
@@ -74,9 +100,12 @@
   <article class="era" style="background-image: url(ornament/texture/mamluk-texture.svg); color: var(--mamluk-ink)">
     <h2 class="h-mamluk">Mamluk</h2>
     <div class="border" style="background-image: url(ornament/border/mamluk-border.svg)" role="img" aria-label="Mamluk border"></div>
-    <img class="divider" src="ornament/divider/mamluk-divider.svg" width="480" height="120" alt="Mamluk divider: ablaq portal">
+    <div class="frame" style="--border: url(ornament/border/mamluk-border.svg)">
+      <i class="top"></i><i class="right"></i><i class="bottom"></i><i class="left"></i>
+      <img class="corner tl" src="ornament/corner/mamluk-corner.svg" width="48" height="48" alt=""><img class="corner tr" src="ornament/corner/mamluk-corner.svg" width="48" height="48" alt=""><img class="corner br" src="ornament/corner/mamluk-corner.svg" width="48" height="48" alt=""><img class="corner bl" src="ornament/corner/mamluk-corner.svg" width="48" height="48" alt="">
+      <img class="divider" src="ornament/divider/mamluk-divider.svg" width="480" height="120" alt="Mamluk divider: ablaq portal">
+    </div>
     <div class="pieces">
-      <img src="ornament/corner/mamluk-corner.svg" width="48" height="48" alt="Mamluk corner">
       <img src="ornament/vignette/mamluk-vignette.svg" width="240" height="200" alt="Mamluk vignette: Sabil of Qaitbay">
       <ul class="swatches" aria-label="Mamluk palette: ground, ink, red"><li style="background: var(--mamluk-ground)" title="ground"></li><li style="background: var(--mamluk-ink)" title="ink"></li><li style="background: var(--mamluk-red)" title="red"></li></ul>
     </div>
@@ -84,9 +113,12 @@
   <article class="era" style="background-image: url(ornament/texture/ottoman-texture.svg); color: var(--ottoman-ink)">
     <h2 class="h-ottoman">Ottoman</h2>
     <div class="border" style="background-image: url(ornament/border/ottoman-border.svg)" role="img" aria-label="Ottoman border"></div>
-    <img class="divider" src="ornament/divider/ottoman-divider.svg" width="480" height="120" alt="Ottoman divider: Damascus Gate">
+    <div class="frame" style="--border: url(ornament/border/ottoman-border.svg)">
+      <i class="top"></i><i class="right"></i><i class="bottom"></i><i class="left"></i>
+      <img class="corner tl" src="ornament/corner/ottoman-corner.svg" width="48" height="48" alt=""><img class="corner tr" src="ornament/corner/ottoman-corner.svg" width="48" height="48" alt=""><img class="corner br" src="ornament/corner/ottoman-corner.svg" width="48" height="48" alt=""><img class="corner bl" src="ornament/corner/ottoman-corner.svg" width="48" height="48" alt="">
+      <img class="divider" src="ornament/divider/ottoman-divider.svg" width="480" height="120" alt="Ottoman divider: Damascus Gate">
+    </div>
     <div class="pieces">
-      <img src="ornament/corner/ottoman-corner.svg" width="48" height="48" alt="Ottoman corner">
       <img src="ornament/vignette/ottoman-vignette.svg" width="240" height="200" alt="Ottoman vignette: Damascus Gate and wall">
       <ul class="swatches" aria-label="Ottoman palette: ground, ink, turquoise, stone"><li style="background: var(--ottoman-ground)" title="ground"></li><li style="background: var(--ottoman-ink)" title="ink"></li><li style="background: var(--ottoman-turquoise)" title="turquoise"></li><li style="background: var(--ottoman-stone)" title="stone"></li></ul>
     </div>
