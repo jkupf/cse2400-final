@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palimpsest: The Old City of Jerusalem, Layer by Layer</title>
+<meta name="description" content="A scrolling story through the Old City of Jerusalem in which the page itself is rewritten era by era, using ornament traced from real museum artifacts.">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #e9e1d0; color: #3b3326; font: 18px/1.5 Georgia, serif; }
+  main { max-width: 32rem; padding: 2rem; text-align: center; }
+  h1 { font-weight: normal; letter-spacing: .2em; text-transform: uppercase; }
+  figure { margin: 2rem 0 0; }
+  img { max-width: 100%; height: auto; }
+  figcaption { font-size: .85rem; margin-top: .5rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Palimpsest</h1>
+  <p>A palimpsest is a page scraped clean and written over, where the older text still shows through.</p>
+  <figure id="fragment" aria-live="polite"><figcaption>Loading a fragment from the Met…</figcaption></figure>
+</main>
+<script>
+  // Phase 1 gate: prove a live Met object renders on GitHub Pages.
+  const fig = document.getElementById('fragment');
+  fetch('https://collectionapi.metmuseum.org/public/collection/v1/objects/447013')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(o => {
+      fig.innerHTML = '';
+      const img = new Image();
+      img.src = o.primaryImageSmall;
+      img.alt = o.title;
+      const cap = document.createElement('figcaption');
+      const a = document.createElement('a');
+      a.href = o.objectURL;
+      a.textContent = `${o.title}, ${o.objectDate}`;
+      cap.append(a, ' · The Metropolitan Museum of Art');
+      fig.append(img, cap);
+    })
+    .catch(() => { fig.querySelector('figcaption').textContent = 'The Met could not be reached.'; });
+</script>
+</body>
+</html>
