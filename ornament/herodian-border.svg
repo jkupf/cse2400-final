@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="48" viewBox="0 0 192 48">
+  <!-- Herodian border: rosette, palm frond, rosette, between rope bands, incised in meleke limestone. After inspiration/herodian/border-1.jpg (Louvre AO5049 ossuary, Pierre-Yves Beaudouin, CC BY-SA 4.0). -->
+  <defs>
+    <!-- The carving's alpha is the depth map: lit from the top left, grooves catch shadow on one wall and light on the other. -->
+    <filter id="carve" filterUnits="userSpaceOnUse" x="-8" y="0" width="208" height="48" color-interpolation-filters="sRGB">
+      <!-- only fine noise is lit: broad noise has too few height steps and lights up as contour lines -->
+      <feTurbulence x="0" y="0" width="192" height="48" type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" stitchTiles="stitch"/><feTile result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.09 0 0 0 0" result="bump"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="0.7" result="cut"/>
+      <feComposite in="bump" in2="cut" operator="arithmetic" k2="1" k3="-0.42" k4="0.42" result="height"/>
+      <feDiffuseLighting in="height" surfaceScale="2.6" diffuseConstant="1" lighting-color="#fff" result="light">
+        <feDistantLight azimuth="225" elevation="50"/>
+      </feDiffuseLighting>
+      <feTurbulence x="0" y="0" width="192" height="48" type="fractalNoise" baseFrequency="0.03 0.07" numOctaves="3" seed="11" stitchTiles="stitch"/><feTile/>
+      <feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="stain"/>
+      <feFlood flood-color="#e4d3ac" result="base"/>
+      <feComposite in="base" in2="stain" operator="arithmetic" k2="1" k3="0.4" k4="-0.2" result="stone"/>
+      <feTurbulence x="0" y="0" width="192" height="48" type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" stitchTiles="stitch"/><feTile/>
+      <feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="grain"/>
+      <feComposite in="stone" in2="grain" operator="arithmetic" k2="1" k3="0.25" k4="-0.125" result="grained"/>
+      <feComposite in="grained" in2="light" operator="arithmetic" k1="1.32"/>
+    </filter>
+    <g id="unit" fill="none" stroke="#000" stroke-width="1.2">
+      <path d="M54 9V39M57 9V39M87 9V39M90 9V39"/>
+      <circle cx="26" cy="24" r="15.5"/>
+      <circle cx="26" cy="24" r="14" stroke-width="0.8"/>
+      <path d="M26 24A14 14 0 0 1 40 24A14 14 0 0 1 26 24M26 24A14 14 0 0 1 33 36.12A14 14 0 0 1 26 24M26 24A14 14 0 0 1 19 36.12A14 14 0 0 1 26 24M26 24A14 14 0 0 1 12 24A14 14 0 0 1 26 24M26 24A14 14 0 0 1 19 11.88A14 14 0 0 1 26 24M26 24A14 14 0 0 1 33 11.88A14 14 0 0 1 26 24"/>
+      <circle cx="26" cy="24" r="1.6" fill="#000"/>
+      <g stroke-width="1.8" stroke-linecap="round">
+        <path d="M72 38V11"/>
+        <path d="M72 14L66 10M72 14L78 10M72 19L64.5 14.5M72 19L79.5 14.5M72 24L64 19M72 24L80 19M72 29L64 24M72 29L80 24M72 34L64.5 29M72 34L79.5 29"/>
+      </g>
+    </g>
+  </defs>
+  <g filter="url(#carve)">
+    <g id="bands" fill="none" stroke="#000" stroke-width="1.1">
+      <path d="M0 1H192M0 7H192M0 41H192M0 47H192"/>
+      <path d="M0 6L4 2M4 6L8 2M8 6L12 2M12 6L16 2M16 6L20 2M20 6L24 2M24 6L28 2M28 6L32 2M32 6L36 2M36 6L40 2M40 6L44 2M44 6L48 2M48 6L52 2M52 6L56 2M56 6L60 2M60 6L64 2M64 6L68 2M68 6L72 2M72 6L76 2M76 6L80 2M80 6L84 2M84 6L88 2M88 6L92 2M92 6L96 2M96 6L100 2M100 6L104 2M104 6L108 2M108 6L112 2M112 6L116 2M116 6L120 2M120 6L124 2M124 6L128 2M128 6L132 2M132 6L136 2M136 6L140 2M140 6L144 2M144 6L148 2M148 6L152 2M152 6L156 2M156 6L160 2M160 6L164 2M164 6L168 2M168 6L172 2M172 6L176 2M176 6L180 2M180 6L184 2M184 6L188 2M188 6L192 2M0 46L4 42M4 46L8 42M8 46L12 42M12 46L16 42M16 46L20 42M20 46L24 42M24 46L28 42M28 46L32 42M32 46L36 42M36 46L40 42M40 46L44 42M44 46L48 42M48 46L52 42M52 46L56 42M56 46L60 42M60 46L64 42M64 46L68 42M68 46L72 42M72 46L76 42M76 46L80 42M80 46L84 42M84 46L88 42M88 46L92 42M92 46L96 42M96 46L100 42M100 46L104 42M104 46L108 42M108 46L112 42M112 46L116 42M116 46L120 42M120 46L124 42M124 46L128 42M128 46L132 42M132 46L136 42M136 46L140 42M140 46L144 42M144 46L148 42M148 46L152 42M152 46L156 42M156 46L160 42M160 46L164 42M164 46L168 42M168 46L172 42M172 46L176 42M176 46L180 42M180 46L184 42M184 46L188 42M188 46L192 42"/>
+    </g>
+    <!-- copies past both edges so the lighting sees the same neighbours at each seam -->
+    <use href="#bands" x="-192"/>
+    <use href="#bands" x="192"/>
+    <use href="#unit" x="-96"/>
+    <use href="#unit"/>
+    <use href="#unit" x="96"/>
+    <use href="#unit" x="192"/>
+  </g>
+</svg>
