@@ -1,0 +1,183 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { project, unproject } from './geo.js';
+
+const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
+const HAZE = 0xe9e1d0; // the page background, so the city fades into the paper
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const ACCENT = { herodian: 'red', byzantine: 'gold', 'early-islamic': 'gold', crusader: 'red', mamluk: 'red', ottoman: 'turquoise' };
+
+const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
+
+// Squash geometry toward its own base, so a building can rise without lifting the ground under it.
+function riseChunk(rise) {
+  return shader => {
+    shader.uniforms.uRise = rise;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uRise;\nattribute float ground;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y = ground + (transformed.y - ground) * uRise;');
+  };
+}
+
+function fill(geo, name, value) {
+  geo.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(value), 1));
+}
+
+function hash(s) {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
+export async function buildCity(scene) {
+  const [osm, terrain, landmarks] = await Promise.all([
+    getJSON('data/oldcity.geojson'),
+    getJSON('data/terrain.json'),
+    getJSON('data/landmarks.json').catch(() => []), // the city still renders before landmarks exist
+  ]);
+
+  // Terrain: row 0 is the north edge, column 0 the west edge, both edges included.
+  const { bbox: [south, west, north, east], w, h, heights } = terrain;
+  function heightAt(x, z) {
+    const [lon, lat] = unproject(x, z);
+    const c = Math.min(Math.max((lon - west) / (east - west) * (w - 1), 0), w - 1.001);
+    const r = Math.min(Math.max((north - lat) / (north - south) * (h - 1), 0), h - 1.001);
+    const c0 = Math.floor(c), r0 = Math.floor(r), fc = c - c0, fr = r - r0;
+    const at = (rr, cc) => heights[rr * w + cc];
+    return (at(r0, c0) * (1 - fc) + at(r0, c0 + 1) * fc) * (1 - fr) + (at(r0 + 1, c0) * (1 - fc) + at(r0 + 1, c0 + 1) * fc) * fr;
+  }
+
+  const [x0, z0] = project(west, north), [x1, z1] = project(east, south);
+  const ground = new THREE.PlaneGeometry(x1 - x0, z1 - z0, w - 1, h - 1);
+  ground.rotateX(-Math.PI / 2);
+  ground.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  const pos = ground.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
+  ground.computeVertexNormals();
+  const clay = new THREE.Color(css('--herodian-ground')).lerp(new THREE.Color(0xffffff), 0.35);
+  const terrainMesh = new THREE.Mesh(ground, new THREE.MeshLambertMaterial({ color: clay }));
+  terrainMesh.receiveShadow = true;
+  scene.add(terrainMesh);
+
+  // Groups: each era plus `later` for everything not tied to a landmark.
+  const eraOf = new Map(landmarks.map(l => [l.osm, l.era]));
+  const parts = {};
+  const groups = {};
+  for (const name of [...ERAS, 'later']) {
+    groups[name] = new THREE.Group();
+    groups[name].name = name;
+    groups[name].userData = { rise: { value: 1 }, buildings: [] };
+    parts[name] = { solids: [], edges: [] };
+  }
+
+  // Every solid is baked into world space, so `ground` in the shader is a world height.
+  // Each piece is [geometry, base]; edges are built per piece, since EdgesGeometry drops `ground`.
+  function add(era, props, pieces) {
+    const g = groups[era], bid = g.userData.buildings.length;
+    g.userData.buildings.push({ osm: props.osm, name: props['name:en'] || props.name || '', era });
+    for (const [geo, base] of pieces) {
+      geo.deleteAttribute('uv');
+      fill(geo, 'ground', base);
+      fill(geo, 'bid', bid);
+      const edges = new THREE.EdgesGeometry(geo, 20);
+      fill(edges, 'ground', base);
+      parts[era].solids.push(geo);
+      parts[era].edges.push(edges);
+    }
+  }
+
+  // Returns [shape, base] for a lon/lat ring, or null when the ring is degenerate.
+  function footprint(ring) {
+    const pts = ring.map(([lon, lat]) => project(lon, lat));
+    if (pts.length > 1 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1]) pts.pop();
+    // Shape y is northing (-z), because rotateX(-PI/2) sends shape y to world -z.
+    const v = pts.map(([x, z]) => new THREE.Vector2(x, -z));
+    if (v.length < 3 || Math.abs(THREE.ShapeUtils.area(v)) < 1) return null;
+    return [new THREE.Shape(v), Math.min(...pts.map(([x, z]) => heightAt(x, z)))];
+  }
+
+  function extrude(shape, base, depth) {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, base, 0);
+    return geo;
+  }
+
+  for (const { properties: p, geometry: g } of osm.features) {
+    const era = eraOf.get(p.osm);
+    if (p.kind === 'building') {
+      const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0]; // the one MultiPolygon: first part's outer ring
+      const fp = footprint(ring);
+      if (!fp) continue;
+      const tagged = parseFloat(p.height), levels = parseFloat(p['building:levels']);
+      const depth = tagged > 0 ? tagged : levels > 0 ? levels * 3.5 : 7 + hash(p.osm) % 6;
+      add(era || 'later', p, [[extrude(fp[0], fp[1], depth), fp[1]]]);
+    } else if (p.kind === 'gate') {
+      if (g.type !== 'Polygon') continue; // shortcut: gate Points are skipped, they are hand-placed in Phase 4
+      const fp = footprint(g.coordinates[0]);
+      if (fp) add(era || 'ottoman', p, [[extrude(fp[0], fp[1], 15), fp[1]]]);
+    } else if (p.kind === 'wall') {
+      const pts = g.coordinates.map(([lon, lat]) => project(lon, lat));
+      const boxes = [];
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len < 0.01) continue;
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2, base = heightAt(mx, mz);
+        const box = new THREE.BoxGeometry(len, 12, 3).toNonIndexed(); // non-indexed to merge with the extrusions
+        box.translate(0, 6, 0);
+        box.rotateY(Math.atan2(-(bz - az), bx - ax));
+        box.translate(mx, base, mz);
+        boxes.push([box, base]);
+      }
+      if (boxes.length) add(era || 'ottoman', p, boxes);
+    } else if (p.kind === 'haram') {
+      const fp = footprint(g.coordinates[0]);
+      // The ring spans about 710 to 755 m, so a literal 1 m slab would be buried: fill from the lowest
+      // corner up to just under the Dome of the Rock's base, which reads as the platform and its retaining walls.
+      if (fp) add(era || 'herodian', p, [[extrude(fp[0], fp[1], heightAt(0, 0) - 1 - fp[1]), fp[1]]]);
+    }
+    // shortcut: streets are skipped, Phase 3 draws the route line instead
+  }
+
+  for (const [name, group] of Object.entries(groups)) {
+    const { solids, edges } = parts[name];
+    scene.add(group);
+    if (!solids.length) continue; // an era with no landmarks yet keeps its empty group and rise holder
+    const geo = mergeGeometries(solids), lines = mergeGeometries(edges);
+    if (!geo || !lines) throw new Error(`could not merge the ${name} group`);
+    const rise = group.userData.rise;
+    const ground = css(`--${name}-ground`) || css('--ottoman-stone');
+    const color = name === 'later'
+      ? new THREE.Color(css('--ottoman-stone')).lerp(new THREE.Color(0xffffff), 0.4)
+      : new THREE.Color(ground).lerp(new THREE.Color(css(`--${name}-${ACCENT[name]}`)), 0.25);
+    // Polygon offset pushes faces back so the survey lines win the depth test cleanly.
+    const material = new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    material.onBeforeCompile = riseChunk(rise);
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    mesh.customDepthMaterial.onBeforeCompile = riseChunk(rise); // or shadows keep full height while buildings rise
+    mesh.castShadow = mesh.receiveShadow = true;
+    const ink = new THREE.LineBasicMaterial({ color: css(`--${name}-ink`) || css('--herodian-ink'), transparent: true, opacity: 0.35 });
+    ink.onBeforeCompile = riseChunk(rise);
+    group.add(mesh, new THREE.LineSegments(lines, ink));
+  }
+
+  // Light: a low warm sun from the south-east and a sky/ground fill.
+  scene.background = new THREE.Color(HAZE);
+  scene.fog = new THREE.Fog(HAZE, 600, 3500);
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0xb8a888, 1.6));
+  const sun = new THREE.DirectionalLight(0xffe6c4, 2.6);
+  const centre = heightAt(0, 0);
+  sun.position.set(900, centre + 800, 700);
+  sun.target.position.set(0, centre, 0);
+  scene.add(sun, sun.target);
+  if (matchMedia('(pointer: fine)').matches) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -700, right: 700, top: 700, bottom: -700, near: 100, far: 3000 });
+    sun.shadow.bias = -0.0005;
+  }
+
+  return { groups, heightAt };
+}
