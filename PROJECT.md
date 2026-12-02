@@ -1,18 +1,20 @@
 # Palimpsest
 
-A scrolling story through the Old City of Jerusalem in which the website itself is rewritten era by era.
+A 3D journey through the Old City of Jerusalem, era by era, in which both the city and the website around it are rewritten layer by layer.
 
 CSE 2004 Web Development, final project.
 
-## Proposal
+## Proposal (as submitted 11/24)
 
 For my final project I'm building Palimpsest, a scrolling story through the Old City of Jerusalem in which the website itself gets rewritten era by era, with Herodian stone, Byzantine mosaic, Early Islamic, Crusader, Mamluk and Ottoman ornament layering onto the page as the reader moves through time. Every border and motif will be traced from a real artifact pulled live from the collection APIs of the Metropolitan Museum, the Art Institute of Chicago, the Cleveland Museum of Art and the Victoria and Albert Museum, so clicking an ornament opens the object it came from and explains what that era left on the city. The story ends on an interactive isometric map of the Old City where visitors can toggle eras on and off, explore individual buildings, and see how each period built on the one before it.
 
+The plan below keeps every part of that proposal. What changed on 2026-12-02: the story and the map now happen inside one real-time 3D model of the Old City.
+
 ## The concept
 
-Palimpsest is a scroll story through Jerusalem's Old City where the website itself is rewritten era by era. Each chapter adds a layer of real ornament (stone, mosaic, arches, domes, tile) on top of the last, and nothing is erased. The story ends on an illustrated isometric map where every era's marks sit together and the visitor roams freely.
+Palimpsest is a guided flight through Jerusalem's Old City across six eras. One 3D model of the city stays on screen for the whole experience. Scrolling moves the camera along a route from landmark to landmark and forward through time. In each era's chapter, that era's buildings rise out of the ground in its own stone and colour, and the page frame around the scene takes on that era's ornament. Earlier eras stay standing, so nothing is erased. By the last chapter the whole layered city is there. The camera then tilts up into an isometric view, and that view is the map: the visitor takes control, flies freely, and turns eras on and off.
 
-The ornaments are not invented. Each border, frame and motif is drawn from a real object in the Met, Art Institute of Chicago, Cleveland Museum of Art or V&A collections, and clicking it shows that object and explains what that era left on the city.
+The ornaments are not invented. Each border, frame and motif is drawn from a real object in the Met, Art Institute of Chicago, Cleveland Museum of Art or V&A collections. Clicking one shows that object and explains what that era left on the city. The city is not invented either. The street grid and building footprints are Jerusalem's own, from OpenStreetMap, set on the real terrain.
 
 A visitor should leave knowing three things:
 
@@ -22,46 +24,119 @@ A visitor should leave knowing three things:
 
 ## The eras
 
-Six eras to start, cut to five if time gets tight (Mamluk is the easiest to drop). Dates are approximate and need checking against a real source before they go on the site.
+Dates are approximate and need checking against a real source before they go on the site.
 
-| Era | Roughly | Landmark to anchor it | Layer it adds to the page |
-| --- | --- | --- | --- |
-| Herodian | 37 BCE to 70 CE | Western Wall's drafted-margin stones | Ashlar block texture, carved stone type, limestone palette |
-| Byzantine | 4th to 7th c. | Church of the Holy Sepulchre, Madaba map | Tessera mosaic borders, gold and lapis accents |
-| Early Islamic | 7th to 11th c. | Dome of the Rock | Octagonal frames, vine-scroll ornament, Kufic-inspired headings |
-| Crusader | 1099 to 1187 | Rebuilt Holy Sepulchre facade | Pointed-arch section dividers, heraldic red |
-| Mamluk | 13th to 16th c. | Market and madrasa facades | Ablaq striped stone bands, muqarnas corner pieces |
-| Ottoman | 1517 to 1917 | Suleiman's city walls and gates | Iznik-style tile panels, crenellated top border |
+| Era | Roughly | Landmark to anchor it | Layer it adds to the page | What rises in the 3D city |
+| --- | --- | --- | --- | --- |
+| Herodian | 37 BCE to 70 CE | Western Wall's drafted-margin stones | Ashlar block texture, carved stone type, limestone palette | The Temple Mount platform, the Temple and its porticoes, Robinson's and Wilson's arches |
+| Byzantine | 4th to 7th c. | Church of the Holy Sepulchre, Madaba map | Tessera mosaic borders, gold and lapis accents | The Holy Sepulchre rotunda and basilica, the Nea Church, the Cardo |
+| Early Islamic | 7th to 11th c. | Dome of the Rock | Octagonal frames, vine-scroll ornament, Kufic-inspired headings | The Dome of the Rock, the Dome of the Chain, al-Aqsa |
+| Crusader | 1099 to 1187 | Rebuilt Holy Sepulchre facade | Pointed-arch section dividers, heraldic red | The rebuilt Holy Sepulchre, St Anne's Church, the cross on the Templum Domini |
+| Mamluk | 13th to 16th c. | Market and madrasa facades | Ablaq striped stone bands, muqarnas corner pieces | The madrasas along the Haram's western side, the Sabil of Qaitbay, the Cotton Merchants' Gate |
+| Ottoman | 1517 to 1917 | Suleiman's city walls and gates | Iznik-style tile panels, crenellated top border | Suleiman's walls and gates, the Dome of the Rock's exterior tiles, the later city fabric |
 
 The Armenian ceramic tradition (from 1919) could be a short coda on the map rather than a full chapter. The story should give each community's history equal care and stick to architecture and craft, since Jerusalem's history is contested.
 
-## Page structure
+## The experience, scroll by scroll
 
-The site is one long scroll page plus two small supporting pages, which keeps GitHub Pages deployment simple.
+1. **Opening.** A bare limestone page with the title and one line on what a palimpsest is. Below it sits a framed card showing one Herodian ashlar block, drafted margin and boss, in 3D. Scrolling grows the card to full screen, and the camera pulls back from the block to the Western Wall, then to the whole Temple Mount and the empty hills around it. The page is now inside the city.
+2. **Era chapters (six).** The camera flies to the era's landmark along the route. As it arrives, that era's buildings rise out of the ground, and earlier eras recede toward a shared limestone tone but stay. The era's ornament border locks onto the page frame around the scene. A caption card holds the chapter text, with a progress bar. The era's museum objects hang near the landmark as framed images, and clicking one opens its fragment card. The sun moves across the chapters: low dawn light for Herodian, high noon for the middle eras, long gold evening for Ottoman.
+3. **The strata.** After the Ottoman chapter, the camera settles on the Temple Mount / Haram al-Sharif, and the site splits vertically into its era layers: the Herodian platform at the bottom, then the Byzantine ruin, the Dome of the Rock, the Crusader Templum Domini cross, and the Mamluk and Ottoman additions on top. Each layer is labelled beside it. Scrolling on settles them back into one place. This is the palimpsest made literal.
+4. **The map.** The camera tilts up into an isometric view of the whole Old City with every era in place, and the visitor takes over. They pan and zoom, hover a building for a tooltip, click it for a detail panel, and toggle eras on and off to see what each one added.
+5. **Fragments page.** Every artifact the ornaments came from, with links back to the museum records. This is where the API results are most visible.
+6. **About page.** Sources (museum APIs, OpenStreetMap, terrain data, image credits from `inspiration/notes.md`), and a short note on process.
 
-1. **Opening.** A bare limestone page with the title and one line on what a palimpsest is. Scrolling down starts the story.
-2. **Era chapters (one per era).** Each has a short text panel, a small isometric vignette of its landmark, and the moment where that era's ornament layer locks onto the page frame. A timeline rail on the side shows where you are and lets you jump.
-3. **The map.** An isometric SVG of the Old City with every era's buildings in place. Visitors pan, hover buildings, and toggle eras on and off to see what each one contributed.
-4. **Fragments page.** Every artifact the ornaments came from, with links back to the museum records. This is where the API results are most visible.
-5. **About page.** Sources, the APIs used, and a short note on process.
+## The look
 
-## APIs and how they're used
+**Stylized, not photographic.** The city is drawn like the 1871 Ordnance Survey drawings already in `inspiration/`: warm limestone clay with fine survey lines on every edge. Each era's buildings carry its own stone, plaster and tile colour from `ornament/palette.css`. Buildings an era hasn't built yet can show as faint outlines that fill in with stone when their era arrives. The realism comes from the real terrain, the real street grid, the raking sun, soft shadows and haze toward the horizon, and a camera that moves with weight.
 
-All of these are free. An API that needs a key is fine as long as the key is a public, read-only one (such as an api.data.gov key), since it will be visible in the site's JavaScript.
+**What to avoid.** Dark backgrounds, neon glow and particle effects. They fight the limestone and ornament.
+
+## Design references and what each one gives
+
+Five Dribbble shots, studied 2026-12-02. Their mechanics are borrowed, not their looks.
+
+| Reference | What happens on scroll | What it becomes here |
+| --- | --- | --- |
+| [KNOB keyboard](https://dribbble.com/shots/27857326-3D-Product-Website-for-KNOB-Keyboard-Three-js-Scroll-Animation) | The keyboard flies in, splits into seven labelled layers ("layer by layer"), and closes back up. Three.js, GSAP, post-processing. | The strata moment. |
+| [3D Map scroll](https://dribbble.com/shots/27792340-3D-Map-UX-UI-Scroll-Experience) | A card under the hero text grows into a full-screen 3D city. A line draws itself along the streets between numbered stops, with a progress pill ("Route 01 02 03"). It ends on a pull-back to the whole route. | The opening card, the route between eras, the timeline rail as a 01–06 pill, and the pull-back into the map. |
+| [Interactive 3D on Scroll](https://dribbble.com/shots/26251661-Interactive-3D-on-Scroll) | The device is shown as a blueprint line drawing, the camera orbits and annotates it, and only later is it fully rendered. | The survey-line render style, and annotations pinned to buildings. |
+| [Noomo showcase](https://dribbble.com/shots/27574491-Noomo-Showcase-Immersive-3D-scroll) | The camera drifts past floating shards, each holding an image that grows as the camera nears. | Museum objects hanging in the scene near their landmarks. |
+| [Diamond reveal](https://dribbble.com/shots/27693953-3d-Diamond-Reveal-Hero-Three-js-WebGL-Scroll-Animation) | Sand, wind, a lightning flash, and particles fusing into glass, with a numbered chapter nav and a caption card. | The caption card with a progress bar. At most a thin dust haze between eras. |
+
+## How it's built
+
+Plain HTML, CSS and JS. Libraries load from a CDN through an import map, so there's no build step and the site deploys to GitHub Pages as plain files.
+
+| Library | Version (2026-12-02) | Role |
+| --- | --- | --- |
+| [three.js](https://github.com/mrdoob/three.js) | 0.187.0 | The 3D scene. |
+| [GSAP](https://github.com/greensock/GSAP) + ScrollTrigger | 3.15.1 | Ties scroll position to animation. Free, every plugin included. |
+| [Lenis](https://github.com/darkroomengineering/lenis) | 1.3.30 | Smooth inertial scrolling, the glide all five references have. |
+
+### Core patterns
+
+**Camera on a route.** Taken from three.js [`webgl_geometry_extrude_splines.html`](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_geometry_extrude_splines.html). A `CatmullRomCurve3` runs through the landmark positions, and a second curve runs through what the camera looks at. Scroll drives a 0-to-1 value `t`:
+
+```js
+const path = new THREE.CatmullRomCurve3(cameraPoints);
+const look = new THREE.CatmullRomCurve3(lookTargets);
+const tour = { t: 0 };
+gsap.to(tour, { t: 1, ease: 'none',
+  scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 1 } });
+renderer.setAnimationLoop(() => {
+  camera.position.copy(path.getPointAt(tour.t));
+  camera.lookAt(look.getPointAt(tour.t));
+  renderer.render(scene, camera);
+});
+```
+
+`scrub: 1` gives a one-second catch-up, so the camera feels heavy rather than glued to the scroll wheel.
+
+**An era rising.** Each era is a `THREE.Group`. Its buildings grow with `mesh.scale.y` from 0 to 1, base at ground level. Earlier eras tween toward the shared limestone colour.
+
+**The strata.** A pinned ScrollTrigger timeline lifts each era group by its index, holds, then lowers them:
+
+```js
+const tl = gsap.timeline({ scrollTrigger: { trigger: '#strata', pin: true, scrub: 1, end: '+=300%' } });
+eraGroups.forEach((g, i) => tl.to(g.position, { y: i * GAP }, 0));
+tl.to({}, { duration: 0.5 });
+eraGroups.forEach(g => tl.to(g.position, { y: 0 }, '>-0.1'));
+```
+
+**Labels and cards.** These are plain HTML placed over the canvas with `vector.project(camera)`. That keeps them sharp, clickable and keyboard-reachable.
+
+**Survey lines.** `new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), lineMaterial)` over each mesh. The heavier `OutlinePass` from [`webgl_postprocessing_outline.html`](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_postprocessing_outline.html) is used only for the hover highlight on the map.
+
+**The map is the same scene.** An `OrthographicCamera` at the isometric angle with `MapControls` for pan and zoom. Era toggles set `group.visible`. Hover uses a `Raycaster`.
+
+**Light as time.** One `DirectionalLight` sun moves across the chapters. `scene.fog` adds depth toward the horizon.
+
+**Performance.** Each era's buildings merge into one geometry (`BufferGeometryUtils.mergeGeometries`), so 2,125 buildings cost a handful of draw calls. The pixel ratio is capped at 2. Phones get no shadows and no post-processing.
+
+## APIs and data
+
+All free. An API that needs a key is fine as long as the key is a public, read-only one, since it will be visible in the site's JavaScript.
 
 | API | What it gives the site | How it's used |
 | --- | --- | --- |
-| [Met Museum Collection API](https://metmuseum.github.io/) | Object records with images, dates, culture, medium | Each era has a hand-picked list of object IDs. The page fetches each record live and shows it in the fragment card. |
-| [Art Institute of Chicago API](https://api.artic.edu/docs/) | Artwork records plus IIIF images | The Herodian coins and one Byzantine glass piece. IIIF region crops return 403, so show just the traced detail by cropping the full image in CSS. |
+| [Met Museum Collection API](https://metmuseum.github.io/) | Object records with images, dates, culture, medium | Each era has a hand-picked list of object IDs. The page fetches each record live for the fragment cards and the images hanging in the scene. |
+| [Art Institute of Chicago API](https://api.artic.edu/docs/) | Artwork records plus IIIF images | The Herodian coins and one Byzantine glass piece. IIIF region crops return 403, so show the traced detail by cropping the full image in CSS. |
 | [Cleveland Museum of Art Open Access API](https://openaccess-api.clevelandart.org/) | CC0 artwork records and images, no key | Byzantine and Crusader objects the Met and AIC lack, including the reliquary cross made in Crusader Jerusalem. |
 | [V&A Collections API](https://developers.vam.ac.uk/) | Object records with IIIF images, no key | Mamluk and Ottoman pieces from Jerusalem and Palestine. Images are licensed for non-commercial use, not public domain, so credit the V&A on each card. |
+| [OpenStreetMap Overpass API](https://overpass-api.de/) | Building footprints with names | The Old City's 2,125 buildings, extruded into the 3D city. Fetched once and shipped as `data/oldcity.geojson`, because Overpass is slow and rate-limited. Credit "© OpenStreetMap contributors" (ODbL) on the About page. |
+| [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Terrarium) | Ground elevation as PNG tiles, no key | The real slopes of the Temple Mount, Kidron Valley and Mount Zion under the city. Stitched once into a heightmap. |
 | [iTunes Search API](https://performance-partners.apple.com/search-api) | 30-second music previews | A quiet ambient background layer: one preview per era (oud, Byzantine chant, and so on), off by default with a sound toggle. |
 
-The objects are picked by hand rather than letting a search fill the page. The curation is the originality, and it avoids search results that are broken or off-topic.
+The museum objects are picked by hand rather than letting a search fill the page. The curation is the originality, and it avoids search results that are broken or off-topic.
 
-Tested from the live GitHub Pages site (2026-11-30): all three APIs allow browser requests (CORS `*`), so no JSONP is needed, and iTunes previews play in an `<audio>` element. The Met retired its old `/v1/search`; use `/v1.1/search?q=…&hasImages=true&limit=…` (paginated). Object records still come from `/v1/objects/{id}`. Every object chosen must have `isPublicDomain: true` and a `primaryImageSmall`.
+Tested from the live GitHub Pages site (2026-11-30): the Met, AIC and iTunes APIs allow browser requests (CORS `*`), so no JSONP is needed, and iTunes previews play in an `<audio>` element. The Met retired its old `/v1/search`; use `/v1.1/search?q=…&hasImages=true&limit=…` (paginated). Object records still come from `/v1/objects/{id}`. Every object chosen must have `isPublicDomain: true` and a `primaryImageSmall`.
 
 Tested the 29 chosen objects against all four museum APIs (2026-12-02): every record loads with a CORS header, the right license (Met and AIC public domain, Cleveland CC0, V&A non-commercial) and a working image. One catch: Cleveland's Cloudflare cache ignores the Origin header, so a plain `/api/artworks/{id}` can come back from cache without `Access-Control-Allow-Origin` and the browser blocks it. Always add a site-specific query, `/api/artworks/{id}?src=palimpsest`, so the cached copy is one the site itself created, with the header. V&A records come from `https://api.vam.ac.uk/v2/museumobject/{id}` and images from the IIIF base in `meta.images._iiif_image`.
+
+Tested Overpass and the terrain tiles (2026-12-02): both return `Access-Control-Allow-Origin: *`. The Overpass query `way["building"](31.7737,35.2255,31.7820,35.2370)` returns 2,125 buildings, and the landmarks are named (Dome of the Rock, Dome of the Chain, St Anne Church, Hurva Synagogue, Saint James Cathedral and others). Overpass refuses requests without a User-Agent (HTTP 406); browsers send one, scripts must add it.
+
+Not used: Google Photorealistic 3D Tiles. They would stream real photogrammetry of Jerusalem through [3DTilesRendererJS](https://github.com/NASA-AMMOS/3DTilesRendererJS), but they need a billed key, they show only today's city, which undercuts the eras, and they edge toward an embedded widget, which the rubric says doesn't count.
 
 ## Chosen objects
 
@@ -105,30 +180,60 @@ Every one of these is something the visitor does and the page answers.
 
 | Interaction | Where | Why it's more than decoration |
 | --- | --- | --- |
-| Ornament layers lock onto the page frame as you scroll | Era chapters | The core idea: the page's own design changes with the story |
-| Click an ornament to open its source artifact | Everywhere | Ties the visual design to the API data |
-| Timeline rail that tracks progress and jumps to an era | Side of the story | Navigation that shows the layering |
-| Era toggles on the map | Map | Visitors peel layers off and see what each era added |
-| Hover a building for a tooltip, click for a detail panel | Map | Free exploration after the guided story |
+| Scroll flies the camera through the city and forward through time | The story | The core experience: the visitor moves through Jerusalem and its eras |
+| Each era's buildings rise as its chapter arrives | Era chapters | Shows the city being built in layers, with nothing erased |
+| Ornament layers lock onto the page frame as you scroll | Era chapters | The page's own design changes with the story |
+| The strata split apart and settle back | After the last era | The palimpsest made literal on one site |
+| Click an ornament or a hanging object to open its source artifact | Everywhere | Ties the visual design to the API data |
+| Timeline pill (01–06) that tracks progress and jumps to an era | Over the story | Navigation that shows the layering |
+| Pan and zoom the isometric city | Map | Free exploration after the guided story |
+| Era toggles | Map | Visitors peel layers off and see what each era added |
+| Hover a building for a tooltip, click for a detail panel | Map | Every building is a real one with its era and history |
 | Sound toggle with per-era ambience | Header | Optional, off by default |
+
+## Assets to create or collect
+
+| Asset | How it's made |
+| --- | --- |
+| `data/oldcity.geojson` | One Overpass query, saved. |
+| Terrain heightmap | Terrarium tiles at zoom 15 covering the Old City and its valleys, stitched into one image. |
+| **Landmark–era table** | Hand-curated: OSM building id → era it was built in, with a one-line note and a source. About 25 to 40 rows. Every other building stays neutral "later city" massing. This is curation, like the object list, and it's where the history has to be right. |
+| **Lost buildings** | Buildings not standing today, so not in OSM: the Herodian Temple and its porticoes, Robinson's Arch whole, the Byzantine Nea Church and Holy Sepulchre rotunda, the Crusader Templum Domini cross. Built from primitives and traced from reconstructions such as the Holyland Model (`inspiration/herodian/vignette-1.jpg`) and the vignette images for each era. |
+| **Landmark models** | Detailed versions of the anchor buildings: the Dome of the Rock (octagon, drum, dome), the Holy Sepulchre, St Anne's, the Damascus Gate, the Sabil of Qaitbay. Built from primitives in code or modelled in Blender and exported as glTF. |
+| The opening ashlar block | One Herodian stone with drafted margin and boss, the most detailed model on the site, since the camera starts close on it. |
+| Era materials | Colours from `ornament/palette.css`. Stone, plaster and tile surfaces from CC0 libraries ([ambientCG](https://ambientcg.com), [Poly Haven](https://polyhaven.com)), because the `inspiration/` photos are reference only and mostly CC BY-SA. |
+| Era ornament as textures | The SVG borders already drawn for the page frame, reused on the 3D models where they belong (Iznik tile bands on the Dome of the Rock, ablaq courses on Mamluk facades). |
+| Sky and light per era | Sun position, colour and fog for each chapter. |
+| The camera route | Camera and look-at positions for each stop, tuned by eye and logged from `OrbitControls`. |
+| Still frames per chapter | Rendered from the finished scene, used for the reduced-motion and no-WebGL fallback, and for social preview images. |
+
+## Must-haves that are easy to forget
+
+- **Fallback.** With `prefers-reduced-motion` or no WebGL, show each chapter's still frame with plain scroll. Same text, same cards, same links.
+- **Keyboard.** Era jumps, fragment cards, building details and map toggles are real HTML buttons over the canvas.
+- **Phones.** Test on a real phone throughout, not at the end.
+- **Loading.** A loader built around an era ornament while the city and models load, the way the KNOB site uses its own dial.
+- **Basics.** Title, meta description, valid HTML.
 
 ## Build order
 
-Work happens in sprints rather than on a fixed schedule. Each phase ends at a gate that should be true on the live site before moving on. Commit small and often so the history shows the work spread out.
+Work happens in sprints. Each phase ends at a gate that should be true on the live site before moving on. Commit small and often so the history shows the work spread out.
 
-1. **Foundation.** Make the repo and publish a placeholder to GitHub Pages first. Pick the eras and 4 to 6 objects each (done, see Chosen objects). Test the Met, Art Institute, Cleveland, V&A and iTunes calls. Draw one ornament and one test building.
-   *Gate: the live site shows one real Met object.*
-2. **The scroll story.** Write the opening and every era chapter. Build the layer system that locks ornaments onto the frame. Add fragment cards fed by the APIs, and the timeline rail.
+1. **Foundation** (done). Repo and placeholder on GitHub Pages, eras and objects chosen, the museum, iTunes, Overpass and terrain calls tested, ornament borders drafted.
+2. **The city.** Terrain and OSM footprints as clay massing with survey lines, a sun, fog, and the camera on a scroll-scrubbed route. Then the landmark–era table, and buildings grouped by era.
+   *Gate: the live site flies through the real Old City on scroll, smoothly on a phone.*
+3. **The story.** The opening card, the six era chapters with buildings rising, ornament locking onto the frame, the caption cards, the timeline pill, the light changing with time, and the museum objects in the scene feeding the fragment cards.
    *Gate: the whole story scrolls end to end on the live site.*
-3. **The map and supporting pages.** Draw the isometric Old City, then add era toggles, hover tooltips and detail panels. Build the fragments page and the about page.
+4. **The landmarks.** The lost buildings and the detailed landmark models, era materials and ornament textures, then the strata moment.
+   *Gate: every era has its landmark, and the strata split and settle.*
+5. **The map and supporting pages.** The tilt into isometric, map controls, era toggles, hover tooltips and detail panels. The fragments page and the about page.
    *Gate: every graded feature works on the deployed site.*
-4. **Polish, the last 10 percent.** Type, spacing, motion timing, phone layouts, keyboard access, HTML validation, title and meta tags. Add sound only once everything else is done.
+6. **Polish, the last 10 percent.** Motion timing, type, spacing, the loader, phone layouts, keyboard access, the fallback, HTML validation, title and meta tags, sound.
 
 ## Risks and open questions
 
-- **The map is the biggest effort.** Draw one isometric building first and time it before committing to the full city. Fallback: a flat illustrated map with the same toggles.
-- **The ornaments need my own hand.** Trace or redraw motifs as SVG by hand (Figma, Inkscape, or on paper). This is where the site stops looking generated.
+- **Getting the history right.** The landmark–era table and the lost-building reconstructions are claims about a contested city. Every row needs a source, and the About page should say where reconstructions are approximate.
+- **Phone performance.** 2,125 buildings, terrain and detailed landmarks on a phone GPU. Merge geometry, keep textures small, and test on a real device every phase.
+- **GitHub Pages.** Large glTF and texture files load slowly. Compress models (Draco or meshopt) and keep the first view light.
 - **Museum images vary.** Some objects have no public image. Pick two or three backups per era.
-- **Scroll animations can get janky.** Plain CSS plus IntersectionObserver is enough; a library like GSAP is fine if wanted.
-- **Scope if time runs short.** Drop to five eras and skip the sound toggle.
-- **Framework.** Plain HTML, CSS and JS, since it deploys to GitHub Pages with no build step.
+- **Overpass data.** OSM footprints can be missing or rough in places. Fix by hand in the snapshot where a landmark matters.
