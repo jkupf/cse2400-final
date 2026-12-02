@@ -21,6 +21,12 @@ export function initStory({ gsap, ScrollTrigger, stops, groups }) {
     return f;
   });
 
+  // Each caption's progress bar runs across its chapter's time as the active one.
+  for (const el of chapters) {
+    const bar = el.querySelector('.progress');
+    if (bar) gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top center', end: 'bottom center', scrub: true } });
+  }
+
   // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour.
   const limestone = groups.later.userData.color;
   const story = { active: -1 };

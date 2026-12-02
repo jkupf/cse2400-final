@@ -1,3 +1,10 @@
+:root {
+  --k: 1; /* phones draw the frame at double size and half scale */
+  --fw: calc((96px + round(down, 100vw * var(--k) - 96px, 192px)) / var(--k)); /* the frame's on-screen size */
+  --fh: calc((96px + round(down, 100vh * var(--k) - 96px, 192px)) / var(--k));
+}
+@media (max-width: 40rem) { :root { --k: 2; } }
+
 body { margin: 0; background: #e9e1d0; color: #3b3326; font: 18px/1.5 Georgia, serif; }
 
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
@@ -13,6 +20,11 @@ header, footer { padding: 3rem 1.5rem; text-align: center; }
   border: 1px solid rgb(59 51 38 / 0.35);
 }
 .card h2 { margin-top: 0; }
+.progress { height: 3px; margin-top: 1rem; background: currentColor; opacity: 0.5; transform-origin: left; }
+
+/* Over the scene, the caption stays inside the frame while its chapter scrolls past. */
+html:not(.no-3d) .chapter { padding-inline: calc((100vw - var(--fw)) / 2 + 48px / var(--k) + 1rem); }
+html:not(.no-3d) .card { position: sticky; top: calc((100vh - var(--fh)) / 2 + 48px / var(--k) + 1rem); }
 .card p:last-child { margin-bottom: 0; }
 
 .fragments { display: flex; flex-wrap: wrap; gap: 0.75rem; max-width: 40rem; margin: 1rem 0; padding: 0; list-style: none; }
@@ -34,13 +46,11 @@ html:has(#fragment[open]) { overflow: hidden; } /* the backdrop would otherwise 
    and the leftover margin shows the page ground. Phones double the size and halve the box, so the tile is never rescaled. */
 #frames { position: fixed; inset: 0; z-index: 1; pointer-events: none; container-type: size; }
 #frames .box {
-  --k: 1;
   --w: calc(96px + round(down, 100cqw * var(--k) - 96px, 192px));
   --h: calc(96px + round(down, 100cqh * var(--k) - 96px, 192px));
   position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h);
   translate: -50% -50%; scale: calc(1 / var(--k));
 }
-@media (max-width: 40rem) { #frames .box { --k: 2; } }
 .frame { position: absolute; inset: 0; opacity: 0; }
 .frame > * { position: absolute; left: 0; top: 0; }
 .frame i { height: 48px; background-repeat: repeat-x; transform-origin: top left; }
