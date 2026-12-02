@@ -30,5 +30,38 @@ header, footer { padding: 3rem 1.5rem; text-align: center; }
 #fragment .meta, #fragment .credit { font-size: 0.85rem; }
 html:has(#fragment[open]) { overflow: hidden; } /* the backdrop would otherwise pass wheel scrolls to the page */
 
+/* The page frame: one per era, stacked. Each side is 48px plus whole 192px repeats so it meets its corners,
+   and the leftover margin shows the page ground. Phones double the size and halve the box, so the tile is never rescaled. */
+#frames { position: fixed; inset: 0; z-index: 1; pointer-events: none; container-type: size; }
+#frames .box {
+  --k: 1;
+  --w: calc(96px + round(down, 100cqw * var(--k) - 96px, 192px));
+  --h: calc(96px + round(down, 100cqh * var(--k) - 96px, 192px));
+  position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h);
+  translate: -50% -50%; scale: calc(1 / var(--k));
+}
+@media (max-width: 40rem) { #frames .box { --k: 2; } }
+.frame { position: absolute; inset: 0; opacity: 0; }
+.frame > * { position: absolute; left: 0; top: 0; }
+.frame i { height: 48px; background-repeat: repeat-x; transform-origin: top left; }
+.frame .top { left: 48px; width: calc(var(--w) - 96px); }
+.frame .right { left: var(--w); top: 48px; width: calc(var(--h) - 96px); transform: rotate(90deg); }
+.frame .bottom { left: calc(var(--w) - 48px); top: var(--h); width: calc(var(--w) - 96px); transform: rotate(180deg); }
+.frame .left { top: calc(var(--h) - 48px); width: calc(var(--h) - 96px); transform: rotate(-90deg); }
+/* the other corners are the top-left one rotated, never mirrored; will-change keeps Chrome from blacking out the lighting filter */
+.frame .corner { will-change: transform; }
+.frame .tr { left: calc(var(--w) - 48px); transform: rotate(90deg); }
+.frame .br { left: calc(var(--w) - 48px); top: calc(var(--h) - 48px); transform: rotate(180deg); }
+.frame .bl { top: calc(var(--h) - 48px); transform: rotate(-90deg); }
+
+/* Without 3D, each chapter carries its era's border as a band. */
+html.no-3d .chapter:not(#opening)::before { content: ""; display: block; height: 48px; margin: 0 -1.5rem 2rem; background-repeat: repeat-x; }
+html.no-3d #herodian::before { background-image: url(../ornament/border/herodian-border.svg); }
+html.no-3d #byzantine::before { background-image: url(../ornament/border/byzantine-border.svg); }
+html.no-3d #early-islamic::before { background-image: url(../ornament/border/early-islamic-border.svg); }
+html.no-3d #crusader::before { background-image: url(../ornament/border/crusader-border.svg); }
+html.no-3d #mamluk::before { background-image: url(../ornament/border/mamluk-border.svg); }
+html.no-3d #ottoman::before { background-image: url(../ornament/border/ottoman-border.svg); }
+html.no-3d #frames,
 html.no-3d #scene { display: none; }
 html.no-3d .chapter { min-height: auto; }
