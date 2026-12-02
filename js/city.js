@@ -165,7 +165,7 @@ export async function buildCity(scene) {
     group.add(mesh, new THREE.LineSegments(lines, ink));
   }
 
-  // Light: a low warm sun from the south-east and a sky/ground fill.
+  // Light: a sun (story.js moves it per stop, from route.js) and a sky/ground fill.
   scene.background = new THREE.Color(HAZE);
   scene.fog = new THREE.Fog(HAZE, 600, 3500);
   scene.add(new THREE.HemisphereLight(0xfff6e8, 0xb8a888, 1.6));

@@ -1,6 +1,6 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, ScrollTrigger, lenis, stops, groups }) {
+export function initStory({ gsap, ScrollTrigger, THREE, lenis, stops, groups, sun }) {
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
 
@@ -60,6 +60,16 @@ export function initStory({ gsap, ScrollTrigger, lenis, stops, groups }) {
   }
   setActive(0); // the header can push the opening below the centre line at the top of the page
   chapters.forEach((el, i) => ScrollTrigger.create({ trigger: el, start: 'top center', end: 'bottom center', onToggle: self => self.isActive && setActive(i) }));
+
+  // The light: the sun swings between the two stops around u, at a fixed distance so its shadow camera stays valid.
+  const suns = stops.map(s => ({ dir: new THREE.Vector3(...s.sun.dir).normalize(), color: new THREE.Color(s.sun.color), intensity: s.sun.intensity }));
+  const dir = new THREE.Vector3();
+  story.tick = u => {
+    const n = stops.length - 1, i = Math.min(Math.floor(u * n), n - 1), f = u * n - i, a = suns[i], b = suns[i + 1];
+    sun.position.copy(sun.target.position).addScaledVector(dir.lerpVectors(a.dir, b.dir, f).normalize(), 1200);
+    sun.color.lerpColors(a.color, b.color, f);
+    sun.intensity = a.intensity + (b.intensity - a.intensity) * f;
+  };
 
   return story;
 }

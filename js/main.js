@@ -23,7 +23,7 @@ if (!hasWebGL || reducedMotion) {
     const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
     const { groups, sun } = await buildCity(scene);
-    const story = initStory({ gsap, ScrollTrigger, lenis, stops, groups });
+    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, stops, groups, sun });
 
     const dialog = document.getElementById('fragment');
     dialog.addEventListener('toggle', e => e.newState === 'open' ? lenis.stop() : lenis.start());
@@ -50,11 +50,12 @@ if (!hasWebGL || reducedMotion) {
     let orbit = null;
     const debug = { renderer, camera, scene, tour, groups, lenis, sun, story };
     renderer.setAnimationLoop(() => {
+      const u = curveU(tour.t);
       if (!orbit?.enabled) {
-        const u = curveU(tour.t);
         camera.position.copy(path.getPoint(u));
         camera.lookAt(look.getPoint(u));
       }
+      story.tick(u);
       renderer.render(scene, camera);
       debug.firstFrame ??= performance.now();
     });
