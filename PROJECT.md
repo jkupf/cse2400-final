@@ -61,6 +61,8 @@ The objects are picked by hand rather than letting a search fill the page. The c
 
 Tested from the live GitHub Pages site (2026-11-30): all three APIs allow browser requests (CORS `*`), so no JSONP is needed, and iTunes previews play in an `<audio>` element. The Met retired its old `/v1/search`; use `/v1.1/search?q=…&hasImages=true&limit=…` (paginated). Object records still come from `/v1/objects/{id}`. Every object chosen must have `isPublicDomain: true` and a `primaryImageSmall`.
 
+Tested the 29 chosen objects against all four museum APIs (2026-12-02): every record loads with a CORS header, the right license (Met and AIC public domain, Cleveland CC0, V&A non-commercial) and a working image. One catch: Cleveland's Cloudflare cache ignores the Origin header, so a plain `/api/artworks/{id}` can come back from cache without `Access-Control-Allow-Origin` and the browser blocks it. Always add a site-specific query, `/api/artworks/{id}?src=palimpsest`, so the cached copy is one the site itself created, with the header. V&A records come from `https://api.vam.ac.uk/v2/museumobject/{id}` and images from the IIIF base in `meta.images._iiif_image`.
+
 ## Chosen objects
 
 Picked from [candidates.html](candidates.html) on 2026-12-02. Every one was made in or excavated in present-day Israel or the Palestinian territories, per the museum record.
