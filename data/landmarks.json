@@ -3,7 +3,7 @@
     "osm": "node/9351437161",
     "era": "herodian",
     "name": "Robinson's Arch",
-    "note": "Only the springing survives of this arch, built in Herod's renovation of the Temple Mount announced in 20–19 BCE.",
+    "note": "This arch was built as part of Herod's renovation of the Temple Mount announced in 20–19 BCE.",
     "source": "https://en.wikipedia.org/wiki/Robinson%27s_Arch"
   },
   {
@@ -24,7 +24,7 @@
     "osm": "way/499210296",
     "era": "herodian",
     "name": "Wilson's Arch",
-    "note": "This arch carried a bridge from the Upper City to the platform's western gate; radiocarbon dating places its first phase between 20 BCE and 20 CE, and the vaulted hall beneath it is now a prayer hall.",
+    "note": "This arch carried a bridge to the platform's western side; radiocarbon dating places its first phase between 20 BCE and 20 CE, and the vaulted hall beneath it is now a prayer hall.",
     "source": "https://en.wikipedia.org/wiki/Wilson%27s_Arch_(Jerusalem)"
   },
   {
@@ -94,7 +94,7 @@
     "osm": "way/1022672085",
     "era": "crusader",
     "name": "Church of the Holy Sepulchre",
-    "note": "Founded by Constantine in 326–335 and rebuilt in 1048, the church took its present form in the Crusader works completed in 1149, which brought the holy places under one roof and added the Romanesque facade and bell tower.",
+    "note": "Founded by Constantine in 326–335 and rebuilt in 1048, the church was renovated by the Crusaders, who by 1149 had brought the holy places under one roof and added the Romanesque facade and bell tower; the rotunda and Edicule were rebuilt in 1809–10.",
     "source": "https://en.wikipedia.org/wiki/Church_of_the_Holy_Sepulchre"
   },
   {
@@ -122,14 +122,14 @@
     "osm": "way/291836716",
     "era": "mamluk",
     "name": "Gate of Bani Ghanim / Bab al-Ghawanima",
-    "note": "This gate at the Haram's north-west corner was last rebuilt in 1308, in the Mamluk period.",
+    "note": "This gate at the Haram's north-west corner was last renovated in 1308, in the Mamluk period.",
     "source": "https://madainproject.com/gates_of_temple_mount"
   },
   {
     "osm": "way/291836690",
     "era": "mamluk",
     "name": "Iron Gate / Bab al-Hadid",
-    "note": "The emir Arghun al-Kamili rebuilt this gate in the Haram's western wall in 1354–1357.",
+    "note": "This gate in the Haram's western wall was last renovated in 1354–1357 by the emir Arghun al-Kamili.",
     "source": "https://madainproject.com/gates_of_temple_mount"
   },
   {
@@ -178,8 +178,8 @@
     "osm": "way/29265134",
     "era": "ottoman",
     "name": "Four Sephardic Synagogues",
-    "note": "These four connected synagogues were built between the late 16th and the 18th century and restored after 1967.",
-    "source": "https://en.wikipedia.org/wiki/Four_Sephardic_Synagogues"
+    "note": "These four connected synagogues were built between the 16th century and the 1760s, and restored after 1967.",
+    "source": "https://www.itraveljerusalem.com/ent/four-sephardic-synagogues/"
   },
   {
     "osm": "way/45081545",
@@ -187,6 +187,13 @@
     "name": "Hurva Synagogue",
     "note": "The domed synagogue begun in 1864 was destroyed in 1948; the standing building is a 2010 reconstruction of the 1864 design.",
     "source": "https://en.wikipedia.org/wiki/Hurva_Synagogue"
+  },
+  {
+    "osm": "node/561157424",
+    "era": "ottoman",
+    "name": "Jaffa Gate / Bab al-Khalil",
+    "note": "The gate was inaugurated in 1538 as part of Suleiman the Magnificent's rebuilding of the city walls.",
+    "source": "https://en.wikipedia.org/wiki/Jaffa_Gate"
   },
   {
     "osm": "way/288395731",
