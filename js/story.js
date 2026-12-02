@@ -81,7 +81,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, gr
     lists.forEach((ul, i) => {
       if (!ul) return; // the opening has no objects
       v.copy(anchors[i]).project(camera);
-      const shown = i === story.active && v.z < 1; // z >= 1: behind the camera
+      const shown = i === story.active && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; // landmark in view, not behind the camera
       ul.style.visibility = shown ? 'visible' : 'hidden'; // hidden, not transparent, so Tab skips it
       if (!shown) return;
       const k = Math.min(near[i] / camera.position.distanceTo(anchors[i]), 1.5);
