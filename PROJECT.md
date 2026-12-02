@@ -6,13 +6,13 @@ CSE 2004 Web Development, final project.
 
 ## Proposal
 
-For my final project I'm building Palimpsest, a scrolling story through the Old City of Jerusalem in which the website itself gets rewritten era by era, with Herodian stone, Byzantine mosaic, Early Islamic, Crusader, Mamluk and Ottoman ornament layering onto the page as the reader moves through time. Every border and motif will be traced from a real artifact pulled live from the Metropolitan Museum and Art Institute of Chicago APIs, so clicking an ornament opens the object it came from and explains what that era left on the city. The story ends on an interactive isometric map of the Old City where visitors can toggle eras on and off, explore individual buildings, and see how each period built on the one before it.
+For my final project I'm building Palimpsest, a scrolling story through the Old City of Jerusalem in which the website itself gets rewritten era by era, with Herodian stone, Byzantine mosaic, Early Islamic, Crusader, Mamluk and Ottoman ornament layering onto the page as the reader moves through time. Every border and motif will be traced from a real artifact pulled live from the collection APIs of the Metropolitan Museum, the Art Institute of Chicago, the Cleveland Museum of Art and the Victoria and Albert Museum, so clicking an ornament opens the object it came from and explains what that era left on the city. The story ends on an interactive isometric map of the Old City where visitors can toggle eras on and off, explore individual buildings, and see how each period built on the one before it.
 
 ## The concept
 
 Palimpsest is a scroll story through Jerusalem's Old City where the website itself is rewritten era by era. Each chapter adds a layer of real ornament (stone, mosaic, arches, domes, tile) on top of the last, and nothing is erased. The story ends on an illustrated isometric map where every era's marks sit together and the visitor roams freely.
 
-The ornaments are not invented. Each border, frame and motif is drawn from a real object in the Met or the Art Institute of Chicago collections, and clicking it shows that object and explains what that era left on the city.
+The ornaments are not invented. Each border, frame and motif is drawn from a real object in the Met, Art Institute of Chicago, Cleveland Museum of Art or V&A collections, and clicking it shows that object and explains what that era left on the city.
 
 A visitor should leave knowing three things:
 
@@ -47,17 +47,55 @@ The site is one long scroll page plus two small supporting pages, which keeps Gi
 
 ## APIs and how they're used
 
-All three are free and need no key, so nothing secret ends up in a public repo.
+All of these are free. An API that needs a key is fine as long as the key is a public, read-only one (such as an api.data.gov key), since it will be visible in the site's JavaScript.
 
 | API | What it gives the site | How it's used |
 | --- | --- | --- |
 | [Met Museum Collection API](https://metmuseum.github.io/) | Object records with images, dates, culture, medium | Each era has a hand-picked list of object IDs. The page fetches each record live and shows it in the fragment card. |
-| [Art Institute of Chicago API](https://api.artic.edu/docs/) | Artwork records plus IIIF images | Fills gaps where the Met is thin (Crusader, Mamluk). IIIF region crops return 403, so show just the traced detail by cropping the full image in CSS. |
+| [Art Institute of Chicago API](https://api.artic.edu/docs/) | Artwork records plus IIIF images | The Herodian coins and one Byzantine glass piece. IIIF region crops return 403, so show just the traced detail by cropping the full image in CSS. |
+| [Cleveland Museum of Art Open Access API](https://openaccess-api.clevelandart.org/) | CC0 artwork records and images, no key | Byzantine and Crusader objects the Met and AIC lack, including the reliquary cross made in Crusader Jerusalem. |
+| [V&A Collections API](https://developers.vam.ac.uk/) | Object records with IIIF images, no key | Mamluk and Ottoman pieces from Jerusalem and Palestine. Images are licensed for non-commercial use, not public domain, so credit the V&A on each card. |
 | [iTunes Search API](https://performance-partners.apple.com/search-api) | 30-second music previews | A quiet ambient background layer: one preview per era (oud, Byzantine chant, and so on), off by default with a sound toggle. |
 
 The objects are picked by hand rather than letting a search fill the page. The curation is the originality, and it avoids search results that are broken or off-topic.
 
 Tested from the live GitHub Pages site (2026-11-30): all three APIs allow browser requests (CORS `*`), so no JSONP is needed, and iTunes previews play in an `<audio>` element. The Met retired its old `/v1/search`; use `/v1.1/search?q=…&hasImages=true&limit=…` (paginated). Object records still come from `/v1/objects/{id}`. Every object chosen must have `isPublicDomain: true` and a `primaryImageSmall`.
+
+## Chosen objects
+
+Picked from [candidates.html](candidates.html) on 2026-12-02. Every one was made in or excavated in present-day Israel or the Palestinian territories, per the museum record.
+
+| Era | Object | Source |
+| --- | --- | --- |
+| Herodian | Coin with a parasol, Herod Agrippa I, 42–43 | AIC 20292 |
+| Herodian | Coin with an olive wreath, Pontius Pilate, 30–31 | AIC 10339 |
+| Herodian | Coin with a palm branch, Valerius Gratus, 24–25 | AIC 10342 |
+| Herodian | Coin with a stalk of grain, 9–10 | AIC 10322 |
+| Herodian | Coin with shields and spears, Antonius Felix, 54 | AIC 10352 |
+| Herodian | Coin with a seven-branched palm tree, 134–135 (Bar Kokhba revolt, later than this era) | AIC 10317 |
+| Byzantine | Glass hexagonal jug with Jewish symbols, late 6th–early 7th c. | Met 239725 |
+| Byzantine | Glass hexagonal jug, 6th–early 7th c. | Met 256729 |
+| Byzantine | Wooden mold for eulogia (blessing) bread, 600s–900s | CMA 128158 |
+| Byzantine | Glass stemmed cup, 4th–5th c. | Met 252998 |
+| Byzantine | Glass amphoriskos, 3rd–5th c. | AIC 67475 |
+| Early Islamic | Reed mat, Tiberias, first half 10th c. | Met 449682 |
+| Early Islamic | Molded earthenware lamp, Samaria, 7th–8th c. | Met 451657 |
+| Early Islamic | Carved bone head of a figure, Sbaita, 7th–8th c. | Met 449180 |
+| Early Islamic | Ivory chess piece, Sbaita, 9th–11th c. | Met 449181 |
+| Crusader | Gold double-arm reliquary cross, Latin Kingdom of Jerusalem, c. 1100–1200 | CMA 151367 |
+| Crusader | Lead pilgrim's flask, c. 1099–1200 | CMA 160978 |
+| Crusader | Reliquary of the True Cross (cross made in the Latin Kingdom), c. 1214 | CMA 130314 |
+| Crusader | Glazed lamp from near Acre, ca. 1220–71 | Met 26460 |
+| Crusader | Catapult projectile from Montfort Castle, ca. 1250 | Met 651123 |
+| Mamluk | Glass bracelet, Egypt or Palestine, 14th–16th c. | Met 446029 |
+| Mamluk | Jug, Palestine, 1250–1300 | V&A O114623 |
+| Mamluk | Painted earthenware fragment, Palestine or Syria, 13th c. | V&A O337508 |
+| Mamluk | Painted earthenware bowl fragment, Palestine or Syria, 13th c. | V&A O337501 |
+| Ottoman | Cuerda seca tile panel fragment, Jerusalem, ca. 1550 | V&A O97939 |
+| Ottoman | Embroidered Sabbath cover with the Temple and Western Wall, early 19th c. | V&A O172706 |
+| Ottoman | Silver-gilt ring with a Hebrew inscription, Jerusalem, 1870–73 | V&A O75567 |
+| Ottoman | Embroidered dress, Palestine, 19th c. | Met 126645 |
+| Ottoman | Embroidered headscarf, Palestine, 19th c. | Met 86251 |
 
 ## Interactions
 
