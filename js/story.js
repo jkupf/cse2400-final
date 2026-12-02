@@ -1,6 +1,6 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, stops, groups }) {
+export function initStory({ gsap, ScrollTrigger, stops, groups }) {
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
 
@@ -11,5 +11,22 @@ export function initStory({ gsap, stops, groups }) {
     gsap.fromTo(rises, { value: 0 }, { value: 1, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
   }
 
-  return {};
+  // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour.
+  const limestone = groups.later.userData.color;
+  const story = { active: -1 };
+  function setActive(i) {
+    if (i === story.active) return;
+    story.active = i;
+    document.documentElement.dataset.era = stops[i].id;
+    eras.forEach((era, j) => {
+      const mesh = groups[era].children[0];
+      if (!mesh) return; // an era with no buildings yet
+      const c = j + 1 < i ? limestone : groups[era].userData.color;
+      gsap.to(mesh.material.color, { r: c.r, g: c.g, b: c.b, duration: 1, overwrite: true });
+    });
+  }
+  setActive(0); // the header can push the opening below the centre line at the top of the page
+  chapters.forEach((el, i) => ScrollTrigger.create({ trigger: el, start: 'top center', end: 'bottom center', onToggle: self => self.isActive && setActive(i) }));
+
+  return story;
 }
