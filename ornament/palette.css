@@ -1,5 +1,5 @@
 /* Era palettes. Each era: a ground for the page, an ink for text on it (WCAG AA on the ground),
-   and accents for ornament and rules. Values match the border and divider SVGs, so page and
+   and accents for ornament and rules. Values match the border SVGs, so page and
    ornament agree; the photos set the hues, but they are shot in dim light, so their raw
    averages run too dark to use directly. */
 :root {

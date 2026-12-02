@@ -31,7 +31,7 @@ Dates are approximate and need checking against a real source before they go on 
 | Herodian | 37 BCE to 70 CE | Western Wall's drafted-margin stones | Ashlar block texture, carved stone type, limestone palette | The Temple Mount platform, the Temple and its porticoes, Robinson's and Wilson's arches |
 | Byzantine | 4th to 7th c. | Church of the Holy Sepulchre, Madaba map | Tessera mosaic borders, gold and lapis accents | The Holy Sepulchre rotunda and basilica, the Nea Church, the Cardo |
 | Early Islamic | 7th to 11th c. | Dome of the Rock | Octagonal frames, vine-scroll ornament, Kufic-inspired headings | The Dome of the Rock, the Dome of the Chain, al-Aqsa |
-| Crusader | 1099 to 1187 | Rebuilt Holy Sepulchre facade | Pointed-arch section dividers, heraldic red | The rebuilt Holy Sepulchre, St Anne's Church, the cross on the Templum Domini |
+| Crusader | 1099 to 1187 | Rebuilt Holy Sepulchre facade | Heraldic red | The rebuilt Holy Sepulchre, St Anne's Church, the cross on the Templum Domini |
 | Mamluk | 13th to 16th c. | Market and madrasa facades | Ablaq striped stone bands, muqarnas corner pieces | The madrasas along the Haram's western side, the Sabil of Qaitbay, the Cotton Merchants' Gate |
 | Ottoman | 1517 to 1917 | Suleiman's city walls and gates | Iznik-style tile panels, crenellated top border | Suleiman's walls and gates, the Dome of the Rock's exterior tiles, the later city fabric |
 
@@ -140,7 +140,7 @@ Not used: Google Photorealistic 3D Tiles. They would stream real photogrammetry 
 
 ## Chosen objects
 
-Picked from [candidates.html](candidates.html) on 2026-12-02. Every one was made in or excavated in present-day Israel or the Palestinian territories, per the museum record.
+Picked on 2026-12-02. Every one was made in or excavated in present-day Israel or the Palestinian territories, per the museum record.
 
 | Era | Object | Source |
 | --- | --- | --- |
