@@ -28,14 +28,14 @@ const MUSEUMS = {
 };
 
 const dialog = document.getElementById('fragment');
+const picture = dialog.insertAdjacentElement('afterbegin', new Image()); // made here: valid HTML needs an <img> to have a src
 
 function show(f) {
-  const img = dialog.querySelector('img');
-  img.src = f.image;
-  img.alt = f.title;
+  picture.src = f.image;
+  picture.alt = f.title;
   dialog.querySelector('h2').textContent = f.title;
   dialog.querySelector('.meta').textContent = [f.date, f.medium].filter(Boolean).join(' · ');
-  dialog.querySelector('a').href = f.url;
+  Object.assign(dialog.querySelector('a'), { href: f.url, target: '_blank', rel: 'noopener' });
   dialog.querySelector('.credit').textContent = f.credit;
   dialog.showModal();
 }
