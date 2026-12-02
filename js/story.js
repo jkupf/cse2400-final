@@ -1,6 +1,6 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, ScrollTrigger, stops, groups }) {
+export function initStory({ gsap, ScrollTrigger, lenis, stops, groups }) {
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
 
@@ -27,6 +27,16 @@ export function initStory({ gsap, ScrollTrigger, stops, groups }) {
     if (bar) gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top center', end: 'bottom center', scrub: true } });
   }
 
+  // The timeline: Lenis glides to the chapter, whose top lands on its camera stop. Its own anchors option
+  // would leave the browser's jump in place, since it never calls preventDefault.
+  const pill = document.querySelectorAll('.eras a');
+  document.querySelector('.eras').addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    e.preventDefault();
+    lenis.scrollTo(a.hash);
+  });
+
   // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour.
   const limestone = groups.later.userData.color;
   const story = { active: -1 };
@@ -34,6 +44,7 @@ export function initStory({ gsap, ScrollTrigger, stops, groups }) {
     if (i === story.active) return;
     story.active = i;
     document.documentElement.dataset.era = stops[i].id;
+    pill.forEach((a, j) => j + 1 === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
     eras.forEach((era, j) => {
       const on = j + 1 <= i;
       if (on !== (frames[j].dataset.on === '1')) {
