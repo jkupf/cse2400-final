@@ -61,6 +61,7 @@ export async function buildCity(scene) {
 
   // Groups: each era plus `later` for everything not tied to a landmark.
   const eraOf = new Map(landmarks.map(l => [l.osm, l.era]));
+  const heightOf = new Map(landmarks.filter(l => l.height).map(l => [l.osm, l.height])); // reconstructions, e.g. the Nea Church
   const parts = {};
   const groups = {};
   for (const name of [...ERAS, 'later']) {
@@ -110,7 +111,7 @@ export async function buildCity(scene) {
       const fp = footprint(ring);
       if (!fp) continue;
       const tagged = parseFloat(p.height), levels = parseFloat(p['building:levels']);
-      const depth = tagged > 0 ? tagged : levels > 0 ? levels * 3.5 : 7 + hash(p.osm) % 6;
+      const depth = heightOf.get(p.osm) ?? (tagged > 0 ? tagged : levels > 0 ? levels * 3.5 : 7 + hash(p.osm) % 6);
       add(era || 'later', p, [[extrude(fp[0], fp[1], depth), fp[1]]]);
     } else if (p.kind === 'gate') {
       if (g.type !== 'Polygon') continue; // shortcut: gate Points are skipped, they are hand-placed in Phase 4
