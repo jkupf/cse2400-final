@@ -9,6 +9,7 @@ Footprints are compressed (the Temple Mount is not 80 times the Sabil), but door
 keep one size throughout, which is what makes them read as one scale.
 """
 import math
+import random
 from pathlib import Path
 
 W, H = 240, 200
@@ -16,92 +17,325 @@ U = 3.0                                  # px per model unit, shared by every vi
 C = math.cos(math.radians(30))
 OUT = Path(__file__).parent.parent / "vignette"
 LINE, DARK = "#4a3d2c", "#3b2f22"
+REVEAL = "#a48d66"                       # the lit sill and jamb seen inside a recessed opening
+SUN = (0.35, -0.2)                       # ground offset of a shadow per unit of height: light from the south-west, above
+JOINT = "#4f4028"
 
 MAT = {                                  # top, lit (south), shade (east)
-    "stone":  ("#efe4c8", "#e3d2ab", "#b8a37c"),
-    "marble": ("#f4efe4", "#e7dfcf", "#bdb3a0"),
-    "mosaic": ("#4f9a78", "#2f6b4f", "#1f4a37"),
-    "gold":   ("#f3d47a", "#d6a83e", "#9a7426"),
-    "lead":   ("#cfd1cc", "#a9aca8", "#7c807d"),
-    "tile":   ("#cf7656", "#ad5236", "#7e3a27"),
-    "black":  ("#5a5753", "#3a3836", "#262524"),
-    "red":    ("#c0624d", "#9a3b2c", "#6e2a1f"),
+    "stone":    ("#efe4c8", "#e3d2ab", "#b8a37c"),
+    "herodian": ("#ecdfbf", "#e0cda3", "#b39d74"),   # meleke, a little warmer: --herodian-ground
+    "marble":   ("#f4efe4", "#e7dfcf", "#bdb3a0"),
+    "mosaic":   ("#4f9a78", "#2f6b4f", "#1f4a37"),
+    "gold":     ("#f3d47a", "#d6a83e", "#9a7426"),
+    "lead":     ("#cfd1cc", "#a9aca8", "#7c807d"),
+    "tile":     ("#cf7656", "#ad5236", "#7e3a27"),
+    "black":    ("#5a5753", "#3a3836", "#262524"),
+    "red":      ("#c0624d", "#9a3b2c", "#6e2a1f"),
 }
+TEX = {"stone": "ashlar", "herodian": "drafted", "marble": "slab", "mosaic": "tesserae",
+       "lead": "seams", "tile": "pantile", "red": "ashlar", "black": "ashlar"}
+TONE = {}                                # colour -> material, so a face drawn in a material's tone gets its texture
+for _m, _tones in MAT.items():
+    for _c in _tones:
+        TONE.setdefault(_c, _m)
 
 
 def P(x, y, z):
-    """Isometric drawing: 30-degree axes, no foreshortening."""
+    """Isometric drawing: 30-degree axes, no foreshortening. Linear, so it also maps directions."""
     return (x - y) * C * U, (x + y) * 0.5 * U - z * U
+
+
+def d2(pts):
+    return "M" + "L".join("%.2f %.2f" % p for p in pts) + "Z"
+
+
+# --- materials: overlays in model units (1 unit is about a metre), drawn on the face's own plane -------------
+
+def ashlar(w, rows, lengths, seed, draft=0.0):
+    """Courses of dressed blocks. Each row closes on the tile width; a block that starts left of 0 is drawn again
+    one tile over, so the pattern wraps. draft > 0 gives each block a Herodian drafted margin and a raised boss."""
+    rnd, out, t = random.Random(seed), [], 0.0
+    for h in rows:
+        ls = []
+        while sum(ls) < w:
+            ls.append(rnd.uniform(*lengths))
+        ls = [L * w / sum(ls) for L in ls]
+        x = -rnd.uniform(0, ls[0])
+        for L in ls:
+            ink, a = rnd.choice((("#fff", rnd.uniform(0, 0.16)), ("#000", rnd.uniform(0, 0.09))))
+            for ox in (x, x + w):
+                b = f'<rect x="{ox:.2f}" y="{t:.2f}" width="{L:.2f}" height="{h:.2f}" fill="{ink}" fill-opacity="{a:.2f}"/>'
+                if draft:
+                    b += (f'<rect x="{ox + draft:.2f}" y="{t + draft:.2f}" width="{L - 2 * draft:.2f}" height="{h - 2 * draft:.2f}" '
+                          f'fill="#fff" fill-opacity=".16"/>'
+                          f'<path d="M{ox + draft:.2f} {t + draft:.2f}h{L - 2 * draft:.2f}" stroke="#000" stroke-opacity=".12" stroke-width=".06"/>')
+                b += (f'<path d="M{ox:.2f} {t + h - 0.1:.2f}h{L:.2f}" stroke="#fff" stroke-opacity=".3" stroke-width=".07"/>'   # lit arris under the joint
+                      f'<path d="M{ox:.2f} {t:.2f}V{t + h:.2f}H{ox + L:.2f}" fill="none" stroke="{JOINT}" stroke-opacity=".5" stroke-width=".09"/>')
+                out.append(b)
+            x += L
+        t += h
+    return w, t, "".join(out)
+
+
+def tesserae(seed, n=10, c=0.22):
+    """Glass cubes in rows, each a little off in tone, with the odd gold cube catching the light."""
+    rnd, out = random.Random(seed), []
+    for i in range(n):
+        for j in range(n):
+            r = rnd.random()
+            ink, a = ("#f3d47a", 0.6) if r < 0.08 else ("#fff", rnd.uniform(0, 0.2)) if r < 0.55 else ("#000", rnd.uniform(0, 0.2))
+            out.append(f'<rect x="{i * c + 0.02:.2f}" y="{j * c + 0.02:.2f}" width="{c - 0.04:.2f}" height="{c - 0.04:.2f}" fill="{ink}" fill-opacity="{a:.2f}"/>')
+    grid = "".join(f'<path d="M{k * c:.2f} 0V{n * c:.2f}M0 {k * c:.2f}H{n * c:.2f}"/>' for k in range(n))
+    return n * c, n * c, "".join(out) + f'<g stroke="#10261b" stroke-opacity=".35" stroke-width=".04">{grid}</g>'
+
+
+def slab(seed):
+    """Marble revetment: big thin slabs, barely-there joints, a few soft veins."""
+    w, h, body = ashlar(7, (2.2, 2.2), (2.4, 4), seed)
+    rnd = random.Random(seed)
+    veins = "".join(f'<path d="M{rnd.uniform(0, w):.2f} 0Q{rnd.uniform(0, w):.2f} {h / 2:.2f} {rnd.uniform(0, w):.2f} {h:.2f}" '
+                     f'fill="none" stroke="#6b6250" stroke-opacity=".14" stroke-width=".05"/>' for _ in range(4))
+    return w, h, body.replace('stroke-opacity=".5"', 'stroke-opacity=".22"') + veins
+
+
+def seams(seed):
+    """Lead sheeting: standing seams down the slope, each with a lit edge, and a dull mottled patina."""
+    rnd = random.Random(seed)
+    mott = "".join(f'<rect x="{rnd.uniform(0, 1.6):.2f}" y="{rnd.uniform(0, 3):.2f}" width="{rnd.uniform(.3, .9):.2f}" height="{rnd.uniform(.2, .7):.2f}" '
+                   f'fill="{rnd.choice(("#fff", "#000"))}" fill-opacity="{rnd.uniform(.03, .1):.2f}"/>' for _ in range(6))
+    return 1.6, 3, mott + '<path d="M0 0V3" stroke="#000" stroke-opacity=".3" stroke-width=".08"/><path d="M.08 0V3" stroke="#fff" stroke-opacity=".35" stroke-width=".05"/>'
+
+
+PATTERNS = {
+    "ashlar": ashlar(12, (1.2, 1.2, 1.2), (1.6, 3.4), 11),
+    "drafted": ashlar(16, (1.4, 1.4, 1.4), (2.6, 5.5), 4, draft=0.2),     # Herodian courses run about 1.1 m
+    "slab": slab(5),
+    "tesserae": tesserae(8),
+    "seams": seams(3),
+    "script": (1.6, 1, '<rect width="1.6" height="1" fill="#000" fill-opacity=".08"/>'      # carved thuluth band: tall shafts over sweeping strokes
+               '<g fill="none" stroke="#3b2f22" stroke-opacity=".55" stroke-width=".07" stroke-linecap="round">'
+               '<path d="M.2 .2V.85M.45 .2V.8M1.05 .2V.85M1.3 .25V.75"/><path d="M.1 .25Q.6 .05 .9 .3T1.55 .22"/><path d="M.6 .5q.15 .15 .3 0"/></g>'
+               '<path d="M0 .04H1.6M0 .96H1.6" stroke="#fff" stroke-opacity=".3" stroke-width=".06"/>'),
+    "pantile": (0.7, 0.9, '<rect width=".14" height=".9" fill="#000" fill-opacity=".22"/><rect x=".34" width=".12" height=".9" fill="#fff" fill-opacity=".2"/>'
+                          '<path d="M0 0H.7" stroke="#000" stroke-opacity=".28" stroke-width=".07"/>'),
+}
+
+DEFS = {   # screen-space defs, in px
+    "ao": '<linearGradient id="§ao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/>'
+          '<stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a1f12" stop-opacity=".2"/></linearGradient>',
+    "soft": '<filter id="§soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".45"/></filter>',
+    "ground": '<filter id="§ground" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>',
+    "carve": '<pattern id="§carve" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">'
+             '<g fill="none" stroke="#5a4a32" stroke-opacity=".45" stroke-width=".35"><circle cx="2" cy="2" r="1.5"/><path d="M0 2Q2 .4 4 2M2 0v4"/></g></pattern>',
+    "grain": '<filter id="§grain" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">'
+             '<feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="7" result="n"/>'
+             '<feColorMatrix in="n" values="0 0 0 0 .2  0 0 0 0 .15  0 0 0 0 .1  -1.2 0 0 0 .55" result="pit"/>'
+             '<feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="2" result="m"/>'
+             '<feColorMatrix in="m" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .14  0 -.9 0 0 .44" result="weather"/>'
+             '<feMerge result="both"><feMergeNode in="pit"/><feMergeNode in="weather"/></feMerge>'
+             '<feComposite in="both" in2="SourceAlpha" operator="in" result="onstone"/>'
+             '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="onstone"/></feMerge></filter>',
+}
+
+
+def dome_gradient(mat):
+    t, lit, sh = MAT[mat]
+    hot = {"gold": "#fff3c4", "lead": "#eef0ec"}.get(mat, t)
+    return (f'<radialGradient id="§dome-{mat}" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="{hot}"/><stop offset=".22" stop-color="{t}"/>'
+            f'<stop offset=".55" stop-color="{lit}"/><stop offset=".88" stop-color="{sh}"/><stop offset="1" stop-color="{lit}"/></radialGradient>')
+
+
+# --- small geometry ---------------------------------------------------------------------------------------------
+
+def sub(a, b):
+    return tuple(p - q for p, q in zip(a, b))
+
+
+def dot(a, b):
+    return sum(p * q for p, q in zip(a, b))
+
+
+def unit(a):
+    n = math.sqrt(dot(a, a))
+    return tuple(p / n for p in a)
+
+
+def cross2(o, a, b):
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+
+def hull(pts):
+    """Convex hull, counter-clockwise (monotone chain)."""
+    pts = sorted(set(pts))
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross2(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross2(hi[-2], hi[-1], p) <= 0:
+            hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def clip(poly, window):
+    """Sutherland-Hodgman: the part of poly inside a convex window."""
+    window = hull(window)
+    for a, b in zip(window, window[1:] + window[:1]):
+        src, poly = poly, []
+        for p, q in zip(src, src[1:] + src[:1]):
+            pin, qin = cross2(a, b, p) >= 0, cross2(a, b, q) >= 0
+            if pin:
+                poly.append(p)
+            if pin != qin:
+                dp, dq = cross2(a, b, p), cross2(a, b, q)
+                k = dp / (dp - dq)
+                poly.append((p[0] + k * (q[0] - p[0]), p[1] + k * (q[1] - p[1])))
+        if not poly:
+            break
+    return poly
+
+
+def inside(pt, window):
+    w = hull(window)
+    return all(cross2(a, b, pt) >= 0 for a, b in zip(w, w[1:] + w[:1]))
+
+
+def ring(cx, cy, r, n=16):
+    return [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
 
 
 class Scene:
     def __init__(self):
         self.out, self.pts, self.n = [], [], 0
+        self.used, self.surfaces = set(), []
 
-    def poly(self, pts3, fill, sw=0.5, stroke=LINE):
+    def poly(self, pts3, fill, sw=0.4, stroke=LINE, tex=None, ao=False, extra=""):
         pts = [P(*p) for p in pts3]
         self.pts += pts
-        self.out.append(f'<path d="M{"L".join("%.1f %.1f" % p for p in pts)}Z" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>')
+        if len({round(p[2], 6) for p in pts3}) == 1:          # a horizontal face: something may cast a shadow on it
+            self.surfaces.append((pts3[0][2], [p[:2] for p in pts3]))
+        self.out.append(f'<path d="{d2(pts)}" fill="{fill}"{extra}/>')
+        if tex:
+            self.texture(pts3, tex)
+        if ao:
+            self.used.add("ao")
+            self.out.append(f'<path d="{d2(pts)}" fill="url(#§ao)"/>')
+        if sw:
+            self.out.append(f'<path d="{d2(pts)}" fill="none" stroke="{stroke}" stroke-opacity=".6" stroke-width="{sw}" stroke-linejoin="round"/>')
+
+    def texture(self, pts3, tex):
+        """Lay a material pattern onto a planar face: work in the face's own (s, t) axes, then map them to the screen."""
+        p0 = pts3[0]
+        u1 = unit(sub(pts3[1], p0))
+        e2 = sub(pts3[-1], p0)
+        e2 = sub(e2, tuple(dot(e2, u1) * q for q in u1))
+        if dot(e2, e2) < 1e-9:
+            return                                             # a face with no height (the last stair step)
+        u2 = unit(e2)
+        loc = [(dot(sub(p, p0), u1), dot(sub(p, p0), u2)) for p in pts3]
+        if abs(sum(cross2((0, 0), a, b) for a, b in zip(loc, loc[1:] + loc[:1]))) / 2 < 1.5:
+            return                                             # too small to read, and it keeps the file light
+        (ox, oy), (a, b), (c, d) = P(*p0), P(*u1), P(*u2)
+        self.used.add(tex)
+        self.out.append(f'<path transform="matrix({a:.4f} {b:.4f} {c:.4f} {d:.4f} {ox:.2f} {oy:.2f})" d="{d2(loc)}" fill="url(#§{tex})"/>')
+
+    def shadow(self, foot, z, h):
+        """A cast shadow on the horizontal surface at height z that the footprint stands on (or on the ground)."""
+        pts = hull(foot + [(x + SUN[0] * h, y + SUN[1] * h) for x, y in foot])
+        if z > 1e-6:
+            c = (sum(p[0] for p in foot) / len(foot), sum(p[1] for p in foot) / len(foot))
+            surf = next((s for zz, s in reversed(self.surfaces) if abs(zz - z) < 1e-6 and inside(c, s)), None)
+            if surf is None:
+                return
+            pts = clip(pts, surf)
+            if len(pts) < 3:
+                return
+        kind = "soft" if z > 1e-6 else "ground"
+        self.used.add(kind)
+        self.out.append(f'<path d="{d2([P(x, y, z) for x, y in pts])}" fill="#2a1f12" fill-opacity="{".3" if z else ".16"}" filter="url(#§{kind})"/>')
 
     def line(self, pts3, stroke=LINE, sw=0.4):
         pts = [P(*p) for p in pts3]
         self.out.append(f'<path d="M{"L".join("%.1f %.1f" % p for p in pts)}" fill="none" stroke="{stroke}" stroke-width="{sw}"/>')
 
-    def box(self, x, y, z, w, d, h, mat):
+    def box(self, x, y, z, w, d, h, mat, shadow=True):
         t, lit, sh = MAT[mat]
-        self.poly([(x, y + d, z), (x + w, y + d, z), (x + w, y + d, z + h), (x, y + d, z + h)], lit)    # south
-        self.poly([(x + w, y, z), (x + w, y + d, z), (x + w, y + d, z + h), (x + w, y, z + h)], sh)     # east
-        self.poly([(x, y, z + h), (x + w, y, z + h), (x + w, y + d, z + h), (x, y + d, z + h)], t)
+        tex = TEX.get(mat)
+        if shadow:
+            self.shadow([(x, y), (x + w, y), (x + w, y + d), (x, y + d)], z, h)
+        self.poly([(x, y + d, z), (x + w, y + d, z), (x + w, y + d, z + h), (x, y + d, z + h)], lit, tex=tex, ao=h > 1.5)    # south
+        self.poly([(x + w, y, z), (x + w, y + d, z), (x + w, y + d, z + h), (x + w, y, z + h)], sh, tex=tex, ao=h > 1.5)     # east
+        self.poly([(x, y, z + h), (x + w, y, z + h), (x + w, y + d, z + h), (x, y + d, z + h)], t, tex=tex)
+        if w >= 2:                                                       # the lit arris where top meets south face
+            self.line([(x, y + d, z + h), (x + w, y + d, z + h)], "#fffaf0", 0.35)
 
     def gable(self, x, y, z, w, d, h, mat):
         """Pitched roof with its ridge running east-west."""
         t, lit, sh = MAT[mat]
         m = y + d / 2
-        self.poly([(x, m, z + h), (x + w, m, z + h), (x + w, y + d, z), (x, y + d, z)], t)
-        self.poly([(x + w, y, z), (x + w, y + d, z), (x + w, m, z + h)], sh)
+        self.poly([(x, m, z + h), (x + w, m, z + h), (x + w, y + d, z), (x, y + d, z)], t, tex=TEX.get(mat))
+        self.poly([(x + w, y, z), (x + w, y + d, z), (x + w, m, z + h)], sh, tex=TEX.get(mat))
+        self.line([(x, m, z + h), (x + w, m, z + h)], "#fffaf0", 0.4)
 
     def prism(self, cx, cy, z, r, n, h, mat, rot=0.0, top=True):
         """Regular n-gon prism; only the faces turned toward the viewer (+x+y) are drawn."""
         t, lit, sh = MAT[mat]
         a = [rot + 2 * math.pi * k / n for k in range(n + 1)]
         v = [(cx + r * math.cos(q), cy + r * math.sin(q)) for q in a]
+        self.shadow(v[:-1], z, h)
         faces = []
         for k in range(n):
             m = (a[k] + a[k + 1]) / 2
             if math.cos(m) + math.sin(m) > 1e-9:
                 faces.append((v[k], v[k + 1], lit if math.sin(m) >= math.cos(m) else sh))
         for (x0, y0), (x1, y1), fill in faces:
-            self.poly([(x0, y0, z), (x1, y1, z), (x1, y1, z + h), (x0, y0, z + h)], fill)
+            self.poly([(x0, y0, z), (x1, y1, z), (x1, y1, z + h), (x0, y0, z + h)], fill, tex=TEX.get(mat), ao=h > 1.5)
         if top:
-            self.poly([(x, y, z + h) for x, y in v[:-1]], t)
-        return [f for f in faces]
+            self.poly([(x, y, z + h) for x, y in v[:-1]], t, tex=TEX.get(mat))
+        return faces
 
-    def on_face(self, a, b, z, shape, fill, sw=0.4):
-        """Draw a 2D shape (s along the wall from a to b, t up from z) onto a vertical wall."""
+    def on_face(self, a, b, z, shape, fill, sw=0.4, tex=None):
+        """Draw a 2D shape (s along the wall from a to b, t up from z) onto a vertical wall.
+        A DARK shape is an opening: drawn recessed, with its lit sill and jamb showing inside."""
         (ax, ay), (bx, by) = a, b
         L = math.dist(a, b)
         ux, uy = (bx - ax) / L, (by - ay) / L
-        self.poly([(ax + ux * s, ay + uy * s, z + t) for s, t in shape], fill, sw)
 
-    def dome(self, cx, cy, z, r, h, mat, ribs=0):
+        def at(s, t):
+            return ax + ux * s, ay + uy * s, z + t
+        if fill != DARK:
+            self.poly([at(s, t) for s, t in shape], fill, sw, tex=tex or TEX.get(TONE.get(fill)))
+            return
+        hole = [at(s, t) for s, t in shape]
+        depth = min(0.3, 0.2 * (max(s for s, _ in shape) - min(s for s, _ in shape)))
+        self.poly(hole, REVEAL, sw)
+        self.n += 1
+        self.out.append(f'<clipPath id="§hole{self.n}"><path d="{d2([P(*p) for p in hole])}"/></clipPath>')
+        self.out.append(f'<path d="{d2([P(*at(s + depth, t + depth * 1.2)) for s, t in shape])}" fill="{DARK}" clip-path="url(#§hole{self.n})"/>')
+
+    def dome(self, cx, cy, z, r, h, mat, ribs=0, carve=False):
         """A dome on a circular base: front half of the base ellipse, then the silhouette up and over."""
-        t, lit, sh = MAT[mat]
+        self.shadow(ring(cx, cy, r), z, h)
         sx, sy = P(cx, cy, z)
         R, b, ry = 1.2247 * r * U, 0.7071 * r * U, 1.2247 * r * U * h / r
         self.pts += [(sx - R, sy), (sx + R, sy), (sx, sy - ry), (sx, sy + b)]
         d = f"M{sx - R:.1f} {sy:.1f}A{R:.1f} {b:.1f} 0 0 0 {sx + R:.1f} {sy:.1f}A{R:.1f} {ry:.1f} 0 0 0 {sx - R:.1f} {sy:.1f}Z"
         self.n += 1
-        cid = f"dome{self.n}"
+        cid = f"§dome{self.n}"
+        self.used.add(f"dome-{mat}")
         self.out.append(f'<clipPath id="{cid}"><path d="{d}"/></clipPath>')
-        self.out.append(f'<path d="{d}" fill="{sh}"/>')
-        self.out.append(f'<g clip-path="url(#{cid})"><ellipse cx="{sx - 0.3 * R:.1f}" cy="{sy - 0.3 * ry:.1f}" rx="{R:.1f}" ry="{ry + b:.1f}" fill="{lit}"/>'
-                        f'<ellipse cx="{sx - 0.4 * R:.1f}" cy="{sy - 0.62 * ry:.1f}" rx="{0.28 * R:.1f}" ry="{0.22 * ry:.1f}" fill="{t}"/></g>')
-        for k in range(ribs):                     # carved ribs on the visible half, rim to crown
+        self.out.append(f'<path d="{d}" fill="url(#§dome-{mat})"/>')
+        if carve:                                 # the Sabil's dome is carved all over in arabesque
+            self.used.add("carve")
+            self.out.append(f'<path d="{d}" fill="url(#§carve)"/>')
+        for k in range(ribs):                     # ribs or lead seams on the visible half, rim to crown
             q = math.radians(-45 + 180 * (k + 0.5) / ribs)
             rim = P(cx + r * math.cos(q), cy + r * math.sin(q), z)
             mid = P(cx + 0.85 * r * math.cos(q), cy + 0.85 * r * math.sin(q), z + 0.7 * h)
-            self.out.append(f'<path d="M{rim[0]:.1f} {rim[1]:.1f}Q{mid[0]:.1f} {mid[1]:.1f} {sx:.1f} {sy - ry:.1f}" fill="none" stroke="{LINE}" stroke-width="0.35" clip-path="url(#{cid})"/>')
-        self.out.append(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="0.5"/>')
+            self.out.append(f'<path d="M{rim[0]:.1f} {rim[1]:.1f}Q{mid[0]:.1f} {mid[1]:.1f} {sx:.1f} {sy - ry:.1f}" fill="none" stroke="{LINE}" stroke-opacity=".5" stroke-width="0.35" clip-path="url(#{cid})"/>')
+        self.out.append(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-opacity=".6" stroke-width="0.45"/>')
         return sx, sy - ry
 
     def finial(self, top, h=2.2):
@@ -122,14 +356,25 @@ class Scene:
         xs, ys = [p[0] for p in self.pts], [p[1] for p in self.pts]
         assert max(xs) - min(xs) <= W - 8 and max(ys) - min(ys) <= H - 8, (name, max(xs) - min(xs), max(ys) - min(ys))
         dx, dy = (W - max(xs) - min(xs)) / 2, H - 4 - max(ys)      # centred, standing on the same ground line
+        defs = [DEFS["grain"]]
+        for key in sorted(self.used):
+            if key in PATTERNS:
+                pw, ph, body = PATTERNS[key]
+                defs.append(f'<pattern id="§{key}" width="{pw:.2f}" height="{ph:.2f}" patternUnits="userSpaceOnUse">{body}</pattern>')
+            elif key.startswith("dome-"):
+                defs.append(dome_gradient(key[5:]))
+            else:
+                defs.append(DEFS[key])
         body = "\n    ".join(self.out)
-        (OUT / f"{name}-vignette.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{label}">
+        doc = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{label}">
   <!-- {credit} Generated by build-vignettes.py; edit that, not this file. -->
-  <g transform="translate({dx:.1f} {dy:.1f})">
+  <defs>{"".join(defs)}</defs>
+  <g transform="translate({dx:.1f} {dy:.1f})" filter="url(#§grain)">
     {body}
   </g>
 </svg>
-''')
+'''
+        (OUT / f"{name}-vignette.svg").write_text(doc.replace("§", name + "-"))    # ids carry the era, so vignettes can share one page
 
 
 def arch(s, w, h, point=0.0, steps=8):
@@ -150,10 +395,7 @@ def rect2(s, t, w, h):
 
 def herodian():
     v = Scene()
-    v.box(0, 0, 0, 46, 30, 7, "stone")                                   # the platform
-    for k in range(1, 5):                                                # ashlar courses on the south wall
-        v.line([(0, 30, k * 1.4), (46, 30, k * 1.4)], sw=0.25)
-        v.line([(46, 0, k * 1.4), (46, 30, k * 1.4)], sw=0.25)
+    v.box(0, 0, 0, 46, 30, 7, "herodian")                                # the platform, in drafted-margin ashlar
     for s in (13, 15.6):                                                 # Double Gate
         v.on_face((0, 30), (46, 30), 0, arch(s, 2, 3.4), DARK)
     for s in (27, 29.6, 32.2):                                           # Triple Gate
@@ -230,17 +472,19 @@ def early_islamic():
 def crusader():
     v = Scene()
     v.prism(6, -6, 0, 7, 16, 15, "stone", top=False)                     # rotunda drum behind
-    v.dome(6, -6, 15, 6.6, 5.6, "lead")
+    v.dome(6, -6, 15, 6.6, 5.6, "lead", ribs=12)
     v.box(-8, -1, 0, 7, 8, 20, "stone")                                  # bell-tower stub
     for t in (8, 14):
         v.on_face((-8, 7), (-1, 7), t, arch(2.5, 2, 3.4, 0.2), DARK)
     v.box(-8.4, -1.4, 20, 7.8, 8.8, 0.8, "stone")
     v.box(0, 0, 0, 22, 10, 15, "stone")                                  # the south facade block
-    for k in range(1, 6):
-        v.line([(0, 10, k * 2.5), (22, 10, k * 2.5)], sw=0.25)
     for s in (5, 12.4):                                                  # twin portals and the windows above them
         v.on_face((0, 10), (22, 10), 0, arch(s - 0.8, 5.4, 7.6, 0.18), MAT["stone"][2], 0.4)
+        v.on_face((0, 10), (22, 10), 0, arch(s - 0.4, 4.6, 7, 0.18), MAT["stone"][0], 0.3)      # moulded archivolt
+        for c in (s - 0.55, s + 3.85):                                   # the clustered marble columns of the jambs
+            v.on_face((0, 10), (22, 10), 0, rect2(c, 0, 0.5, 5.2), MAT["marble"][0], 0.3)
         v.on_face((0, 10), (22, 10), 0, arch(s, 3.8, 6.4, 0.18), DARK)
+        v.on_face((0, 10), (22, 10), 9.2, arch(s - 0.4, 4.6, 5.4, 0.18), MAT["stone"][2], 0.3)
         v.on_face((0, 10), (22, 10), 9.2, arch(s + 0.4, 3, 4.6, 0.18), DARK)
     v.on_face((0, 10), (22, 10), 7.8, rect2(0, 0, 22, 0.6), MAT["stone"][0], 0.3)   # cornice between storeys
     v.on_face((12.4, 10), (22, 10), 0, rect2(0, 0, 3.8, 6.4), MAT["stone"][1], 0.4)  # the right portal, walled up since 1187
@@ -258,14 +502,20 @@ def mamluk():
     south, east = ((0.6, 9.4), (9.4, 9.4)), ((9.4, 9.4), (9.4, 0.6))
     for a, b in (south, east):
         v.on_face(a, b, 1.6, rect2(3, 0, 2.8, 4.4), DARK)                # grilled window
-        for k in range(1, 4):
-            v.on_face(a, b, 1.6, rect2(3 + 0.7 * k, 0, 0.05, 4.4), MAT["stone"][2], 0.25)
-        for k in range(6):                                               # ablaq courses
+        for k in range(1, 4):                                            # bronze grille, gone green
+            v.on_face(a, b, 1.6, rect2(3 + 0.7 * k - 0.05, 0, 0.12, 4.4), "#3f6b4c", 0.2)
+        v.on_face(a, b, 1.6, rect2(3, 2.1, 2.8, 0.12), "#3f6b4c", 0.2)
+        for k in range(4):                                               # ablaq courses
             fill = MAT["red"][1 if a == south[0] else 2] if k % 2 else MAT["stone"][1 if a == south[0] else 2]
-            v.on_face(a, b, 7 + 0.6 * k, rect2(0, 0, 8.8, 0.6), fill, 0.2)
-    v.prism(5, 5, 10.6, 3.6, 8, 1.2, "stone", rot=math.pi / 8)           # zone of transition
-    v.prism(5, 5, 11.8, 3.1, 8, 2.8, "stone", rot=math.pi / 8, top=False)  # drum
-    v.finial(v.dome(5, 5, 14.6, 3.1, 4.2, "stone", ribs=9), 2.4)
+            v.on_face(a, b, 6.8 + 0.6 * k, rect2(0, 0, 8.8, 0.6), fill, 0.2)
+        v.on_face(a, b, 9.5, rect2(0, 0, 8.8, 1), MAT["stone"][1 if a == south[0] else 2], 0.3, tex="script")   # inscription band
+    for cx, cy in ((0.6, 9.4), (9.4, 9.4), (9.4, 0.6)):                   # carved colonnettes on the corners
+        v.box(cx - 0.3, cy - 0.3, 1.6, 0.6, 0.6, 9, "marble", shadow=False)
+    v.box(0.2, 0.2, 10.6, 9.6, 9.6, 0.5, "stone")                        # projecting cornice
+    v.prism(5, 5, 11.1, 3.6, 8, 1.2, "stone", rot=math.pi / 8)           # zone of transition
+    for a, b, _ in v.prism(5, 5, 12.3, 3.1, 8, 2.8, "stone", rot=math.pi / 8, top=False):    # drum, an arch in each face
+        v.on_face(a, b, 12.6, arch(0.75, 0.9, 1.9), DARK, 0.25)
+    v.finial(v.dome(5, 5, 15.1, 3.1, 4.2, "stone", ribs=9, carve=True), 2.4)
     v.svg("mamluk", "Mamluk vignette: the Sabil of Qaitbay",
           "Mamluk vignette: the Sabil of Qaitbay, square cistern house in ablaq courses, octagonal drum and carved stone dome. "
           "After inspiration/mamluk/vignette-1.jpg and vignette-2.jpg (Sabil of Qaitbay).")
@@ -277,8 +527,6 @@ def ottoman():
 
     def wall(x, w, h):
         v.box(x, 4, 0, w, 4, h, "stone")
-        for k in range(1, int(h / 1.6) + 1):
-            v.line([(x, front, k * 1.6), (x + w, front, k * 1.6)], sw=0.25)
         for k in range(int(w / 2)):                                      # back row of merlons, then front
             v.merlon(x + 2 * k + 0.5, 4, h)
         for k in range(int(w / 2)):
@@ -286,8 +534,6 @@ def ottoman():
 
     wall(0, 16, 10)
     v.box(16, 0, 0, 16, 8, 13, "stone")                                  # gate block with its towers
-    for k in range(1, 8):
-        v.line([(16, front, k * 1.6), (32, front, k * 1.6)], sw=0.25)
     v.on_face((16, front), (32, front), 0, arch(5, 6, 9, 0.25), MAT["stone"][2], 0.4)   # relieving arch
     v.on_face((16, front), (32, front), 0, arch(6, 4, 7.2, 0.25), DARK)
     for k in range(8):
@@ -296,6 +542,13 @@ def ottoman():
         v.merlon(31, 2 * k + 0.5, 13)
     for k in range(8):
         v.merlon(16.5 + 2 * k, front - 1, 13)
+    for tx in (16, 28):                                                  # the two towers that flank the gate
+        v.box(tx, front, 0, 4, 2.5, 14.5, "stone", shadow=tx == 28)
+        v.on_face((tx, front + 2.5), (tx + 4, front + 2.5), 6, rect2(1.8, 0, 0.4, 2.2), DARK, 0.2)
+        for k in range(2):
+            v.merlon(tx + 0.5 + 2 * k, front + 1.5, 14.5)
+        v.box(tx + 1.1, front + 2.5, 11.4, 1.8, 0.8, 1.8, "stone")       # box machicolation
+        v.on_face((tx + 1.1, front + 3.3), (tx + 2.9, front + 3.3), 11.4, rect2(0.5, 0.3, 0.8, 0.7), DARK, 0.2)
     wall(32, 16, 10)
     for k in range(2):
         v.merlon(47, 4 + 2 * k + 0.5, 10)
@@ -310,5 +563,9 @@ def ottoman():
 if __name__ == "__main__":
     # self-check: east and south axes are mirror images, and a vertical unit is one unit tall
     assert abs(P(1, 0, 0)[0] + P(0, 1, 0)[0]) < 1e-9 and P(1, 0, 0)[1] == P(0, 1, 0)[1] and P(0, 0, 1)[1] == -U
+    # shadows: a hull, clipped to the surface it falls on, never spills past it
+    assert len(hull([(0, 0), (1, 0), (1, 1), (0, 1), (0.5, 0.5)])) == 4
+    cut = clip([(-1, -1), (3, -1), (3, 3), (-1, 3)], [(0, 0), (2, 0), (2, 2), (0, 2)])
+    assert sorted((round(x, 6), round(y, 6)) for x, y in cut) == [(0, 0), (0, 2), (2, 0), (2, 2)]
     for build in (herodian, byzantine, early_islamic, crusader, mamluk, ottoman):
         build()
