@@ -232,7 +232,6 @@ Work happens in sprints. Each phase ends at a gate that should be true on the li
 
 ## Risks and open questions
 
-- **Getting the history right.** The landmark–era table and the lost-building reconstructions are claims about a contested city. Every row needs a source, and the About page should say where reconstructions are approximate.
 - **Phone performance.** 2,125 buildings, terrain and detailed landmarks on a phone GPU. Merge geometry, keep textures small, and test on a real device every phase.
 - **GitHub Pages.** Large glTF and texture files load slowly. Compress models (Draco or meshopt) and keep the first view light.
 - **Museum images vary.** Some objects have no public image. Pick two or three backups per era.
