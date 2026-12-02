@@ -1,0 +1,67 @@
+// The museum objects behind each era, fetched live and shown as buttons that open one shared <dialog>.
+// No CDN imports here: this runs in the fallback too, even when the 3D libraries fail to load.
+
+const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
+
+const loadId = Date.now().toString(36);
+
+// Each museum: its record URL, and how to read a record into { title, date, medium, image, url, credit }.
+const MUSEUMS = {
+  met: {
+    api: id => `https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`,
+    read: o => ({ title: o.title, date: o.objectDate, medium: o.medium, image: o.primaryImageSmall, url: o.objectURL, credit: 'The Metropolitan Museum of Art, public domain' }),
+  },
+  aic: {
+    api: id => `https://api.artic.edu/api/v1/artworks/${id}?fields=id,title,date_display,medium_display,image_id`,
+    read: ({ data: o }) => ({ title: o.title, date: o.date_display, medium: o.medium_display, image: o.image_id && `https://www.artic.edu/iiif/2/${o.image_id}/full/400,/0/default.jpg`, url: `https://www.artic.edu/artworks/${o.id}`, credit: 'Art Institute of Chicago, CC0' }),
+  },
+  cma: {
+    // Its cache ignores Origin: one request without Origin (curl, a link checker) caches a copy with no CORS header
+    // for that exact URL, so each page load asks for a URL of its own.
+    api: id => `https://openaccess-api.clevelandart.org/api/artworks/${id}?src=palimpsest-${loadId}`,
+    read: ({ data: o }) => ({ title: o.title, date: o.creation_date, medium: o.technique, image: o.images?.web?.url, url: o.url, credit: 'Cleveland Museum of Art, CC0' }),
+  },
+  vam: {
+    api: id => `https://api.vam.ac.uk/v2/museumobject/${id}`,
+    read: ({ meta, record: o }) => ({ title: o.titles[0]?.title || o.objectType, date: o.productionDates[0]?.date.text, medium: o.materials.map(m => m.text).join(', '), image: meta.images._iiif_image && meta.images._iiif_image + 'full/400,/0/default.jpg', url: `https://collections.vam.ac.uk/item/${o.systemNumber}/`, credit: '© Victoria and Albert Museum, London, for non-commercial use' }),
+  },
+};
+
+const dialog = document.getElementById('fragment');
+
+function show(f) {
+  const img = dialog.querySelector('img');
+  img.src = f.image;
+  img.alt = f.title;
+  dialog.querySelector('h2').textContent = f.title;
+  dialog.querySelector('.meta').textContent = [f.date, f.medium].filter(Boolean).join(' · ');
+  dialog.querySelector('a').href = f.url;
+  dialog.querySelector('.credit').textContent = f.credit;
+  dialog.showModal();
+}
+
+export async function loadFragments() {
+  const objects = await getJSON('data/objects.json');
+  // allSettled: a museum that fails drops only its own cards.
+  const results = await Promise.allSettled(objects.map(async o => {
+    const f = MUSEUMS[o.museum].read(await getJSON(MUSEUMS[o.museum].api(o.id)));
+    if (!f.image) throw new Error(`${o.museum} ${o.id}: no image`);
+    return f;
+  }));
+  results.forEach((r, i) => {
+    if (r.status === 'rejected') return console.warn(r.reason);
+    const f = r.value;
+    const img = new Image();
+    img.src = f.image;
+    img.alt = '';
+    const label = document.createElement('span');
+    label.textContent = f.title;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.append(img, label);
+    button.addEventListener('click', () => show(f));
+    const li = document.createElement('li');
+    li.append(button);
+    document.querySelector(`#${objects[i].era} .fragments`).append(li);
+  });
+}

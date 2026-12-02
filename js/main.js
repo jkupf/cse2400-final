@@ -1,3 +1,7 @@
+import { loadFragments } from './fragments.js';
+
+const fragmentsReady = loadFragments().catch(console.error); // outside the 3D try, so a museum failure never drops to no-3d
+
 const probe = document.createElement('canvas');
 const hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,6 +23,10 @@ if (!hasWebGL || reducedMotion) {
     const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
     const { groups } = await buildCity(scene);
+
+    const dialog = document.getElementById('fragment');
+    dialog.addEventListener('toggle', e => e.newState === 'open' ? lenis.stop() : lenis.start());
+    fragmentsReady.then(() => ScrollTrigger.refresh()); // the cards change chapter heights, which starts[] is measured from
 
     const { path, look } = makeTour(stops);
     const tour = { t: 0 };
