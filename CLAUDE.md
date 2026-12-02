@@ -6,20 +6,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Palimpsest**: a CSE 2004 final project. A scroll-driven, real-time 3D journey through the Old City of Jerusalem, era by era (Herodian, Byzantine, Early Islamic, Crusader, Mamluk, Ottoman), where the page's own ornament is rewritten with each era. `PROJECT.md` is the source of truth for the concept, the chosen museum objects, the API notes, the build order (phased, each phase with a gate) and the risks. Read it before making design or scope decisions, and update it when a decision changes.
 
-Phase 2 (the city) is built. `index.html` is HTML-first: the story is real `<section class="chapter">` elements, and the 3D canvas sits behind them as an enhancement. `ornament/index.html` is the old specimen page (every era's border, frame, corners, vignette, swatches), kept as a reference.
+Phases 2 (the city) and 3 (the story) are built. `index.html` is HTML-first: the story is real `<section class="chapter">` elements, and the 3D canvas sits behind them as an enhancement. `ornament/index.html` is the old specimen page (every era's border, frame, corners, vignette, swatches), kept as a reference.
 
 ## Code layout (`js/`)
 
-- `main.js` decides 3D or plain: no WebGL, `prefers-reduced-motion`, or any boot error (a blocked CDN, a failed fetch) adds `no-3d` to `<html>`, and the page reads as plain text. Otherwise it wires Lenis to ScrollTrigger, builds the city and flies the camera. `?debug` exposes `window.__palimpsest`; there, `o` toggles orbit and `p` logs the camera for tuning stops.
+- `main.js` decides 3D or plain: no WebGL, `prefers-reduced-motion`, or any boot error (a blocked CDN, a failed fetch) adds `no-3d` to `<html>`, and the page reads as plain text. Otherwise it wires Lenis to ScrollTrigger, builds the city and flies the camera. `?debug` exposes `window.__palimpsest` (renderer, camera, scene, tour, groups, lenis, sun, and `story.active`, the active chapter index); there, `o` toggles orbit and `p` logs the camera for tuning stops.
 - `geo.js`: `project(lon, lat) → [x, z]`, metres around the Dome of the Rock (31.7781, 35.2354). **+x east, +z south, y up, y = real elevation** (about 670–800 m).
 - `city.js`: terrain, plus the buildings, walls and gates extruded into seven groups (six eras plus `later`), each one merged mesh with its survey lines. Each group's `userData.rise.value` (0–1) raises it from its own base through a shader `ground` attribute, so animate that rather than `scale.y`. A per-vertex `bid` indexes `userData.buildings` for raycasting.
-- `route.js`: one camera stop per chapter id; each chapter's start lands exactly on its stop.
+- `route.js`: one camera stop per chapter id, each with a `sun` (direction, colour, intensity); each chapter's start lands exactly on its stop.
+- `story.js` (3D only): the scroll choreography. It handles rises, the active era (`setActive`: limestone recede, the ornament frame locking on, `html[data-era]`, the pill), the progress bars, the pill's Lenis glide and the opening clip, plus `tick(u)`, called each frame before render, for the sun lerp and for projecting each chapter's object list to its landmark.
+- `fragments.js` (both modes, and it must import nothing from the CDN): fetches `data/objects.json`, normalises the four museum APIs to `{ title, date, medium, image, url, credit }` and fills each chapter's `.fragments` list with buttons that open the shared `<dialog id="fragment">`. `main.js` stops Lenis while the dialog is open.
 
 ## Data (`data/`)
 
 Static snapshots, built by `data/build/*.py` (standard library only, run with `python3 -I`; raw downloads are cached in the gitignored `data/build/cache/`):
 - `fetch-osm.py` → `oldcity.geojson`. Each feature has `osm` ("way/123") and `kind` (building, wall, gate, haram, street). Several city gates aren't tagged as gates in OSM (Zion and Herod's Gates are missing; Jaffa and Dung Gates are points only).
 - `build-terrain.py` → `terrain.json`, a 192×192 grid; row 0 is the north edge and the edges are included.
+- `objects.json`: the 29 chosen museum objects, `{ era, museum: met|aic|cma|vam, id }`.
 - `landmarks.json` is hand-curated (osm id → era, name, note, source). Optional fields: `"build": "hand"` for a landmark with no OSM footprint, modelled in Phase 4, and `"height"` to override a building's height. **Run `check-landmarks.py` after editing it.**
 
 ## Running and deploying
@@ -49,7 +52,8 @@ Conventions shared across the pipeline:
 
 Details are in the APIs section of `PROJECT.md`. The ones that bite:
 - **Met**: object records from `/v1/objects/{id}`; search moved to `/v1.1/search`. Chosen objects must be `isPublicDomain: true` with a `primaryImageSmall`.
-- **Cleveland**: always append `?src=palimpsest` to `/api/artworks/{id}`. Its Cloudflare cache ignores `Origin`, so without it a cached response can arrive with no CORS header.
+- **Cleveland**: its cache ignores `Origin`, so any request without one (a curl, a link checker) caches a copy with no CORS header at that exact URL. `fragments.js` asks for `?src=palimpsest-<load id>`, unique per page load. Never curl the site's own URL pattern without `-H 'Origin: …'`.
+- **AIC in Playwright**: Cloudflare serves the automated browser a 403 challenge (no CORS header), although real browsers and plain HTTP clients get through. Proxy `api.artic.edu` and `www.artic.edu` through `page.request` in tests.
 - **AIC**: IIIF region crops return 403; crop the full image in CSS instead.
 - **V&A**: images are non-commercial, not public domain, so credit the V&A on each card.
 - **Overpass / terrain**: fetched once and shipped as static data (`data/oldcity.geojson`, a heightmap), never queried live.
