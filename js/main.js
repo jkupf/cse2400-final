@@ -38,11 +38,16 @@ if (!hasWebGL || reducedMotion) {
       return 1;
     };
 
+    let orbit = null;
+    const debug = { renderer, camera, scene, tour, groups, lenis };
     renderer.setAnimationLoop(() => {
-      const u = curveU(tour.t);
-      camera.position.copy(path.getPoint(u));
-      camera.lookAt(look.getPoint(u));
+      if (!orbit?.enabled) {
+        const u = curveU(tour.t);
+        camera.position.copy(path.getPoint(u));
+        camera.lookAt(look.getPoint(u));
+      }
       renderer.render(scene, camera);
+      debug.firstFrame ??= performance.now();
     });
 
     addEventListener('resize', () => {
@@ -50,6 +55,21 @@ if (!hasWebGL || reducedMotion) {
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
     });
+
+    if (location.search.includes('debug')) {
+      window.__palimpsest = debug;
+      const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+      orbit = new OrbitControls(camera, document.body); // body, because the story sits above the canvas
+      orbit.enabled = false;
+      debug.controls = orbit;
+      addEventListener('keydown', e => {
+        if (e.key === 'o') {
+          orbit.enabled = !orbit.enabled;
+          if (orbit.enabled) { orbit.target.copy(look.getPoint(curveU(tour.t))); orbit.update(); lenis.stop(); } else lenis.start();
+        }
+        if (e.key === 'p') console.log(JSON.stringify({ cam: camera.position.toArray().map(Math.round), look: orbit.target.toArray().map(Math.round) }));
+      });
+    }
   } catch (err) {
     document.documentElement.classList.add('no-3d');
     console.error(err);
