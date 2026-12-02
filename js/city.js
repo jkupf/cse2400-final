@@ -152,6 +152,7 @@ export async function buildCity(scene) {
     const color = name === 'later'
       ? new THREE.Color(css('--ottoman-stone')).lerp(new THREE.Color(0xffffff), 0.4)
       : new THREE.Color(ground).lerp(new THREE.Color(css(`--${name}-${ACCENT[name]}`)), 0.25);
+    group.userData.color = color.clone(); // the era's own colour, restored after it recedes to limestone
     // Polygon offset pushes faces back so the survey lines win the depth test cleanly.
     const material = new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     material.onBeforeCompile = riseChunk(rise);
@@ -180,5 +181,5 @@ export async function buildCity(scene) {
     sun.shadow.bias = -0.0005;
   }
 
-  return { groups, heightAt };
+  return { groups, heightAt, sun };
 }

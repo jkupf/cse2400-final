@@ -10,8 +10,8 @@ if (!hasWebGL || reducedMotion) {
   document.documentElement.classList.add('no-3d');
 } else {
   try {
-    const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity }, { stops, makeTour }] = await Promise.all([
-      import('lenis'), import('gsap'), import('gsap/ScrollTrigger'), import('three'), import('./city.js'), import('./route.js'),
+    const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity }, { stops, makeTour }, { initStory }] = await Promise.all([
+      import('lenis'), import('gsap'), import('gsap/ScrollTrigger'), import('three'), import('./city.js'), import('./route.js'), import('./story.js'),
     ]);
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis(); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
@@ -22,7 +22,8 @@ if (!hasWebGL || reducedMotion) {
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
     const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
-    const { groups } = await buildCity(scene);
+    const { groups, sun } = await buildCity(scene);
+    const story = initStory({ gsap, stops, groups });
 
     const dialog = document.getElementById('fragment');
     dialog.addEventListener('toggle', e => e.newState === 'open' ? lenis.stop() : lenis.start());
@@ -47,7 +48,7 @@ if (!hasWebGL || reducedMotion) {
     };
 
     let orbit = null;
-    const debug = { renderer, camera, scene, tour, groups, lenis };
+    const debug = { renderer, camera, scene, tour, groups, lenis, sun, story };
     renderer.setAnimationLoop(() => {
       if (!orbit?.enabled) {
         const u = curveU(tour.t);
