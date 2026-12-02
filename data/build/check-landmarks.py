@@ -3,7 +3,9 @@
 Asserts that the file parses; every row has non-empty osm, era, name, note
 and source; era is one of the six slugs; source is an https:// URL; no osm id
 repeats; every era has at least 3 rows; and, if data/oldcity.geojson exists,
-every row's osm id matches a feature's properties.osm. Prints counts per era.
+every row's osm id matches a feature's properties.osm, except rows marked
+"build": "hand" (no OSM footprint; modelled by hand in Phase 4). An optional
+numeric "height" overrides the building's height in metres. Prints counts per era.
 
 Run from anywhere (standard library only):
     python3 -I data/build/check-landmarks.py
@@ -29,6 +31,9 @@ for i, row in enumerate(rows):
     if not str(row.get("source", "")).startswith("https://"):
         errors.append(f"row {i}: source is not https://")
 
+errors += [f"row {i}: height must be a positive number" for i, row in enumerate(rows)
+           if "height" in row and not (isinstance(row["height"], (int, float)) and row["height"] > 0)]
+
 ids = Counter(row.get("osm") for row in rows)
 errors += [f"duplicate osm id {k}" for k, n in ids.items() if n > 1]
 
@@ -40,7 +45,7 @@ if geojson.exists():
     features = json.loads(geojson.read_text(encoding="utf-8"))["features"]
     known = {f.get("properties", {}).get("osm") for f in features}
     errors += [f"{row.get('osm')} ({row.get('name')}) not in oldcity.geojson"
-               for row in rows if row.get("osm") not in known]
+               for row in rows if row.get("build") != "hand" and row.get("osm") not in known]
 else:
     print("oldcity.geojson not found; skipped the OSM id check")
 
