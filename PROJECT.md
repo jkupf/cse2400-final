@@ -114,7 +114,7 @@ Every one of these is something the visitor does and the page answers.
 
 Work happens in sprints rather than on a fixed schedule. Each phase ends at a gate that should be true on the live site before moving on. Commit small and often so the history shows the work spread out.
 
-1. **Foundation.** Make the repo and publish a placeholder to GitHub Pages first. Pick the eras and 2 to 3 objects each. Test the Met, Art Institute and iTunes calls. Draw one ornament and one test building.
+1. **Foundation.** Make the repo and publish a placeholder to GitHub Pages first. Pick the eras and 4 to 6 objects each (done, see Chosen objects). Test the Met, Art Institute, Cleveland, V&A and iTunes calls. Draw one ornament and one test building.
    *Gate: the live site shows one real Met object.*
 2. **The scroll story.** Write the opening and every era chapter. Build the layer system that locks ornaments onto the frame. Add fragment cards fed by the APIs, and the timeline rail.
    *Gate: the whole story scrolls end to end on the live site.*
