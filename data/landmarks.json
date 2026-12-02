@@ -1,0 +1,198 @@
+[
+  {
+    "osm": "node/9351437161",
+    "era": "herodian",
+    "name": "Robinson's Arch",
+    "note": "Only the springing survives of this arch, built in Herod's renovation of the Temple Mount announced in 20–19 BCE.",
+    "source": "https://en.wikipedia.org/wiki/Robinson%27s_Arch"
+  },
+  {
+    "osm": "way/620099942",
+    "era": "herodian",
+    "name": "Southern Wall of the Temple Mount / Haram al-Sharif",
+    "note": "Herod's builders extended the platform south onto the Ophel and raised this retaining wall.",
+    "source": "https://en.wikipedia.org/wiki/Southern_Wall"
+  },
+  {
+    "osm": "way/817206833",
+    "era": "herodian",
+    "name": "Western Wall / al-Buraq Wall",
+    "note": "The massive lower courses of this retaining wall belong to Herod's expansion of the Temple Mount / Haram al-Sharif platform, begun in the 1st century BCE; the upper courses are later.",
+    "source": "https://en.wikipedia.org/wiki/Western_Wall"
+  },
+  {
+    "osm": "way/499210296",
+    "era": "herodian",
+    "name": "Wilson's Arch",
+    "note": "This arch carried a bridge from the Upper City to the platform's western gate; radiocarbon dating places its first phase between 20 BCE and 20 CE, and the vaulted hall beneath it is now a prayer hall.",
+    "source": "https://en.wikipedia.org/wiki/Wilson%27s_Arch_(Jerusalem)"
+  },
+  {
+    "osm": "node/560716500",
+    "era": "byzantine",
+    "name": "Cardo",
+    "note": "The colonnaded main street was extended south in the 6th century under Justinian, and a 200-metre stretch of that Byzantine street has been excavated in the Jewish Quarter.",
+    "source": "https://en.wikipedia.org/wiki/Cardo_(Jerusalem)"
+  },
+  {
+    "osm": "way/291836693",
+    "era": "byzantine",
+    "name": "Golden Gate / Bab al-Rahma",
+    "note": "This double gate in the platform's eastern wall is dated by some scholars to about 520 under Byzantine rule and by others to the early Umayyad period, the date being still debated.",
+    "source": "https://en.wikipedia.org/wiki/Golden_Gate_(Jerusalem)"
+  },
+  {
+    "osm": "way/292083145",
+    "era": "byzantine",
+    "name": "Nea Church (remains)",
+    "note": "Only meagre remains survive of the New Church of the Theotokos, a basilica completed in 543 whose south-east corner lies just outside the later Ottoman wall.",
+    "source": "https://en.wikipedia.org/wiki/Nea_Church"
+  },
+  {
+    "osm": "way/280309331",
+    "era": "early-islamic",
+    "name": "al-Aqsa Mosque / al-Qibli Mosque",
+    "note": "First built under the Umayyads, the mosque was rebuilt by the Fatimid caliph al-Zahir after the 1033 earthquake, and the standing building keeps that 11th-century outline.",
+    "source": "https://en.wikipedia.org/wiki/Al-Aqsa_Mosque"
+  },
+  {
+    "osm": "way/45099263",
+    "era": "early-islamic",
+    "name": "Dome of the Chain / Qubbat al-Silsila",
+    "note": "Abd al-Malik built this open domed pavilion beside the Dome of the Rock in 691–692.",
+    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Chain"
+  },
+  {
+    "osm": "way/4709536",
+    "era": "early-islamic",
+    "name": "Dome of the Rock / Qubbat al-Sakhra",
+    "note": "The Umayyad caliph Abd al-Malik built this octagonal shrine with its gilded dome and mosaic interior in 691–692.",
+    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Rock"
+  },
+  {
+    "osm": "way/166965387",
+    "era": "early-islamic",
+    "name": "Greek Orthodox Church of St John the Baptist",
+    "note": "The church above ground dates mostly to the 11th century, built over a Late Roman or Byzantine crypt.",
+    "source": "https://en.wikipedia.org/wiki/Greek_Orthodox_Church_of_Saint_John_the_Baptist,_Jerusalem"
+  },
+  {
+    "osm": "way/126864879",
+    "era": "crusader",
+    "name": "Church of St Anne",
+    "note": "This Romanesque basilica was built between 1131 and 1138, in the reign of Queen Melisende.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_Saint_Anne,_Jerusalem"
+  },
+  {
+    "osm": "way/290733222",
+    "era": "crusader",
+    "name": "Church of St Mary of the Germans",
+    "note": "German pilgrims founded a hospice here in the 1120s; its Romanesque church, damaged in 1187 and rebuilt in 1229, survives as an excavated ruin.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_Saint_Mary_of_the_Germans"
+  },
+  {
+    "osm": "way/1022672085",
+    "era": "crusader",
+    "name": "Church of the Holy Sepulchre",
+    "note": "Founded by Constantine in 326–335 and rebuilt in 1048, the church took its present form in the Crusader works completed in 1149, which brought the holy places under one roof and added the Romanesque facade and bell tower.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_the_Holy_Sepulchre"
+  },
+  {
+    "osm": "way/265410575",
+    "era": "crusader",
+    "name": "St James Cathedral (Armenian)",
+    "note": "The Armenian cathedral of St James is a 12th-century church, described as complete by a pilgrim in 1162.",
+    "source": "https://en.wikipedia.org/wiki/Cathedral_of_St._James,_Jerusalem"
+  },
+  {
+    "osm": "way/291836677",
+    "era": "mamluk",
+    "name": "Cotton Merchants' Gate / Bab al-Qattanin",
+    "note": "The emir Tankiz built this gate in 1336, under Sultan al-Nasir Muhammad ibn Qalawun, as the entrance from the cotton market to the Haram.",
+    "source": "https://madainproject.com/gate_of_the_cotton_merchants"
+  },
+  {
+    "osm": "way/291836733",
+    "era": "mamluk",
+    "name": "Fountain of Qaitbay / Sabil Qaitbay",
+    "note": "Sultan Qaitbay had this domed public fountain on the Haram's western esplanade rebuilt in 1482.",
+    "source": "https://madainproject.com/fountain_of_qayt_bay"
+  },
+  {
+    "osm": "way/291836716",
+    "era": "mamluk",
+    "name": "Gate of Bani Ghanim / Bab al-Ghawanima",
+    "note": "This gate at the Haram's north-west corner was last rebuilt in 1308, in the Mamluk period.",
+    "source": "https://madainproject.com/gates_of_temple_mount"
+  },
+  {
+    "osm": "way/291836690",
+    "era": "mamluk",
+    "name": "Iron Gate / Bab al-Hadid",
+    "note": "The emir Arghun al-Kamili rebuilt this gate in the Haram's western wall in 1354–1357.",
+    "source": "https://madainproject.com/gates_of_temple_mount"
+  },
+  {
+    "osm": "way/291836736",
+    "era": "mamluk",
+    "name": "Madrasa al-Ashrafiyya",
+    "note": "Sultan Qaitbay completed this madrasa on the Haram's western side in 1482; only part of the original building still stands.",
+    "source": "https://archnet.org/sites/1757"
+  },
+  {
+    "osm": "relation/136164",
+    "era": "mamluk",
+    "name": "Tower of David / Citadel of Jerusalem",
+    "note": "The citadel stands on a Herodian tower base, but the Mamluk sultan al-Nasir Muhammad rebuilt it in 1310 and gave it most of its present shape, with Ottoman additions in 1537–1541.",
+    "source": "https://en.wikipedia.org/wiki/Tower_of_David"
+  },
+  {
+    "osm": "way/126755060",
+    "era": "ottoman",
+    "name": "Christ Church",
+    "note": "This Anglican church near Jaffa Gate was consecrated in 1849.",
+    "source": "https://en.wikipedia.org/wiki/Christ_Church,_Jerusalem"
+  },
+  {
+    "osm": "way/29268902",
+    "era": "ottoman",
+    "name": "Church of the Redeemer (Lutheran)",
+    "note": "Built on the Muristan between 1893 and 1898 to designs by Paul Ferdinand Groth, the church was dedicated in 1898.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_the_Redeemer,_Jerusalem"
+  },
+  {
+    "osm": "way/616186088",
+    "era": "ottoman",
+    "name": "Damascus Gate / Bab al-Amud",
+    "note": "The gate in its present form was built in 1537 as part of Suleiman the Magnificent's city walls.",
+    "source": "https://en.wikipedia.org/wiki/Damascus_Gate"
+  },
+  {
+    "osm": "way/291836680",
+    "era": "ottoman",
+    "name": "Dome of the Prophet / Qubbat al-Nabi",
+    "note": "The Ottoman governor Muhammad Bey rebuilt this small domed pavilion on the Haram platform in 1538–1539, under Suleiman the Magnificent.",
+    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Prophet"
+  },
+  {
+    "osm": "way/29265134",
+    "era": "ottoman",
+    "name": "Four Sephardic Synagogues",
+    "note": "These four connected synagogues were built between the late 16th and the 18th century and restored after 1967.",
+    "source": "https://en.wikipedia.org/wiki/Four_Sephardic_Synagogues"
+  },
+  {
+    "osm": "way/45081545",
+    "era": "ottoman",
+    "name": "Hurva Synagogue",
+    "note": "The domed synagogue begun in 1864 was destroyed in 1948; the standing building is a 2010 reconstruction of the 1864 design.",
+    "source": "https://en.wikipedia.org/wiki/Hurva_Synagogue"
+  },
+  {
+    "osm": "way/288395731",
+    "era": "ottoman",
+    "name": "Lions' Gate / Bab al-Asbat",
+    "note": "The gate was built in 1538–1539 as part of Suleiman the Magnificent's city walls.",
+    "source": "https://en.wikipedia.org/wiki/Lions%27_Gate"
+  }
+]

@@ -1,0 +1,53 @@
+"""Check data/landmarks.json, the landmark-era table.
+
+Asserts that the file parses; every row has non-empty osm, era, name, note
+and source; era is one of the six slugs; source is an https:// URL; no osm id
+repeats; every era has at least 3 rows; and, if data/oldcity.geojson exists,
+every row's osm id matches a feature's properties.osm. Prints counts per era.
+
+Run from anywhere (standard library only):
+    python3 -I data/build/check-landmarks.py
+"""
+import json
+from collections import Counter
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent.parent
+ERAS = ["herodian", "byzantine", "early-islamic", "crusader", "mamluk", "ottoman"]
+FIELDS = ["osm", "era", "name", "note", "source"]
+
+rows = json.loads((DATA / "landmarks.json").read_text(encoding="utf-8"))
+assert isinstance(rows, list), "landmarks.json must be a JSON array"
+
+errors = []
+for i, row in enumerate(rows):
+    for f in FIELDS:
+        if not (isinstance(row.get(f), str) and row[f].strip()):
+            errors.append(f"row {i}: missing or empty {f!r}")
+    if row.get("era") not in ERAS:
+        errors.append(f"row {i}: unknown era {row.get('era')!r}")
+    if not str(row.get("source", "")).startswith("https://"):
+        errors.append(f"row {i}: source is not https://")
+
+ids = Counter(row.get("osm") for row in rows)
+errors += [f"duplicate osm id {k}" for k, n in ids.items() if n > 1]
+
+counts = Counter(row.get("era") for row in rows)
+errors += [f"era {e} has {counts[e]} rows, needs at least 3" for e in ERAS if counts[e] < 3]
+
+geojson = DATA / "oldcity.geojson"
+if geojson.exists():
+    features = json.loads(geojson.read_text(encoding="utf-8"))["features"]
+    known = {f.get("properties", {}).get("osm") for f in features}
+    errors += [f"{row.get('osm')} ({row.get('name')}) not in oldcity.geojson"
+               for row in rows if row.get("osm") not in known]
+else:
+    print("oldcity.geojson not found; skipped the OSM id check")
+
+for e in ERAS:
+    print(f"{e:14} {counts[e]}")
+print(f"{'total':14} {len(rows)}")
+
+if errors:
+    raise SystemExit("FAIL\n  " + "\n  ".join(errors))
+print("OK")
