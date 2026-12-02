@@ -220,6 +220,7 @@ Every one of these is something the visitor does and the page answers.
 Work happens in sprints. Each phase ends at a gate that should be true on the live site before moving on. Commit small and often so the history shows the work spread out.
 
 1. **Foundation** (done). Repo and placeholder on GitHub Pages, eras and objects chosen, the museum, iTunes, Overpass and terrain calls tested, ornament borders drafted.
+   Phase 2 so far (2026-12-02): OSM and terrain snapshot, landmark–era table (29 rows), HTML-first story skeleton, the clay city in era groups with survey lines, and the scroll-scrubbed camera route. Coordinates: metres around the Dome of the Rock, +x east, +z south, y = real elevation (see `js/geo.js`). Decided: Robinson's Arch and the Cardo are modelled by hand in Phase 4; the Nea Church is shown at full reconstructed height; the Golden Gate is filed as Byzantine (date debated) and the Tower of David as Mamluk.
 2. **The city.** Terrain and OSM footprints as clay massing with survey lines, a sun, fog, and the camera on a scroll-scrubbed route. Then the landmark–era table, and buildings grouped by era.
    *Gate: the live site flies through the real Old City on scroll, smoothly on a phone.*
 3. **The story.** The opening card, the six era chapters with buildings rising, ornament locking onto the frame, the caption cards, the timeline pill, the light changing with time, and the museum objects in the scene feeding the fragment cards.

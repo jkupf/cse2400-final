@@ -6,7 +6,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Palimpsest**: a CSE 2004 final project. A scroll-driven, real-time 3D journey through the Old City of Jerusalem, era by era (Herodian, Byzantine, Early Islamic, Crusader, Mamluk, Ottoman), where the page's own ornament is rewritten with each era. `PROJECT.md` is the source of truth for the concept, the chosen museum objects, the API notes, the build order (phased, each phase with a gate) and the risks. Read it before making design or scope decisions, and update it when a decision changes.
 
-Right now `index.html` is a Phase 1 placeholder: one live Met object plus a demo of every era's ornament (border, frame, corners, vignette, palette swatches). The 3D city (Phase 2 onward) is not built yet.
+Phase 2 (the city) is built. `index.html` is HTML-first: the story is real `<section class="chapter">` elements, and the 3D canvas sits behind them as an enhancement. `ornament/index.html` is the old specimen page (every era's border, frame, corners, vignette, swatches), kept as a reference.
+
+## Code layout (`js/`)
+
+- `main.js` decides 3D or plain: no WebGL, `prefers-reduced-motion`, or any boot error (a blocked CDN, a failed fetch) adds `no-3d` to `<html>`, and the page reads as plain text. Otherwise it wires Lenis to ScrollTrigger, builds the city and flies the camera. `?debug` exposes `window.__palimpsest`; there, `o` toggles orbit and `p` logs the camera for tuning stops.
+- `geo.js`: `project(lon, lat) → [x, z]`, metres around the Dome of the Rock (31.7781, 35.2354). **+x east, +z south, y up, y = real elevation** (about 670–800 m).
+- `city.js`: terrain, plus the buildings, walls and gates extruded into seven groups (six eras plus `later`), each one merged mesh with its survey lines. Each group's `userData.rise.value` (0–1) raises it from its own base through a shader `ground` attribute, so animate that rather than `scale.y`. A per-vertex `bid` indexes `userData.buildings` for raycasting.
+- `route.js`: one camera stop per chapter id; each chapter's start lands exactly on its stop.
+
+## Data (`data/`)
+
+Static snapshots, built by `data/build/*.py` (standard library only, run with `python3 -I`; raw downloads are cached in the gitignored `data/build/cache/`):
+- `fetch-osm.py` → `oldcity.geojson`. Each feature has `osm` ("way/123") and `kind` (building, wall, gate, haram, street). Several city gates aren't tagged as gates in OSM (Zion and Herod's Gates are missing; Jaffa and Dung Gates are points only).
+- `build-terrain.py` → `terrain.json`, a 192×192 grid; row 0 is the north edge and the edges are included.
+- `landmarks.json` is hand-curated (osm id → era, name, note, source). Optional fields: `"build": "hand"` for a landmark with no OSM footprint, modelled in Phase 4, and `"height"` to override a building's height. **Run `check-landmarks.py` after editing it.**
 
 ## Running and deploying
 
