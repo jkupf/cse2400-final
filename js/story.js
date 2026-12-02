@@ -4,6 +4,12 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, stops, groups, su
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
 
+  // The opening: the scene starts as a framed card beside the opening text and grows to fill the page.
+  gsap.matchMedia().add({ narrow: '(max-width: 40rem)', wide: 'not (max-width: 40rem)' }, ({ conditions }) => {
+    gsap.fromTo('#scene', { clipPath: conditions.narrow ? 'inset(45% 6% 4% 6%)' : 'inset(30% 6% 6% 42%)' },
+      { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: { trigger: '#opening', start: 'top top', end: 'bottom bottom', scrub: 1 } });
+  });
+
   // Each era rises as its chapter arrives and finishes as the camera lands. The later city fabric rises with Ottoman.
   for (const g of Object.values(groups)) g.userData.rise.value = 0;
   for (const era of eras) {
