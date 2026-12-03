@@ -84,6 +84,16 @@
     "module": "southern-stairs"
   },
   {
+    "osm": "hand/antonia",
+    "era": "herodian",
+    "name": "Antonia fortress",
+    "note": "Herod's fortress, named for Mark Antony, stood on a rock scarp at the platform's north-west corner, its towers overlooking the courts; it was destroyed in 70 CE, and its size and plan are debated.",
+    "source": "https://en.wikipedia.org/wiki/Antonia_Fortress",
+    "build": "hand",
+    "module": "antonia",
+    "until": "byzantine"
+  },
+  {
     "osm": "node/560716500",
     "era": "byzantine",
     "name": "Cardo",
