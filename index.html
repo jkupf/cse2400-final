@@ -114,7 +114,41 @@
   </section>
 </main>
 
+<section id="map" aria-labelledby="map-title">
+  <div class="card">
+    <h2 id="map-title">The map</h2>
+    <p>The Old City with every era in place. Turn the eras off and on to see what each one added, and pick a building for its story.</p>
+    <p class="explore"><button type="button" id="explore">Explore the map</button></p>
+    <details class="sites-box" open>
+      <summary>Landmarks by era</summary>
+      <nav class="sites" aria-label="Landmarks"></nav>
+    </details>
+  </div>
+</section>
+
 <footer></footer>
+
+<div class="map-ui" hidden>
+  <fieldset class="toggles">
+    <legend>Eras shown</legend>
+    <label class="herodian"><input type="checkbox" value="herodian" checked> <span class="name">Herodian</span></label>
+    <label class="byzantine"><input type="checkbox" value="byzantine" checked> <span class="name">Byzantine</span></label>
+    <label class="early-islamic"><input type="checkbox" value="early-islamic" checked> <span class="name">Early Islamic</span></label>
+    <label class="crusader"><input type="checkbox" value="crusader" checked> <span class="name">Crusader</span></label>
+    <label class="mamluk"><input type="checkbox" value="mamluk" checked> <span class="name">Mamluk</span></label>
+    <label class="ottoman"><input type="checkbox" value="ottoman" checked> <span class="name">Ottoman</span></label>
+    <label class="later"><input type="checkbox" value="later" checked> <span class="name">Later city</span></label>
+  </fieldset>
+  <button type="button" id="back">Back to the story</button>
+</div>
+<div class="tip" aria-hidden="true" hidden></div>
+<aside id="site" hidden tabindex="-1" aria-labelledby="site-title" data-lenis-prevent>
+  <h2 id="site-title"></h2>
+  <p class="meta"></p>
+  <p class="note"></p>
+  <p><a target="_blank" rel="noopener"></a></p>
+  <button type="button" class="close">Close</button>
+</aside>
 
 <dialog id="fragment" data-lenis-prevent aria-labelledby="fragment-title">
   <h2 id="fragment-title"></h2>

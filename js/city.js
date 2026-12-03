@@ -229,6 +229,7 @@ export async function buildCity(scene) {
   function add(era, props, pieces) {
     const g = groups[era], bid = g.userData.buildings.length;
     const record = { osm: props.osm, name: props['name:en'] || props.name || '', era };
+    if (props.kind === 'haram') record.keep = true; // the platforms: the map's era toggles leave them standing (shading.js riseChunk)
     g.userData.buildings.push(record);
     if (props.kind === 'building') { // centred for the crowding count below
       pieces[0][0].computeBoundingBox();
@@ -244,6 +245,7 @@ export async function buildCity(scene) {
       if (!geo.attributes.mason) fill(geo, 'mason', props.kind === 'haram' ? 2 : era === 'herodian' || props.kind !== 'building' ? 1 : 0);
       const edges = new THREE.EdgesGeometry(geo, 20);
       fill(edges, 'ground', base);
+      fill(edges, 'bid', bid); // the ink reads it in the eras with a platform
       if (ownGround) { // a long piece (the wall) rises from the ground under each edge, as its faces do
         const e = edges.attributes.position, gr = edges.attributes.ground;
         for (let i = 0; i < e.count; i++) gr.setX(i, heightAt(e.getX(i), e.getZ(i)) - 3);
@@ -365,18 +367,23 @@ export async function buildCity(scene) {
     const geo = solids.length ? mergeGeometries(solids) : none(), lines = solids.length ? mergeGeometries(edges) : none();
     if (!geo || !lines) throw new Error(`could not merge the ${name} group`);
     const rise = group.userData.rise;
+    // The era's platform takes its own rise, which story.js keeps as the era's while the map toggles the rest.
+    const kb = group.userData.buildings.findIndex(b => b.keep);
+    const keep = kb < 0 ? undefined : group.userData.keep = { bid: { value: kb }, rise: { value: 1 } };
     const color = name === 'later' ? limestone.clone() : new THREE.Color('#d9c8b1').lerp(new THREE.Color(css(`--${name}-${ACCENT[name]}`)), 0.12);
     group.userData.color = color.clone(); // the era's own stone, restored after it recedes to the later city's
     // Polygon offset pushes faces back so the survey lines win the depth test cleanly.
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    material.onBeforeCompile = stoneChunk(rise);
+    material.onBeforeCompile = stoneChunk(rise, keep);
     stoneMaterials.push(material);
     const mesh = new THREE.Mesh(geo, material);
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    mesh.customDepthMaterial.onBeforeCompile = riseChunk(rise); // or shadows keep full height while buildings rise
+    mesh.customDepthMaterial.onBeforeCompile = riseChunk(rise, keep); // or shadows keep full height while buildings rise
     mesh.castShadow = mesh.receiveShadow = true;
     const ink = new THREE.LineBasicMaterial({ color: css(`--${name}-ink`) || css('--herodian-ink'), transparent: true, opacity: 0.35 });
-    ink.onBeforeCompile = riseChunk(rise);
+    ink.onBeforeCompile = riseChunk(rise, keep);
+    // three keys programs by onBeforeCompile's source, which is the same with or without `keep`, so the keep ones get their own.
+    if (keep) for (const m of [material, mesh.customDepthMaterial, ink]) m.customProgramCacheKey = () => 'keep';
     const ruled = new THREE.LineSegments(lines, ink);
     if (!solids.length) { mesh.layers.disableAll(); ruled.layers.disableAll(); } // empty: kept for the indices, never drawn (story.js resets lines.visible)
     group.add(mesh, ruled);
@@ -465,5 +472,5 @@ export async function buildCity(scene) {
     }));
   }
 
-  return { groups, heightAt, sun, sky, dome, landmarks: placed, loadLandmarks };
+  return { groups, heightAt, sun, sky, dome, terrain: terrainMesh, landmarks: placed, loadLandmarks };
 }

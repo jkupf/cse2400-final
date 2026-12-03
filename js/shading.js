@@ -19,13 +19,17 @@ function patcher(shader, what) {
 
 // Squash geometry toward its own base, so a building can rise without lifting the ground under it.
 // Needs a `ground` attribute (the base height, in the mesh's own space).
-export function riseChunk(rise) {
+// keep (optional, city.js's era meshes): { bid, rise }, the building that takes its own rise, so the map's era toggles
+// (story.js) leave the Haram's platforms standing under the buildings on them. It declares `bid` itself.
+export function riseChunk(rise, keep) {
   return shader => {
     const patch = patcher(shader, 'rise');
     shader.uniforms.uRise = rise;
-    patch('vertexShader', '#include <common>', '#include <common>\nuniform float uRise;\nattribute float ground;');
+    patch('vertexShader', '#include <common>', '#include <common>\nuniform float uRise;\nattribute float ground;' + (keep ? '\nuniform float uKeepBid, uKeepRise;\nattribute float bid;' : ''));
+    if (keep) Object.assign(shader.uniforms, { uKeepBid: keep.bid, uKeepRise: keep.rise });
+    const r = keep ? '(abs(bid - uKeepBid) < 0.5 ? uKeepRise : uRise)' : 'uRise';
     // Squashed 10 m below the base, so a rising building comes up out of the ground rather than unfolding from a slab on it.
-    patch('vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y = mix(ground - 10.0, transformed.y, uRise);');
+    patch('vertexShader', '#include <begin_vertex>', `#include <begin_vertex>\ntransformed.y = mix(ground - 10.0, transformed.y, ${r});`);
   };
 }
 
@@ -72,13 +76,13 @@ const STONE_SAMPLE = /* glsl */ `
 // foot and ambient occlusion (darker at the foot and among crowded neighbours) on the indirect light only.
 // Optional attributes, read as 0 when absent: `bid` (building index, seeds the tone), `crowd` (0–1) and `mason`
 // (0 bricks, 1 large blocks, 2 the larger reused ashlar of the Haram and the Citadel's walls), plus STONE_TEX / STONE_NOR once the textures in stoneMaps have loaded.
-export function stoneChunk(rise) {
-  const risePatch = riseChunk(rise);
+export function stoneChunk(rise, keep) {
+  const risePatch = riseChunk(rise, keep);
   return shader => {
     risePatch(shader);
     const patch = patcher(shader, 'stone');
     Object.assign(shader.uniforms, stoneMaps);
-    patch('vertexShader', '#include <common>', '#include <common>\nattribute float bid, crowd, mason;\nvarying vec3 vStone, vStoneN;\nvarying float vBid, vCrowd, vMason;');
+    patch('vertexShader', '#include <common>', `#include <common>\nattribute float ${keep ? '' : 'bid, '}crowd, mason;\nvarying vec3 vStone, vStoneN;\nvarying float vBid, vCrowd, vMason;`);
     // vStone: world x, z and the height above the base, taken before the rise squashes it.
     // An instanced prop (merlons, colonnades) maps through its own instance matrix, or every copy would share one patch.
     patch('vertexShader', '#include <begin_vertex>', `#include <begin_vertex>

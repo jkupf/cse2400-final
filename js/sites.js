@@ -1,0 +1,68 @@
+// The map's sites: every landmark in data/landmarks.json, by era, as buttons that open the detail panel (#site).
+// No CDN imports here: in the fallback this list is the map, and over the scene it is the keyboard's way to every
+// building's details (js/map.js also glides the map to the one picked).
+
+const panel = document.getElementById('site');
+let opener = null; // focus goes back here when the panel closes
+
+// "Herodian, 37 BCE to 70 CE", from the era timeline, so the dates live in one place.
+export function eraLabel(era) {
+  const a = document.querySelector(`.eras a[href="#${era}"]`);
+  return a ? `${a.querySelector('.name').textContent}, ${a.querySelector('.dates').textContent}` : 'Later city';
+}
+
+export function showSite({ name, era, note, source, osm, until }) {
+  panel.querySelector('h2').textContent = name || 'Unnamed building';
+  panel.querySelector('.meta').textContent = eraLabel(era);
+  const lost = until ? ' It no longer stands; the strata shows it in its own era\'s layer.' : ''; // `until`: the map shows the city as it stands
+  panel.querySelector('.note').textContent = (note || (era === 'later' ? 'Part of the city as it stands, not dated here.' : '')) + lost;
+  const link = panel.querySelector('a');
+  const href = source || (/^(way|node|relation)\//.test(osm ?? '') ? `https://www.openstreetmap.org/${osm}` : '');
+  link.hidden = !href;
+  link.href = href;
+  link.textContent = source ? 'Read the source' : 'See it on OpenStreetMap';
+  opener = document.activeElement?.closest('.sites') ? document.activeElement : null;
+  panel.hidden = false;
+  panel.focus();
+}
+
+export function closeSite() {
+  if (panel.hidden) return false;
+  panel.hidden = true;
+  opener?.focus();
+  return true;
+}
+
+panel.querySelector('.close').addEventListener('click', closeSite);
+// preventDefault tells the map (js/map.js) that this Escape was spent on the panel, not on leaving the map.
+addEventListener('keydown', e => { if (e.key === 'Escape' && closeSite()) e.preventDefault(); });
+
+// Fills .sites with one heading and list per era, in timeline order; returns every row, for the map's lookups.
+// Hand-built rows without a module are extra footprints of a building listed once already.
+export async function loadSites() {
+  const res = await fetch('data/landmarks.json');
+  if (!res.ok) throw new Error(`data/landmarks.json: ${res.status}`);
+  const rows = await res.json();
+  const nav = document.querySelector('.sites');
+  for (const a of document.querySelectorAll('.eras a')) {
+    const era = a.hash.slice(1), mine = rows.filter(r => r.era === era && !(r.build === 'hand' && !r.module));
+    if (!mine.length) continue;
+    const h = document.createElement('h3');
+    h.className = era;
+    h.innerHTML = '<span class="name"></span>';
+    h.firstChild.textContent = a.querySelector('.name').textContent;
+    const ul = document.createElement('ul');
+    for (const row of mine) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = row.name;
+      button.dataset.row = rows.indexOf(row); // not the osm id, which a few rows share
+      button.addEventListener('click', () => showSite(row));
+      const li = document.createElement('li');
+      li.append(button);
+      ul.append(li);
+    }
+    nav.append(h, ul);
+  }
+  return rows;
+}

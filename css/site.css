@@ -1,7 +1,8 @@
 body { margin: 0; background: #e9e1d0; color: #3b3326; font: 18px/1.5 Georgia, serif; }
 
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; transition: opacity 0.8s; } /* main.js holds it hidden until the opening's stone has loaded */
-header, main, footer { position: relative; z-index: 1; }
+header, main, #map, footer { position: relative; z-index: 1; }
+[hidden] { display: none !important; }
 
 header, footer { padding: 3rem 1.5rem; text-align: center; }
 footer { padding-bottom: 12rem; } /* empty: a spacer that clears the fixed era timeline */
@@ -52,13 +53,14 @@ html:has(#fragment[open]) { overflow: hidden; } /* the backdrop would otherwise 
 
 /* The strata: the closing list of layers, each era's name in its heading face (type.css's family only, not its effects).
    Over the scene the chapter is 400vh and each item becomes a label that story.js pins beside its layer as they split. */
-.layers .name { font-family: var(--face); text-transform: var(--case, none); color: var(--ink); }
-.layers .herodian { --face: "Herodian Scroll", Georgia, serif; --case: uppercase; --ink: var(--herodian-ink); }
-.layers .byzantine { --face: Philosopher, Georgia, serif; --case: uppercase; --ink: var(--byzantine-ink); }
-.layers .early-islamic { --face: "Reem Kufi", Georgia, serif; --ink: var(--early-islamic-ink); }
-.layers .crusader { --face: "Almendra SC", Georgia, serif; --ink: var(--crusader-ink); }
-.layers .mamluk { --face: "Aref Ruqaa", Georgia, serif; --ink: var(--mamluk-ink); }
-.layers .ottoman { --face: Amiri, Georgia, serif; --ink: var(--ottoman-ink); }
+:is(.layers, .toggles, .sites) .name { font-family: var(--face); text-transform: var(--case, none); color: var(--ink); }
+:is(.layers, .toggles, .sites) .later { --ink: #3b3326; }
+:is(.layers, .toggles, .sites) .herodian { --face: "Herodian Scroll", Georgia, serif; --case: uppercase; --ink: var(--herodian-ink); }
+:is(.layers, .toggles, .sites) .byzantine { --face: Philosopher, Georgia, serif; --case: uppercase; --ink: var(--byzantine-ink); }
+:is(.layers, .toggles, .sites) .early-islamic { --face: "Reem Kufi", Georgia, serif; --ink: var(--early-islamic-ink); }
+:is(.layers, .toggles, .sites) .crusader { --face: "Almendra SC", Georgia, serif; --ink: var(--crusader-ink); }
+:is(.layers, .toggles, .sites) .mamluk { --face: "Aref Ruqaa", Georgia, serif; --ink: var(--mamluk-ink); }
+:is(.layers, .toggles, .sites) .ottoman { --face: Amiri, Georgia, serif; --ink: var(--ottoman-ink); }
 html.story:not(.no-3d) #strata { min-height: 400vh; }
 html.story:not(.no-3d) .layers { margin: 0; padding: 0; list-style: none; }
 html.story:not(.no-3d) .layers li { /* opacity only, so screen readers still read the list */
@@ -134,3 +136,56 @@ html.no-3d #mamluk::before { background-image: url(../ornament/border/mamluk-bor
 html.no-3d #ottoman::before { background-image: url(../ornament/border/ottoman-border.svg); }
 html.no-3d #scene { display: none; }
 html.no-3d .chapter { min-height: auto; }
+
+/* The map: after the strata, #map's card stays while the camera tilts into the isometric view; "Explore the map" hands the
+   view over (js/map.js). In the map, the story is hidden (and out of Tab's reach), the card becomes the landmark list,
+   the toggles sit where the era timeline was, and the detail panel opens at the right. Without 3D it is the list alone. */
+#map { min-height: 150vh; padding: 2rem 1.5rem; }
+.story #map .card { opacity: 1; }
+#map .card { max-height: calc(100vh - 3rem); overflow: auto; }
+html.no-3d #map { min-height: auto; }
+html.no-3d #map .card { max-height: none; }
+html.no-3d .explore { display: none; }
+.explore button, .map-ui button, #site .close {
+  padding: 0.4rem 0.9rem; font: inherit; font-size: 0.9rem; color: inherit; cursor: pointer;
+  background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.5);
+}
+.sites-box summary { cursor: pointer; }
+.sites h3 { margin: 1rem 0 0.25rem; font-size: 1.05rem; }
+.sites ul { margin: 0; padding: 0; list-style: none; }
+.sites button { padding: 0.15rem 0; font: inherit; font-size: 0.9rem; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: rgb(59 51 38 / 0.35); }
+.sites button:hover { text-decoration-color: currentColor; }
+
+html.map { overflow: hidden; }
+html.map :is(header, main, footer, .eras) { visibility: hidden; }
+html.map #map { pointer-events: none; }
+html.map #map .card { position: fixed; top: 1rem; left: 1rem; max-width: 18rem; max-height: calc(100vh - 9rem); padding: 0.75rem 1rem; pointer-events: auto; }
+html.map #map .card > :not(.sites-box) { display: none; }
+
+.map-ui {
+  position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1rem; background: rgb(233 225 208 / 0.94); border-top: 1px solid rgb(59 51 38 / 0.35);
+}
+.toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; margin: 0; padding: 0; border: 0; }
+.toggles legend { float: left; margin-right: 0.5rem; font-size: 0.85rem; }
+.toggles label { display: flex; align-items: center; gap: 0.3rem; cursor: pointer; }
+.toggles input { accent-color: var(--ink); }
+.toggles .name { font-size: 0.95rem; }
+
+.tip {
+  position: fixed; z-index: 3; left: 0; top: 0; translate: 0.9rem 0.9rem; padding: 0.2rem 0.5rem; pointer-events: none; white-space: nowrap;
+  font-size: 0.8rem; background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.35);
+}
+#site {
+  position: fixed; z-index: 3; top: 1rem; right: 1rem; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 9rem); overflow: auto; box-sizing: border-box;
+  padding: 1rem 1.25rem; background: rgb(233 225 208 / 0.96); border: 1px solid rgb(59 51 38 / 0.5);
+}
+#site h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+#site .meta { margin-top: 0; font-size: 0.85rem; }
+#site a { color: inherit; }
+@media (max-width: 40rem) {
+  html.map #map .card { right: 1rem; max-width: none; }
+  #site { top: auto; bottom: 9rem; max-height: 45vh; }
+  .toggles legend { float: none; width: 100%; text-align: center; }
+  .toggles .name { font-size: 0.8rem; }
+}

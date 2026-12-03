@@ -1,6 +1,8 @@
 import { loadFragments } from './fragments.js';
+import { loadSites } from './sites.js';
 
 const fragmentsReady = loadFragments().catch(console.error); // outside the 3D try, so a museum failure never drops to no-3d
+const sitesReady = loadSites().catch(e => { console.error(e); return []; }); // the map's landmark list, the plain page's map
 
 const probe = document.createElement('canvas');
 const hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
@@ -15,8 +17,8 @@ if (!hasWebGL || reducedMotion) {
   canvas.style.opacity = 0;
   const reveal = () => { canvas.style.opacity = ''; };
   try {
-    const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity, loadStone }, { stops, makeTour }, { initStory }] = await Promise.all([
-      import('lenis'), import('gsap'), import('gsap/ScrollTrigger'), import('three'), import('./city.js'), import('./route.js'), import('./story.js'),
+    const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity, loadStone }, { stops, makeTour }, { initStory }, { initMap }] = await Promise.all([
+      import('lenis'), import('gsap'), import('gsap/ScrollTrigger'), import('three'), import('./city.js'), import('./route.js'), import('./story.js'), import('./map.js'),
     ]);
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis(); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
@@ -28,12 +30,13 @@ if (!hasWebGL || reducedMotion) {
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
     const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
-    const { groups, sun, sky, dome, landmarks, loadLandmarks, heightAt } = await buildCity(scene);
+    const { groups, sun, sky, dome, terrain, landmarks, loadLandmarks, heightAt } = await buildCity(scene);
     const story = initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, heightAt });
+    const map = initMap({ renderer, camera, scene, groups, landmarks, terrain, story, lenis, sun, rows: sitesReady });
 
     const dialog = document.getElementById('fragment');
     dialog.addEventListener('toggle', e => e.newState === 'open' ? lenis.stop() : lenis.start());
-    fragmentsReady.then(() => ScrollTrigger.refresh()); // the cards change chapter heights, which starts[] is measured from
+    Promise.all([fragmentsReady, sitesReady]).then(() => ScrollTrigger.refresh()); // the cards change chapter heights, which starts[] is measured from
 
     // Phones take a stop's `narrow` camera where it has one (the strata's); rebuilt when the width crosses over.
     const narrow = matchMedia('(max-width: 40rem)');
@@ -68,16 +71,21 @@ if (!hasWebGL || reducedMotion) {
     };
 
     let orbit = null;
-    const debug = { renderer, camera, scene, tour, groups, lenis, sun, sky, dome, story, landmarks };
+    const debug = { renderer, camera, scene, tour, groups, lenis, sun, sky, dome, story, landmarks, map };
+    const pos = new THREE.Vector3(), at = new THREE.Vector3();
     renderer.setAnimationLoop(() => {
       const u = curveU(tour.t);
       if (!orbit?.enabled) {
         const s = story.strata.split;
-        camera.position.copy(path.getPoint(u)).lerp(apartCam, s);
-        camera.lookAt(look.getPoint(u).lerp(apartLook, s));
+        pos.copy(path.getPoint(u)).lerp(apartCam, s);
+        at.copy(look.getPoint(u)).lerp(apartLook, s);
+        map.pose(pos, at); // the tilt into the map, after the strata
+        camera.position.copy(pos);
+        camera.lookAt(at);
       }
       story.tick(u);
-      renderer.render(scene, camera);
+      map.update();
+      renderer.render(scene, map.camera);
       debug.firstFrame ??= performance.now();
       // Checked per frame, not by a timer, which a slow device starves while it renders.
       if (canvas.style.opacity && (landmarks.some(l => l.name === 'herodian-walls') || performance.now() - debug.firstFrame > 4000)) reveal();
@@ -101,6 +109,7 @@ if (!hasWebGL || reducedMotion) {
       renderer.setSize(innerWidth, innerHeight, false);
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
+      map.resize();
     });
 
     if (location.search.includes('debug')) {

@@ -16,12 +16,11 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
 
   // Each era rises as its chapter arrives and finishes as the camera lands. The later city fabric rises with Ottoman.
   // Herodian is the base layer: it stands from the top of the page, since the opening looks at one of its stones.
-  // The later city's tween drives `laterRise`; tick() hands it on, lowered while the strata sinks it.
-  for (const g of Object.values(groups)) g.userData.rise.value = 0;
-  groups.herodian.userData.rise.value = 1;
-  const laterRise = { value: 0 };
+  // The tweens drive proxies (riseOf); tick() hands them on, times the map's era toggles (story.shown, js/map.js), and the
+  // later city's lowered while the strata sinks it. A scroll refresh re-renders the tweens, so they never write a group's own rise.
+  const riseOf = Object.fromEntries(Object.keys(groups).map(g => [g, { value: g === 'herodian' ? 1 : 0 }]));
   for (const era of eras.filter(e => e !== 'herodian')) {
-    const rises = era === 'ottoman' ? [groups.ottoman.userData.rise, laterRise] : groups[era].userData.rise;
+    const rises = era === 'ottoman' ? [riseOf.ottoman, riseOf.later] : riseOf[era];
     gsap.fromTo(rises, { value: 0 }, { value: 1, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
   }
   // A landmark lost by an era (`until`) sinks as that era rises, on its own tween so step 6 can move the groups freely.
@@ -47,7 +46,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
 
   // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour.
   const limestone = groups.later.userData.color;
-  const story = { active: -1 };
+  const story = { active: -1, shown: Object.fromEntries(Object.keys(groups).map(g => [g, { value: 1 }])) };
   document.documentElement.classList.add('story'); // only now may css/site.css hide the inactive captions
   function setActive(i) {
     if (i === story.active) return;
@@ -125,13 +124,15 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     eras.forEach((era, i) => { groups[era].position.y = i * gap; outlines[i].visible = !phone && strata.split > 0.02 && era !== 'ottoman'; });
     const k = Math.min(strata.split / 0.2, 1); // the box closes in from 1.5 km out as the split begins
     planes.forEach((p, j) => p.constant = strata.split > 0 ? edges[j] + (1 - k) * 1500 : 1e6);
-    groups.later.userData.rise.value = laterRise.value * (1 - strata.sink);
     // A flattened era would lie on the terrain as stray slabs and lines, so it isn't drawn until it starts to rise.
-    for (const g of Object.values(groups)) {
-      const r = g.userData.rise.value, lines = g.children[1];
-      g.visible = r > 0;
+    // Its platform (city.js `keep`) takes the era's rise without the toggle, so it stands while the rest sinks.
+    for (const [name, g] of Object.entries(groups)) {
+      const own = riseOf[name].value * (name === 'later' ? 1 - strata.sink : 1), r = own * story.shown[name].value, lines = g.children[1];
+      g.userData.rise.value = r;
+      if (g.userData.keep) g.userData.keep.rise.value = own;
+      g.visible = (g.userData.keep ? own : r) > 0;
       // The survey lines show only while the group rises, then give way to the stone.
-      if (lines) { lines.material.opacity = 0.35 * Math.min((1 - r) * 5, 1); lines.visible = r < 1; }
+      if (lines) { lines.material.opacity = 0.35 * Math.min((1 - r) * 5, 1); lines.visible = r > 0 && r < 1; }
     }
     // Landmarks arrive after the first frame, so their sink and era state are applied here rather than once.
     // In the strata each shows its own era's state in its own layer (modules know the era ids, not 'strata': it stands as Ottoman).
