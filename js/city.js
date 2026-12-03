@@ -197,9 +197,21 @@ export async function buildCity(scene) {
       if (boxes.length) add(era || 'ottoman', p, boxes);
     } else if (p.kind === 'haram') {
       const fp = footprint(g.coordinates[0]);
-      // The ring spans about 710 to 755 m, so a literal 1 m slab would be buried: fill from the lowest
-      // corner up to just under the Dome of the Rock's base, which reads as the platform and its retaining walls.
-      if (fp) add(era || 'herodian', p, [[extrude(fp[0], fp[1], heightAt(0, 0) - 1 - fp[1]), fp[1]]]);
+      // The ring spans about 710 to 755 m, so fill from the lowest corner up to the highest ground inside it
+      // (+1 m), or the hilltop pokes through the platform. Sampled on a 5 m grid, tested against the ring.
+      if (fp) {
+        const pts = g.coordinates[0].map(([lon, lat]) => project(lon, lat));
+        const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
+        const inside = (x, z) => pts.reduce((c, a, i) => {
+          const b = pts[(i + 1) % pts.length];
+          return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c;
+        }, false);
+        let top = fp[1];
+        for (let x = Math.min(...xs); x <= Math.max(...xs); x += 5) {
+          for (let z = Math.min(...zs); z <= Math.max(...zs); z += 5) if (inside(x, z)) top = Math.max(top, heightAt(x, z));
+        }
+        add(era || 'herodian', p, [[extrude(fp[0], fp[1], top + 1 - fp[1]), fp[1]]]);
+      }
     }
     // shortcut: streets are skipped, Phase 3 draws the route line instead
   }
