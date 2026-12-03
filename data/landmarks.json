@@ -126,7 +126,9 @@
     "name": "Nea Church",
     "note": "Only meagre remains survive of the New Church of the Theotokos, a basilica completed in 543 whose south-east corner lies just outside the later Ottoman wall. The city shows it at full height as a reconstruction; the height is an estimate.",
     "source": "https://en.wikipedia.org/wiki/Nea_Church",
-    "height": 24
+    "build": "hand",
+    "module": "nea",
+    "until": "early-islamic"
   },
   {
     "osm": "way/280309331",
