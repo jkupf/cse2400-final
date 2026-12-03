@@ -137,8 +137,12 @@ export function makeKit({ rise, heightAt, platformTop, project }) {
       stoneMaterials.push(m);
       return m;
     },
-    gold: () => plain('#e2b04a', 1, 0.25), // plan §2
-    lead: () => plain('#6f7378', 0.8, 0.55),
+    plain,
+    // Metals reflect their own warm, neutral sky (metalSky) rather than scene.environment: the noon sky image is blue,
+    // and gold x blue sky reads olive; without it (blocked, or before it arrives) a metal has nothing to reflect and
+    // renders near black. Direct sunlight still lights them.
+    gold: () => metal(plain('#e2b04a', 1, 0.3)), // plan §2
+    lead: (color = '#6f7378') => metal(plain(color, 0.8, 0.55)),
     // Ottoman glazed tile from ornament/texture/ottoman-texture.svg, mapped on the geometry's uv in metres (extrusions
     // and archWall faces; boxes and lathes are not in metres). Plain blue until the texture arrives, or if it fails.
     tile() {
@@ -152,6 +156,34 @@ export function makeKit({ rise, heightAt, platformTop, project }) {
       return m;
     },
   };
+}
+
+// A small cube map of a bright, slightly warm sky over pale stone, shared by every metal (three prefilters it on first
+// use). Each face is drawn from the direction's height: zenith, horizon, ground.
+let sky;
+function metal(m) {
+  m.envMap = sky ??= (() => {
+    const N = 32, zen = [255, 251, 242], hor = [246, 236, 218], gnd = [170, 150, 122];
+    // three's cube faces: +x, -x, +y, -y, +z, -z; for each, the direction's y at pixel (i, j)
+    const faces = [(u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v], (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]];
+    const tex = new THREE.CubeTexture(faces.map(f => {
+      const c = document.createElement('canvas');
+      c.width = c.height = N;
+      const g = c.getContext('2d'), img = g.createImageData(N, N);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const [x, y, z] = f((2 * i + 1) / N - 1, (2 * j + 1) / N - 1), e = y / Math.hypot(x, y, z);
+        const [a, b, t] = e > 0 ? [hor, zen, Math.sqrt(e)] : [hor, gnd, Math.min(1, -e * 4)];
+        for (let k = 0; k < 3; k++) img.data[(j * N + i) * 4 + k] = a[k] + (b[k] - a[k]) * t;
+        img.data[(j * N + i) * 4 + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      return c;
+    }));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  })();
+  return m;
 }
 
 // The tile texture, drawn once on first use: the SVG's 6 × 6 tiles as one repeat of 1.2 m (0.2 m tiles [est.]).
