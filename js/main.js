@@ -23,7 +23,7 @@ if (!hasWebGL || reducedMotion) {
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
     const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
-    const { groups, sun, sky } = await buildCity(scene);
+    const { groups, sun, sky, landmarks, loadLandmarks } = await buildCity(scene);
     const story = initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky });
 
     const dialog = document.getElementById('fragment');
@@ -49,7 +49,7 @@ if (!hasWebGL || reducedMotion) {
     };
 
     let orbit = null;
-    const debug = { renderer, camera, scene, tour, groups, lenis, sun, sky, story };
+    const debug = { renderer, camera, scene, tour, groups, lenis, sun, sky, story, landmarks };
     renderer.setAnimationLoop(() => {
       const u = curveU(tour.t);
       if (!orbit?.enabled) {
@@ -73,6 +73,7 @@ if (!hasWebGL || reducedMotion) {
       })
       .catch(console.error));
     requestAnimationFrame(() => loadStone().catch(console.error)); // the stone textures, the same way
+    requestAnimationFrame(() => loadLandmarks().catch(console.error)); // the hand-built landmarks; a failed one is skipped
 
     addEventListener('resize', () => {
       renderer.setSize(innerWidth, innerHeight, false);

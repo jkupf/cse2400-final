@@ -4,7 +4,7 @@ import { SunLight } from 'three/addons/lights/SunLight.js';
 import { project, unproject } from './geo.js';
 import { dressFabric } from './fabric.js';
 import { buildWalls, crenellate, darken, GATE_IDS } from './walls.js';
-import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps } from './shading.js';
+import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps, stoneMaterials, stoneDefines } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
 const HAZE = 0xe9e1d0; // the page background, so the city fades into the paper
@@ -103,7 +103,6 @@ function hash(s) {
   return Math.abs(h);
 }
 
-const stoneMaterials = [];
 let plaster; // the domes' material
 
 // The stone textures, loaded after the first frame like the sky image: 1K with normal maps on desktop, 512 without
@@ -130,8 +129,9 @@ export async function loadStone() {
     Object.assign(plaster, { normalMap: tex.uPlasterNor ?? null, aoMap: tex.uPlasterArm, roughnessMap: tex.uPlasterArm });
     plaster.needsUpdate = true;
   }
+  Object.assign(stoneDefines, phone ? { STONE_TEX: '' } : { STONE_TEX: '', STONE_NOR: '' });
   for (const m of stoneMaterials) {
-    m.defines = phone ? { STONE_TEX: '' } : { STONE_TEX: '', STONE_NOR: '' };
+    m.defines = { ...stoneDefines };
     m.needsUpdate = true;
   }
 }
@@ -170,6 +170,8 @@ export async function buildCity(scene) {
   // Groups: each era plus `later` for everything not tied to a landmark.
   const eraOf = new Map(landmarks.map(l => [l.osm, l.era]));
   const heightOf = new Map(landmarks.filter(l => l.height).map(l => [l.osm, l.height])); // reconstructions, e.g. the Nea Church
+  // OSM footprints built elsewhere: the city gates (walls.js) and the hand-built landmarks (js/landmarks/).
+  const skip = new Set([...GATE_IDS, ...landmarks.filter(l => l.build === 'hand').map(l => l.osm)]);
   const parts = {};
   const groups = {};
   for (const name of [...ERAS, 'later']) {
@@ -247,6 +249,7 @@ export async function buildCity(scene) {
   for (const { properties: p, geometry: g } of osm.features) {
     const era = eraOf.get(p.osm);
     if (p.kind === 'building') {
+      if (skip.has(p.osm)) continue;
       const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0]; // the one MultiPolygon: first part's outer ring
       const fp = footprint(ring);
       if (!fp) continue;
@@ -266,7 +269,7 @@ export async function buildCity(scene) {
       }
       add(era || 'later', p, [[geo, base]]);
     } else if (p.kind === 'gate') {
-      if (g.type !== 'Polygon' || GATE_IDS.has(p.osm)) continue; // the city gates are built by walls.js
+      if (g.type !== 'Polygon' || skip.has(p.osm)) continue;
       const fp = footprint(g.coordinates[0]);
       if (fp) add(era || 'ottoman', p, [[extrude(fp[0], fp[1], 15), fp[1]]]);
     } else if (p.kind === 'wall') {
@@ -350,5 +353,46 @@ export async function buildCity(scene) {
     sun.shadow.normalBias = 0.5;
   }
 
-  return { groups, heightAt, sun, sky };
+  // The hand-built landmarks: each row of data/landmarks.json with "build": "hand" and a "module" names
+  // js/landmarks/<module>.js, whose build(kit) returns { group, era?, until?, anchor: [lon, lat], heading, base?, setEra? }.
+  // Called after the first frame. A module that fails to load or build is logged and skipped; the city stays.
+  // Each landmark's rise is its era group's rise times its own `sink` (1 until story.js lowers it), read-only.
+  const placed = [];
+  async function loadLandmarks() {
+    const rows = landmarks.filter(l => l.build === 'hand' && l.module);
+    if (!rows.length) return;
+    let makeKit;
+    try { ({ makeKit } = await import('./landmarks/kit.js')); } catch (e) { console.error(e); return; }
+    await Promise.all(rows.map(async row => {
+      try {
+        const { build } = await import(`./landmarks/${row.module}.js`);
+        const sink = { value: 1 };
+        let eraRise = { value: 1 }; // the era group's, once build() has said which era
+        const rise = { get value() { return eraRise.value * sink.value; } };
+        const out = await build(makeKit({ rise, heightAt, platformTop: platform.top + 1, project }));
+        const era = out.era ?? row.era, until = out.until ?? row.until, g = groups[era];
+        if (!g) throw new Error(`unknown era ${era}`);
+        // shortcut: assumes the era group already has its stone mesh and lines (children 0 and 1, which story.js
+        // reads); true while every era keeps an OSM landmark. Otherwise this group would become children[0].
+        eraRise = g.userData.rise;
+        const [x, z] = project(...out.anchor);
+        out.group.position.set(x, out.base ?? heightAt(x, z), z);
+        out.group.rotation.y = -THREE.MathUtils.degToRad(out.heading ?? 0); // heading: compass degrees the model's -z faces
+        const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+        depth.onBeforeCompile = riseChunk(rise);
+        out.group.traverse(o => {
+          if (!o.isMesh) return;
+          o.castShadow = o.receiveShadow = true;
+          o.customDepthMaterial ??= depth;
+        });
+        out.group.name = row.module;
+        g.add(out.group);
+        placed.push({ name: row.module, era, until, sink, rise, group: out.group, setEra: out.setEra });
+      } catch (e) {
+        console.error(`landmark ${row.module}:`, e);
+      }
+    }));
+  }
+
+  return { groups, heightAt, sun, sky, landmarks: placed, loadLandmarks };
 }
