@@ -94,6 +94,16 @@
     "until": "byzantine"
   },
   {
+    "osm": "hand/holy-sepulchre-constantine",
+    "era": "byzantine",
+    "name": "Constantine's Church of the Holy Sepulchre",
+    "note": "Built in 326–335 under Constantine, the complex ran from a gateway on the Cardo through an atrium and a five-aisled basilica to an open court with the rock of Golgotha and the domed rotunda over the tomb; it was burnt in 614, restored, and razed in 1009.",
+    "source": "https://dig.corps-cmhl.huji.ac.il/rep_church_full/13203",
+    "build": "hand",
+    "module": "holy-sepulchre",
+    "until": "crusader"
+  },
+  {
     "osm": "node/560716500",
     "era": "byzantine",
     "name": "Cardo",
