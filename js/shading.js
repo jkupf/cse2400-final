@@ -29,27 +29,73 @@ export function riseChunk(rise) {
   };
 }
 
+// Stone textures (colour, GL normal, packed AO/rough/metal), filled by city.js once they load. Until then, or if they
+// fail, the STONE_TEX and STONE_NOR defines stay off and the plain stone renders.
+export const stoneMaps = {};
+for (const set of ['Brick', 'Block', 'Tile']) for (const map of ['Col', 'Nor', 'Arm']) stoneMaps[`u${set}${map}`] = { value: null };
+
+// Planar world mapping, one fetch per map: roofs (normal.y > 0.7) take Tiles143 in plan, walls take bricks or
+// blocks along the facade, with height counted from the building's own base so the courses start at its foot.
+const STONE_SAMPLE = /* glsl */ `
+#ifdef STONE_TEX
+  vec3 sN = normalize(vStoneN);
+  bool sRoof = sN.y > 0.7, sBlock = vMason > 0.5;
+  vec3 sT = sRoof ? vec3(1, 0, 0) : normalize(vec3(sN.z, 0.0, -sN.x)), sB = sRoof ? vec3(0, 0, -1) : vec3(0, 1, 0);
+  vec2 sUV = vec2(dot(vec3(vStone.x, 0.0, vStone.y), sT), sRoof ? -vStone.y : vStone.z) / (sBlock && !sRoof ? 3.0 : 2.0); // real sizes: blocks 3 m, the rest 2 m
+  vec2 sDx = dFdx(sUV), sDy = dFdy(sUV); // taken before the branch, so the mip level stays right inside it
+  vec3 sCol, sAvg, sArm, sNor = vec3(0.5, 0.5, 1);
+  if (sRoof) { sCol = textureGrad(uTileCol, sUV, sDx, sDy).rgb; sAvg = textureLod(uTileCol, vec2(0.5), 20.0).rgb; sArm = textureGrad(uTileArm, sUV, sDx, sDy).rgb;
+#ifdef STONE_NOR
+    sNor = textureGrad(uTileNor, sUV, sDx, sDy).rgb;
+#endif
+  } else if (sBlock) { sCol = textureGrad(uBlockCol, sUV, sDx, sDy).rgb; sAvg = textureLod(uBlockCol, vec2(0.5), 20.0).rgb; sArm = textureGrad(uBlockArm, sUV, sDx, sDy).rgb;
+#ifdef STONE_NOR
+    sNor = textureGrad(uBlockNor, sUV, sDx, sDy).rgb;
+#endif
+  } else { sCol = textureGrad(uBrickCol, sUV, sDx, sDy).rgb; sAvg = textureLod(uBrickCol, vec2(0.5), 20.0).rgb; sArm = textureGrad(uBrickArm, sUV, sDx, sDy).rgb;
+#ifdef STONE_NOR
+    sNor = textureGrad(uBrickNor, sUV, sDx, sDy).rgb;
+#endif
+  }
+  // Far off, a repeat shrinks to a few pixels and lines up into a grid, so the detail fades to 30 % as it shrinks.
+  float sK = mix(1.0, 0.3, smoothstep(0.01, 0.06, max(length(sDx), length(sDy))));
+  sNor = mix(vec3(0.5, 0.5, 1), sNor, sK); sArm.r = mix(1.0, sArm.r, sK);
+  diffuseColor.rgb *= mix(vec3(1), sCol / max(sAvg, vec3(0.02)), sK); // detail around the texture's own average, so the tone stays ours
+#endif
+`;
+
 // Weathered limestone: the rise, plus per-building tone, ~40 m patches of bleaching and soot, a grime band at the
 // foot and ambient occlusion (darker at the foot and among crowded neighbours) on the indirect light only.
-// Optional attributes, read as 0 when absent: `bid` (building index, seeds the tone) and `crowd` (0–1).
+// Optional attributes, read as 0 when absent: `bid` (building index, seeds the tone), `crowd` (0–1) and `mason`
+// (0 bricks, 1 large blocks), plus STONE_TEX / STONE_NOR once the textures in stoneMaps have loaded.
 export function stoneChunk(rise) {
   const risePatch = riseChunk(rise);
   return shader => {
     risePatch(shader);
     const patch = patcher(shader, 'stone');
-    patch('vertexShader', '#include <common>', '#include <common>\nattribute float bid;\nattribute float crowd;\nvarying vec3 vStone;\nvarying float vBid, vCrowd;');
+    Object.assign(shader.uniforms, stoneMaps);
+    patch('vertexShader', '#include <common>', '#include <common>\nattribute float bid, crowd, mason;\nvarying vec3 vStone, vStoneN;\nvarying float vBid, vCrowd, vMason;');
     // vStone: world x, z and the height above the base, taken before the rise squashes it.
-    patch('vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvBid = bid; vCrowd = crowd;\nvStone = vec3((modelMatrix * vec4(transformed, 1.0)).xz, transformed.y - ground);');
-    patch('fragmentShader', '#include <common>', '#include <common>\nvarying vec3 vStone;\nvarying float vBid, vCrowd;\n' + NOISE);
+    patch('vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvBid = bid; vCrowd = crowd; vMason = mason; vStoneN = mat3(modelMatrix) * normal;\nvStone = vec3((modelMatrix * vec4(transformed, 1.0)).xz, transformed.y - ground);');
+    patch('fragmentShader', '#include <common>', '#include <common>\nvarying vec3 vStone, vStoneN;\nvarying float vBid, vCrowd, vMason;\n' + NOISE + Object.keys(stoneMaps).map(u => `uniform sampler2D ${u};`).join('\n'));
     patch('fragmentShader', '#include <color_fragment>', `#include <color_fragment>
   {
     float h1 = fract(sin(vBid * 12.9898 + 1.0) * 43758.5453), h2 = fract(sin(vBid * 78.233 + 2.0) * 43758.5453);
     vec3 tone = mix(vec3(1.05, 1.0, 0.9), vec3(0.95, 0.97, 1.02), h2); // honey to grey
     diffuseColor.rgb *= (0.85 + 0.3 * h1) * tone * (0.9 + 0.2 * vnoise(vStone.xy / 40.0));
     diffuseColor.rgb *= mix(0.6, 1.0, smoothstep(0.0, 3.0, vStone.z)); // grime splashed up from the street
-  }`);
+  }` + STONE_SAMPLE);
+    patch('fragmentShader', '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef STONE_TEX\nroughnessFactor *= sArm.g;\n#endif');
+    // The normal map in the same world frame as the mapping, then into view space, where three lights it.
+    patch('fragmentShader', '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef STONE_NOR
+  normal = normalize(mat3(viewMatrix) * mat3(sT, sB, sN) * (sNor * 2.0 - 1.0));
+#endif`);
     patch('fragmentShader', '#include <aomap_fragment>', `#include <aomap_fragment>
-  reflectedLight.indirectDiffuse *= mix(0.7, 1.0, smoothstep(0.0, 6.0, vStone.z)) * (1.0 - 0.25 * vCrowd);`);
+  reflectedLight.indirectDiffuse *= mix(0.7, 1.0, smoothstep(0.0, 6.0, vStone.z)) * (1.0 - 0.25 * vCrowd);
+#ifdef STONE_TEX
+  reflectedLight.indirectDiffuse *= sArm.r;
+#endif`);
   };
 }
 
