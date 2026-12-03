@@ -192,12 +192,17 @@ export async function buildCity(scene) {
     record.pieces = pieces.map(([geo]) => geo);
     for (const [geo, base] of pieces) {
       geo.deleteAttribute('uv');
-      if (!geo.attributes.ground) fill(geo, 'ground', base);
+      const ownGround = !!geo.attributes.ground;
+      if (!ownGround) fill(geo, 'ground', base);
       fill(geo, 'bid', bid);
       // Large blocks for walls, gates and Herodian work; the Haram's 1.1 m reused courses; or the piece's own (walls.js).
       if (!geo.attributes.mason) fill(geo, 'mason', props.kind === 'haram' ? 2 : era === 'herodian' || props.kind !== 'building' ? 1 : 0);
       const edges = new THREE.EdgesGeometry(geo, 20);
       fill(edges, 'ground', base);
+      if (ownGround) { // a long piece (the wall) rises from the ground under each edge, as its faces do
+        const e = edges.attributes.position, gr = edges.attributes.ground;
+        for (let i = 0; i < e.count; i++) gr.setX(i, heightAt(e.getX(i), e.getZ(i)) - 3);
+      }
       parts[era].solids.push(geo);
       parts[era].edges.push(edges);
     }
