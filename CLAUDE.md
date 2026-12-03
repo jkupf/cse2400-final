@@ -53,7 +53,7 @@ Conventions shared across the pipeline:
 Details are in the APIs section of `PROJECT.md`. The ones that bite:
 - **Met**: object records from `/v1/objects/{id}`; search moved to `/v1.1/search`. Chosen objects must be `isPublicDomain: true` with a `primaryImageSmall`.
 - **Cleveland**: its cache ignores `Origin`, so any request without one (a curl, a link checker) caches a copy with no CORS header at that exact URL. `fragments.js` asks for `?src=palimpsest-<load id>`, unique per page load. Never curl the site's own URL pattern without `-H 'Origin: …'`.
-- **AIC in Playwright on localhost**: Cloudflare serves the automated browser a 403 challenge (no CORS header); from the live site it gets through. Proxy `api.artic.edu` and `www.artic.edu` through `page.request` in tests.
+- **AIC on localhost**: Cloudflare 403s `api.artic.edu` (no CORS header) from localhost, even in a real browser, so locally the Herodian cards and the Byzantine amphoriskos are missing; from the live site it gets through. Check them there, or in Playwright proxy `api.artic.edu` and `www.artic.edu` through `page.request`.
 - **AIC**: IIIF region crops return 403; crop the full image in CSS instead.
 - **V&A**: images are non-commercial, not public domain, so credit the V&A on each card.
 - **Overpass / terrain**: fetched once and shipped as static data (`data/oldcity.geojson`, a heightmap), never queried live.
