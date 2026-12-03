@@ -254,7 +254,9 @@
     "era": "mamluk",
     "name": "Madrasa al-Ashrafiyya",
     "note": "Sultan Qaitbay completed this madrasa on the Haram's western side in 1482; only part of the original building still stands.",
-    "source": "https://archnet.org/sites/1757"
+    "source": "https://archnet.org/sites/1757",
+    "build": "hand",
+    "module": "ashrafiyya"
   },
   {
     "osm": "relation/136164",
