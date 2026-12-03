@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { project, unproject } from './geo.js';
+import { NOISE, riseChunk, stoneChunk } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
 const HAZE = 0xe9e1d0; // the page background, so the city fades into the paper
@@ -9,28 +10,12 @@ const ACCENT = { herodian: 'red', byzantine: 'gold', 'early-islamic': 'gold', cr
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
 
-// Squash geometry toward its own base, so a building can rise without lifting the ground under it.
-function riseChunk(rise) {
-  return shader => {
-    shader.uniforms.uRise = rise;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uRise;\nattribute float ground;')
-      // Squashed 10 m below the base, so a rising building comes up out of the ground rather than unfolding from a slab on it.
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y = mix(ground - 10.0, transformed.y, uRise);');
-  };
-}
-
 // The bare Judean hills: terra rossa and dry grass on the flats, limestone on steep ground, scrub and olives
 // in patches, and dry-stone terraces stepping up the slopes. Procedural, so it ships no texture.
 const TERRAIN_PARS = /* glsl */ `
 varying vec3 vWorld;
 varying float vUp;
-float hash2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
-}
+${NOISE}
 float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
   for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; }
@@ -138,7 +123,13 @@ export async function buildCity(scene) {
   // Each piece is [geometry, base]; edges are built per piece, since EdgesGeometry drops `ground`.
   function add(era, props, pieces) {
     const g = groups[era], bid = g.userData.buildings.length;
-    g.userData.buildings.push({ osm: props.osm, name: props['name:en'] || props.name || '', era });
+    const record = { osm: props.osm, name: props['name:en'] || props.name || '', era };
+    g.userData.buildings.push(record);
+    if (props.kind === 'building') { // centred for the crowding count below
+      pieces[0][0].computeBoundingBox();
+      record.centre = pieces[0][0].boundingBox.getCenter(new THREE.Vector3());
+    }
+    record.pieces = pieces.map(([geo]) => geo);
     for (const [geo, base] of pieces) {
       geo.deleteAttribute('uv');
       fill(geo, 'ground', base);
@@ -223,6 +214,27 @@ export async function buildCity(scene) {
     // shortcut: streets are skipped, Phase 3 draws the route line instead
   }
 
+  // Ambient occlusion from crowding: count the building centres within 20 m (on a 20 m grid), baked per vertex.
+  const records = Object.values(groups).flatMap(g => g.userData.buildings);
+  const cells = new Map(), key = (i, j) => i * 100003 + j;
+  for (const r of records) if (r.centre) {
+    const k = key(Math.floor(r.centre.x / 20), Math.floor(r.centre.z / 20));
+    cells.set(k, [...(cells.get(k) ?? []), r.centre]);
+  }
+  for (const r of records) {
+    let n = 0;
+    if (r.centre) {
+      const i = Math.floor(r.centre.x / 20), j = Math.floor(r.centre.z / 20);
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        for (const c of cells.get(key(i + di, j + dj)) ?? []) if (c !== r.centre && c.distanceTo(r.centre) < 20) n++;
+      }
+    }
+    for (const geo of r.pieces) fill(geo, 'crowd', Math.min(n / 6, 1));
+    delete r.pieces; // userData.buildings is kept for raycasting; the geometry is merged below
+  }
+
+  // Limestone: the later city a clean cream, each era's stone leaning slightly toward its palette.
+  const limestone = new THREE.Color('#e3d5be');
   for (const [name, group] of Object.entries(groups)) {
     const { solids, edges } = parts[name];
     scene.add(group);
@@ -230,14 +242,11 @@ export async function buildCity(scene) {
     const geo = mergeGeometries(solids), lines = mergeGeometries(edges);
     if (!geo || !lines) throw new Error(`could not merge the ${name} group`);
     const rise = group.userData.rise;
-    const ground = css(`--${name}-ground`) || css('--ottoman-stone');
-    const color = name === 'later'
-      ? new THREE.Color(css('--ottoman-stone')).lerp(new THREE.Color(0xffffff), 0.4)
-      : new THREE.Color(ground).lerp(new THREE.Color(css(`--${name}-${ACCENT[name]}`)), 0.25);
-    group.userData.color = color.clone(); // the era's own colour, restored after it recedes to limestone
+    const color = name === 'later' ? limestone.clone() : new THREE.Color('#d9c8b1').lerp(new THREE.Color(css(`--${name}-${ACCENT[name]}`)), 0.12);
+    group.userData.color = color.clone(); // the era's own stone, restored after it recedes to the later city's
     // Polygon offset pushes faces back so the survey lines win the depth test cleanly.
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    material.onBeforeCompile = riseChunk(rise);
+    material.onBeforeCompile = stoneChunk(rise);
     const mesh = new THREE.Mesh(geo, material);
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     mesh.customDepthMaterial.onBeforeCompile = riseChunk(rise); // or shadows keep full height while buildings rise

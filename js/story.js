@@ -66,7 +66,12 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
 
   story.tick = u => {
     // A flattened era would lie on the terrain as stray slabs and lines, so it isn't drawn until it starts to rise.
-    for (const g of Object.values(groups)) g.visible = g.userData.rise.value > 0;
+    for (const g of Object.values(groups)) {
+      const r = g.userData.rise.value, lines = g.children[1];
+      g.visible = r > 0;
+      // The survey lines show only while the group rises, then give way to the stone.
+      if (lines) { lines.material.opacity = 0.35 * Math.min((1 - r) * 5, 1); lines.visible = r < 1; }
+    }
     camera.updateMatrixWorld(); // project with this frame's camera, not the last render's
     lists.forEach((ul, i) => {
       if (!ul) return; // the opening has no objects
