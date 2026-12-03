@@ -98,7 +98,7 @@ export function build(kit) {
     dark: kit.plain('#2b2620', 0, 1),
     bronze: kit.lead('#8c6d3f'),
   };
-  if (!phone) mats.dome.normalMap = arabesque(kit.rand);
+  if (!phone) mats.dome.normalMap = arabesque();
 
   const group = new THREE.Group();
   for (const [name, geos] of Object.entries(parts)) {
