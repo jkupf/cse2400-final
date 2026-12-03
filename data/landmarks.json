@@ -178,7 +178,9 @@
     "era": "crusader",
     "name": "Church of St Mary of the Germans",
     "note": "German pilgrims founded a hospice here in the 1120s; its Romanesque church, damaged in 1187 and rebuilt in 1229, survives as an excavated ruin.",
-    "source": "https://en.wikipedia.org/wiki/Church_of_Saint_Mary_of_the_Germans"
+    "source": "https://en.wikipedia.org/wiki/Church_of_Saint_Mary_of_the_Germans",
+    "build": "hand",
+    "module": "st-mary-germans"
   },
   {
     "osm": "way/1022672085",
