@@ -1,5 +1,5 @@
 // The background city's roofscape and windows (docs/research/ottoman.md §6), instanced on the `later` group:
-// whitewashed domes, water tanks and south-facing solar panels.
+// whitewashed domes, water tanks, south-facing solar panels, and dark window recesses on the upper floors.
 // One InstancedMesh per prop; each instance rises with the group through a per-instance `ground`.
 import * as THREE from 'three';
 import { project } from './geo.js';
@@ -45,10 +45,23 @@ function edgeDistance(pts, x, z) {
   return d;
 }
 
-// roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group.
-export function dressFabric(group, roofs) {
+// roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group; all: every building footprint (for party walls).
+export function dressFabric(group, roofs, all, heightAt) {
   const rise = group.userData.rise;
-  const lists = { dome: [], tank: [], panel: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
+  const lists = { dome: [], tank: [], panel: [], window: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
+
+  // Footprints on a 40 m grid, to tell a street front from a party wall.
+  const cells = new Map(), key = (i, j) => i * 10007 + j;
+  for (const pts of all) {
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+    for (let i = Math.floor(Math.min(...xs) / 40); i <= Math.floor(Math.max(...xs) / 40); i++) {
+      for (let j = Math.floor(Math.min(...zs) / 40); j <= Math.floor(Math.max(...zs) / 40); j++) {
+        if (!cells.has(key(i, j))) cells.set(key(i, j), []);
+        cells.get(key(i, j)).push(pts);
+      }
+    }
+  }
+  const built = (x, z) => (cells.get(key(Math.floor(x / 40), Math.floor(z / 40))) ?? []).some(pts => inside(pts, x, z));
 
   for (const { pts, base, top, seed } of roofs) {
     const r = rng(seed);
@@ -83,18 +96,38 @@ export function dressFabric(group, roofs) {
     const s = spot(1.2);
     if (s) lists.panel.push([s[0], top, s[1], 0, 1, 1, 1, base]);
 
+    // Windows: 0.8 × 1.4 m, about every 3 m along facades over 4 m long, on the upper floors only, and only where
+    // the facade faces a street (the spot 1.5 m out is not inside another building) and stands above the ground.
+    const ccw = pts.reduce((a, [ax, az], i) => { const [bx, bz] = pts[(i + 1) % pts.length]; return a + ax * bz - bx * az; }, 0) > 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 4) continue;
+      const nx = (ccw ? bz - az : az - bz) / len, nz = (ccw ? ax - bx : bx - ax) / len; // outward: right of the edge on a ccw ring
+      const count = Math.floor(len / 3);
+      for (let k = 0; k < count; k++) {
+        const t = (k + 0.5) / count, x = ax + t * (bx - ax), z = az + t * (bz - az);
+        if (built(x + nx * 1.5, z + nz * 1.5)) continue;
+        for (let floor = 1; base + floor * 3.5 + 2.3 <= top; floor++) {
+          const y = base + floor * 3.5 + 1.6;
+          if (heightAt(x + nx * 1.5, z + nz * 1.5) < y - 1) lists.window.push([x + nx * 0.12, y, z + nz * 0.12, Math.atan2(nx, nz), 1, 1, 1, base]);
+        }
+      }
+    }
   }
 
-  // Unit props: a hemisphere, a tank on a short stand, a panel tilted 32° south (+z) on a frame.
+  // Unit props: a hemisphere, a tank on a short stand, a panel tilted 32° south (+z) on a frame, a window facing +z.
   const geos = {
     dome: new THREE.SphereGeometry(1, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2),
     tank: new THREE.CylinderGeometry(0.5, 0.5, 1.2, 8).translate(0, 0.9, 0),
     panel: new THREE.BoxGeometry(2, 0.05, 1).rotateX(32 * Math.PI / 180).translate(0, 0.6, 0),
+    window: new THREE.PlaneGeometry(0.8, 1.4),
   };
   const mats = {
     dome: new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.95 }),
     tank: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }),
     panel: new THREE.MeshStandardMaterial({ color: '#2c3440', roughness: 0.3, metalness: 0.4 }),
+    window: new THREE.MeshStandardMaterial({ color: '#2a221c', roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
   };
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   for (const [name, list] of Object.entries(lists)) {
@@ -109,7 +142,7 @@ export function dressFabric(group, roofs) {
     });
     mesh.geometry.setAttribute('ground', new THREE.InstancedBufferAttribute(ground, 1));
     mats[name].onBeforeCompile = riseChunk(rise);
-    mesh.castShadow = true;
+    mesh.castShadow = name !== 'window';
     mesh.receiveShadow = true;
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     mesh.customDepthMaterial.onBeforeCompile = riseChunk(rise);

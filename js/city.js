@@ -327,7 +327,7 @@ export async function buildCity(scene) {
     group.add(mesh, new THREE.LineSegments(lines, ink));
   }
 
-  plaster = dressFabric(groups.later, roofs);
+  plaster = dressFabric(groups.later, roofs, footprints, heightAt);
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
   scene.background = new THREE.Color(HAZE);
