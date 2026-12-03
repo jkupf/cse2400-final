@@ -20,7 +20,7 @@ if (!hasWebGL || reducedMotion) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
-    const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 2, 6000);
+    const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
     const { groups, sun } = await buildCity(scene);
     const story = initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, groups, sun });
