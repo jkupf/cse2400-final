@@ -1,6 +1,6 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky }) {
+export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky, landmarks }) {
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
 
@@ -16,6 +16,10 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
     const rises = era === 'ottoman' ? [groups.ottoman.userData.rise, groups.later.userData.rise] : groups[era].userData.rise;
     gsap.fromTo(rises, { value: 0 }, { value: 1, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
   }
+  // A landmark lost by an era (`until`) sinks as that era rises, on its own tween so step 6 can move the groups freely.
+  // tick() copies these onto each landmark's sink, so landmarks that load later pick up the current value.
+  const sinks = Object.fromEntries(eras.map(era => [era, { value: 1 }]));
+  for (const era of eras) gsap.fromTo(sinks[era], { value: 1 }, { value: 0, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
 
   // Each caption's progress bar runs across its chapter's time as the active one.
   for (const el of chapters) {
@@ -71,6 +75,12 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
       g.visible = r > 0;
       // The survey lines show only while the group rises, then give way to the stone.
       if (lines) { lines.material.opacity = 0.35 * Math.min((1 - r) * 5, 1); lines.visible = r < 1; }
+    }
+    // Landmarks arrive after the first frame, so their sink and era state are applied here rather than once.
+    const id = stops[story.active].id;
+    for (const l of landmarks) {
+      if (l.until) l.group.visible = (l.sink.value = sinks[l.until]?.value ?? 1) > 0; // a sunk landmark isn't drawn at all
+      if (l.setEra && l.state !== id) l.setEra(l.state = id); // switches with setActive, as the recede does
     }
     camera.updateMatrixWorld(); // project with this frame's camera, not the last render's
     lists.forEach((ul, i) => {

@@ -24,7 +24,7 @@ if (!hasWebGL || reducedMotion) {
     const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
     const { groups, sun, sky, landmarks, loadLandmarks } = await buildCity(scene);
-    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky });
+    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky, landmarks });
 
     const dialog = document.getElementById('fragment');
     dialog.addEventListener('toggle', e => e.newState === 'open' ? lenis.stop() : lenis.start());
