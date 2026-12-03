@@ -45,6 +45,16 @@
     "module": "herodian-street"
   },
   {
+    "osm": "hand/temple",
+    "era": "herodian",
+    "name": "Herod's Temple and its courts",
+    "note": "Herod rebuilt the Temple from about 20 BCE inside courts raised on the platform; it was destroyed in 70 CE. Its position is a reconstruction (Ritmeyer's, on the Rock), one of several proposed.",
+    "source": "https://cojs.org/kathleen-ritmeyer-and-leen-ritmeyer-reconstructing-herods-temple-mount-in-jerusalem-biblical-archaeology-review-15-6-1989/",
+    "build": "hand",
+    "module": "temple",
+    "until": "byzantine"
+  },
+  {
     "osm": "node/560716500",
     "era": "byzantine",
     "name": "Cardo",
