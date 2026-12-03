@@ -263,7 +263,9 @@
     "era": "mamluk",
     "name": "Tower of David / Citadel of Jerusalem",
     "note": "The citadel stands on a Herodian tower base, but the Mamluk sultan al-Nasir Muhammad rebuilt it in 1310 and gave it most of its present shape, with Ottoman additions in 1537–1541.",
-    "source": "https://en.wikipedia.org/wiki/Tower_of_David"
+    "source": "https://en.wikipedia.org/wiki/Tower_of_David",
+    "build": "hand",
+    "module": "citadel"
   },
   {
     "osm": "way/126755060",
@@ -461,5 +463,13 @@
     "source": "https://en.wikipedia.org/wiki/Minarets_of_Al-Aqsa",
     "build": "hand",
     "module": "minaret-silsila"
+  },
+  {
+    "osm": "way/1392276721",
+    "era": "mamluk",
+    "name": "Citadel, early Islamic round tower",
+    "note": "The remains of an early Islamic round tower, 10 m across with 4 m walls, in the Citadel's court; the hand-built Citadel models it.",
+    "source": "https://www.jewishvirtuallibrary.org/the-citadel-of-jerusalem",
+    "build": "hand"
   }
 ]
