@@ -10,7 +10,7 @@ if (!hasWebGL || reducedMotion) {
   document.documentElement.classList.add('no-3d');
 } else {
   try {
-    const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity }, { stops, makeTour }, { initStory }] = await Promise.all([
+    const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity, loadStone }, { stops, makeTour }, { initStory }] = await Promise.all([
       import('lenis'), import('gsap'), import('gsap/ScrollTrigger'), import('three'), import('./city.js'), import('./route.js'), import('./story.js'),
     ]);
     gsap.registerPlugin(ScrollTrigger);
@@ -72,6 +72,7 @@ if (!hasWebGL || reducedMotion) {
         pmrem.dispose();
       })
       .catch(console.error));
+    requestAnimationFrame(() => loadStone().catch(console.error)); // the stone textures, the same way
 
     addEventListener('resize', () => {
       renderer.setSize(innerWidth, innerHeight, false);

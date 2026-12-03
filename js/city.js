@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { project, unproject } from './geo.js';
-import { NOISE, riseChunk, stoneChunk, heightFog } from './shading.js';
+import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
 const HAZE = 0xe9e1d0; // the page background, so the city fades into the paper
@@ -77,6 +77,30 @@ function hash(s) {
   return Math.abs(h);
 }
 
+const stoneMaterials = [];
+
+// The stone textures, loaded after the first frame like the sky image: 1K with normal maps on desktop, 512 without
+// on phones. All or nothing: the materials switch over only once every file has arrived, and a failure (the caller
+// catches it) leaves the plain stone.
+export async function loadStone() {
+  const phone = matchMedia('(pointer: coarse)').matches;
+  const loader = new THREE.TextureLoader();
+  const sets = { Brick: 'bricks', Block: 'blocks', Tile: 'tiles' };
+  const maps = phone ? { Col: 'col', Arm: 'arm' } : { Col: 'col', Nor: 'nor', Arm: 'arm' };
+  const jobs = Object.entries(sets).flatMap(([set, file]) => Object.entries(maps).map(async ([map, suffix]) => {
+    const tex = await loader.loadAsync(`assets/tex/${file}_${suffix}_${phone ? '512' : '1k'}.jpg`);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 8; // three clamps it to what the GPU allows
+    if (map === 'Col') tex.colorSpace = THREE.SRGBColorSpace;
+    return [`u${set}${map}`, tex];
+  }));
+  for (const [name, tex] of await Promise.all(jobs)) stoneMaps[name].value = tex;
+  for (const m of stoneMaterials) {
+    m.defines = phone ? { STONE_TEX: '' } : { STONE_TEX: '', STONE_NOR: '' };
+    m.needsUpdate = true;
+  }
+}
+
 export async function buildCity(scene) {
   const [osm, terrain, landmarks] = await Promise.all([
     getJSON('data/oldcity.geojson'),
@@ -135,6 +159,7 @@ export async function buildCity(scene) {
       geo.deleteAttribute('uv');
       fill(geo, 'ground', base);
       fill(geo, 'bid', bid);
+      fill(geo, 'mason', era === 'herodian' || props.kind !== 'building' ? 1 : 0); // large blocks for walls, gates and Herodian work
       const edges = new THREE.EdgesGeometry(geo, 20);
       fill(edges, 'ground', base);
       parts[era].solids.push(geo);
@@ -248,6 +273,7 @@ export async function buildCity(scene) {
     // Polygon offset pushes faces back so the survey lines win the depth test cleanly.
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     material.onBeforeCompile = stoneChunk(rise);
+    stoneMaterials.push(material);
     const mesh = new THREE.Mesh(geo, material);
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     mesh.customDepthMaterial.onBeforeCompile = riseChunk(rise); // or shadows keep full height while buildings rise

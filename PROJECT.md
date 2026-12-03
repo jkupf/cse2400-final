@@ -142,6 +142,10 @@ Not used: Google Photorealistic 3D Tiles. They would stream real photogrammetry 
 
 All CC0; shipped in `assets/`.
 - Sky image: [Qwantani (Noon)](https://polyhaven.com/a/qwantani_noon) by Greg Zaal and Jarod Guest, Poly Haven, CC0 (`assets/hdri/qwantani_noon_1k.hdr`).
+- Building walls: [White Sandstone Bricks 03](https://polyhaven.com/a/white_sandstone_bricks_03) by Rob Tuytel, Poly Haven, CC0 (`assets/tex/bricks_*`).
+- City walls and Herodian masonry: [Large Sandstone Blocks 01](https://polyhaven.com/a/large_sandstone_blocks_01) by Rob Tuytel, Poly Haven, CC0 (`assets/tex/blocks_*`).
+- Roofs and paving: [Tiles 143](https://ambientcg.com/a/Tiles143), ambientCG, CC0 (`assets/tex/tiles_*`).
+- Plaster: [White Plaster Rough 01](https://polyhaven.com/a/white_plaster_rough_01) by Rob Tuytel, Poly Haven, CC0 (`assets/tex/plaster_*`).
 
 ## Chosen objects
 
