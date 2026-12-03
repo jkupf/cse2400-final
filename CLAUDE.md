@@ -71,4 +71,3 @@ Details are in the APIs section of `PROJECT.md`. The ones that bite:
 - From the rubric: all content in English, no login or email collection, title, meta description and valid HTML. Embedded widgets don't count toward the API or interactivity requirements.
 - Required behaviours that are easy to lose (listed in `PROJECT.md`): a `prefers-reduced-motion` / no-WebGL fallback with the same content, real HTML buttons over the canvas for keyboard use, and phone performance.
 - Jerusalem's history is contested: give each community's history equal care, keep to architecture and craft, and source every landmark–era claim.
-- The commit history is graded, so commit small and often.

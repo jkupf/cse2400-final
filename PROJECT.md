@@ -226,7 +226,7 @@ Every one of these is something the visitor does and the page answers.
 
 ## Build order
 
-Work happens in sprints. Each phase ends at a gate that should be true on the live site before moving on. Commit small and often so the history shows the work spread out.
+Work happens in sprints. Each phase ends at a gate that should be true on the live site before moving on.
 
 1. **Foundation** (done). Repo and placeholder on GitHub Pages, eras and objects chosen, the museum, iTunes, Overpass and terrain calls tested, ornament borders drafted.
 2. **The city** (done 2026-12-02; gate passed on the live site and on a real phone). Terrain and OSM footprints as clay massing with survey lines, a sun, fog, and the camera on a scroll-scrubbed route. Then the landmark–era table, and buildings grouped by era.
