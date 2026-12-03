@@ -38,15 +38,27 @@ export function build(kit) {
     return { x, w, spring: k === 3 ? 4.6 : 4, rise: w * 0.65 };
   })).translate(MID, 0, N0 + PORCH / 2);
 
+  // The Templars' annexes (docs/research/crusader.md §5: "long vaulted rooms" alongside the mosque, grain stores): one
+  // barrel-vaulted range down each flank, north of the annex blocks; 7 m wide, walls 5 m, vault crown 8.5 m [est.].
+  const vault = (x, z0, z1) => [box(x - 3.5, x + 3.5, 0, 5, z0, z1),
+    finish(new THREE.CylinderGeometry(3.5, 3.5, z1 - z0, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).translate(x, 5, (z0 + z1) / 2))];
+  const templar = [...vault(W0 - 3.5, hall + 2, 226.2), ...vault(W1 + 3.5, hall + 2, 219.1)];
+
   const group = new THREE.Group();
   const mesh = {
     hall: new THREE.Mesh(merge(stone), kit.stone('#e3d6c2')),
     roofs: new THREE.Mesh(merge(lead), kit.lead('#8c8b8e')), // the brief's lit lead, Dome of the Chain sample
     porch: new THREE.Mesh(merge([porch]), kit.stone('#e8dccb')),
+    templar: new THREE.Mesh(merge(templar), kit.stone('#d9ccb6')),
   };
   for (const [name, m] of Object.entries(mesh)) group.add(Object.assign(m, { name }));
-  // Era states: the porch is al-Mu'azzam 'Isa's (1217–18), so it stands from the Mamluk chapter on.
-  function setEra(era) { mesh.porch.visible = era === 'mamluk' || era === 'ottoman'; }
+  // Era states: the porch is al-Mu'azzam 'Isa's (1217–18), so it stands from the Mamluk chapter on. The Templars'
+  // annexes show at the Crusader stop only, as the brief asks (Saladin cleared their additions in 1187), though it also
+  // says some vaulted rooms stood until 1938–42.
+  function setEra(era) {
+    mesh.porch.visible = era === 'mamluk' || era === 'ottoman';
+    mesh.templar.visible = era === 'crusader';
+  }
   setEra('early-islamic');
   return { group, anchor: ANCHOR, heading: 351, base: kit.platformTop, setEra };
 }
