@@ -3,19 +3,20 @@ import * as THREE from 'three';
 // One stop per chapter, in page order. Metres from geo.js, baked in so the route needs no data. Tuned by eye with
 // ?debug (o to orbit, p to print). The opening frames the Western Stone in the master course (herodian-walls.js,
 // x ≈ -106, z 48–89, y 745–749), and the flight to Herodian pulls back from it to the whole Temple Mount.
-// card (optional, else look) is the point each chapter's object list hangs from, set off the landmark so the cards don't cover it.
+// card (optional, else look) is the point each chapter's object list hangs from (centred below it; beside it at crusader on
+// desktop, css/site.css), set over open ground so the cards don't cover the landmark.
 // sun: a day passing over the chapters, from violet pre-dawn through rose sunrise, white noon and amber afternoon, to an
 // orange sunset in the west. The opening and Herodian suns come from the south-west instead of the east, so the Western
 // Wall the caption names is lit. dir is where the light comes from (+x east, +z south); color and intensity are the sun,
 // sky, ground and fill the hemisphere light that tints the shadows, and haze the fog and sky (kept pale so captions read).
 export const stops = [
   { id: 'opening', cam: [-120.5, 747.6, 85.5], look: [-106, 747.3, 82], sun: { dir: [-0.6, 0.5, 0.4], color: '#ffb48c', intensity: 1.2, sky: '#c9cbe6', ground: '#a89070', fill: 1.1, haze: '#e9e1d0' } }, // the Western Stone, close up
-  { id: 'herodian', cam: [-330, 860, 330], look: [-85, 749, 155], card: [-192, 755, 250], sun: { dir: [-0.6, 0.45, 0.65], color: '#ff9f78', intensity: 2.3, sky: '#c4c4e4', ground: '#9a7a60', fill: 0.6, haze: '#eed9cc' } }, // Western Wall, from the plaza
-  { id: 'byzantine', cam: [-780, 890, 300], look: [-500, 772, 60], card: [-663, 791, 200], sun: { dir: [0.6, 0.8, 0.5], color: '#ffd9a8', intensity: 2.2, sky: '#d6e2f2', ground: '#b49a74', fill: 0.7, haze: '#ede2cc' } }, // Holy Sepulchre
-  { id: 'early-islamic', cam: [-180, 850, 200], look: [0, 757, 0], card: [-93, 770, 120], sun: { dir: [0.15, 1, 0.35], color: '#fff8ee', intensity: 2.3, sky: '#d8e8ff', ground: '#c4b08c', fill: 0.8, haze: '#e6e6e0' } }, // Dome of the Rock
-  { id: 'crusader', cam: [180, 880, -600], look: [-168, 768, -118], card: [12, 752, -393], sun: { dir: [-0.3, 0.9, 0.4], color: '#fff0dc', intensity: 2.2, sky: '#cfdcf0', ground: '#b8a080', fill: 0.7, haze: '#e8e3d6' } }, // the Haram, St Anne's in front, the Holy Sepulchre behind
-  { id: 'mamluk', cam: [-10, 800, 60], look: [-147, 762, 18], card: [-61, 762, 44], sun: { dir: [-0.3, 0.7, 0.8], color: '#ffc070', intensity: 2.4, sky: '#d8c8d8', ground: '#a88058', fill: 0.6, haze: '#efdcc0' } }, // the western riwaq, madrasas and Ghawanima minaret
-  { id: 'ottoman', cam: [-485, 800, -660], look: [-470, 786, -100], card: [-487, 768, -579], sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Damascus Gate at eye level, the walls to both sides
+  { id: 'herodian', cam: [-330, 860, 330], look: [-85, 749, 155], card: [-206, 752, 241], sun: { dir: [-0.6, 0.45, 0.65], color: '#ff9f78', intensity: 2.3, sky: '#c4c4e4', ground: '#9a7a60', fill: 0.6, haze: '#eed9cc' } }, // Western Wall, from the plaza
+  { id: 'byzantine', cam: [-780, 890, 300], look: [-500, 772, 60], card: [-663, 804, 199], sun: { dir: [0.6, 0.8, 0.5], color: '#ffd9a8', intensity: 2.2, sky: '#d6e2f2', ground: '#b49a74', fill: 0.7, haze: '#ede2cc' } }, // Holy Sepulchre
+  { id: 'early-islamic', cam: [-180, 850, 200], look: [0, 757, 0], card: [-10, 759, 50], sun: { dir: [0.15, 1, 0.35], color: '#fff8ee', intensity: 2.3, sky: '#d8e8ff', ground: '#c4b08c', fill: 0.8, haze: '#e6e6e0' } }, // Dome of the Rock
+  { id: 'crusader', cam: [180, 880, -600], look: [-168, 768, -118], card: [35, 747, -412], sun: { dir: [-0.3, 0.9, 0.4], color: '#fff0dc', intensity: 2.2, sky: '#cfdcf0', ground: '#b8a080', fill: 0.7, haze: '#e8e3d6' } }, // the Haram, St Anne's in front, the Holy Sepulchre behind
+  { id: 'mamluk', cam: [-10, 800, 60], look: [-147, 762, 18], card: [-62, 764, 41], sun: { dir: [-0.3, 0.7, 0.8], color: '#ffc070', intensity: 2.4, sky: '#d8c8d8', ground: '#a88058', fill: 0.6, haze: '#efdcc0' } }, // the western riwaq, madrasas and Ghawanima minaret
+  { id: 'ottoman', cam: [-485, 800, -660], look: [-470, 786, -100], card: [-482, 767, -547], sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Damascus Gate at eye level, the walls to both sides
 ];
 
 export function makeTour(stops) {

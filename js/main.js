@@ -63,8 +63,9 @@ if (!hasWebGL || reducedMotion) {
       }
       story.tick(u);
       renderer.render(scene, camera);
-      if (canvas.style.opacity && landmarks.some(l => l.name === 'herodian-walls')) reveal();
       debug.firstFrame ??= performance.now();
+      // Checked per frame, not by a timer, which a slow device starves while it renders.
+      if (canvas.style.opacity && (landmarks.some(l => l.name === 'herodian-walls') || performance.now() - debug.firstFrame > 4000)) reveal();
     });
 
     // The sky image that lights the stone loads after the first frame. Until it arrives, or if it fails,
@@ -80,7 +81,6 @@ if (!hasWebGL || reducedMotion) {
       .catch(console.error));
     requestAnimationFrame(() => loadStone().catch(console.error)); // the stone textures, the same way
     requestAnimationFrame(() => loadLandmarks().catch(console.error).finally(reveal)); // the hand-built landmarks; a failed one is skipped
-    requestAnimationFrame(() => setTimeout(reveal, 4000));
 
     addEventListener('resize', () => {
       renderer.setSize(innerWidth, innerHeight, false);
