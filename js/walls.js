@@ -288,8 +288,10 @@ function chain(lines) {
 function sample(line, heightAt, platformTop) {
   const pts = [];
   line.forEach((p, i) => {
-    const q = line[i + 1];
-    pts.push({ ...p, raw: true }); // the OSM vertices, where towerJogs looks for the traced towers
+    const q = line[i + 1], last = pts.at(-1);
+    // The OSM vertices, where towerJogs looks for the traced towers; a repeat (where two ways meet) would give a
+    // zero-length tangent and NaN normals.
+    if (!last || Math.hypot(p.x - last.x, p.z - last.z) > 0.01) pts.push({ ...p, raw: true });
     if (!q) return;
     const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / STEP);
     for (let k = 1; k < n; k++) pts.push({ x: p.x + (q.x - p.x) * k / n, z: p.z + (q.z - p.z) * k / n, haram: p.haram && q.haram });
