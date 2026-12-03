@@ -32,6 +32,10 @@ export function riseChunk(rise) {
 // Stone textures (colour, GL normal, packed AO/rough/metal), filled by city.js once they load. Until then, or if they
 // fail, the STONE_TEX and STONE_NOR defines stay off and the plain stone renders.
 export const stoneMaps = {};
+// Every stone material, so loadStone can switch them over, and the defines it switched them to, so a material made
+// after the textures arrived (a landmark, loaded later) starts with them on.
+export const stoneMaterials = [];
+export const stoneDefines = {};
 for (const set of ['Brick', 'Block', 'Tile']) for (const map of ['Col', 'Nor', 'Arm']) stoneMaps[`u${set}${map}`] = { value: null };
 
 // Planar world mapping, one fetch per map: roofs (normal.y > 0.7) take Tiles143 in plan, walls take bricks or
