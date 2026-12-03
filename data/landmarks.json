@@ -244,7 +244,8 @@
     "era": "mamluk",
     "name": "Iron Gate / Bab al-Hadid",
     "note": "This gate in the Haram's western wall was last renovated in 1354–1357 by the emir Arghun al-Kamili.",
-    "source": "https://madainproject.com/gates_of_temple_mount"
+    "source": "https://madainproject.com/gates_of_temple_mount",
+    "build": "hand"
   },
   {
     "osm": "way/291836736",
@@ -380,6 +381,63 @@
     "name": "South-western arcade (qanatir)",
     "note": "This arcade at the head of a stair on the upper platform's western side is dated to 1472.",
     "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand"
+  },
+  {
+    "osm": "hand/riwaq",
+    "era": "mamluk",
+    "name": "Western portico (riwaq)",
+    "note": "The western portico along the Haram's west side is Mamluk; Bab al-Qattanin and the Tankiziyya are built into it.",
+    "source": "https://www.archnet.org/sites/3060",
+    "build": "hand",
+    "module": "riwaq"
+  },
+  {
+    "osm": "way/620130981",
+    "era": "mamluk",
+    "name": "Western portico (riwaq), north range by the Council Gate",
+    "note": "A 15 m block along the Haram's west face in OSM; the hand-built western portico (riwaq.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/620130981",
+    "build": "hand"
+  },
+  {
+    "osm": "way/291836712",
+    "era": "mamluk",
+    "name": "Western portico (riwaq), range north of the Watchman Gate",
+    "note": "A 15 m block along the Haram's west face in OSM; the hand-built western portico (riwaq.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/291836712",
+    "build": "hand"
+  },
+  {
+    "osm": "way/291836727",
+    "era": "mamluk",
+    "name": "Western portico (riwaq), range south of the Watchman Gate",
+    "note": "A 15 m block along the Haram's west face in OSM; the hand-built western portico (riwaq.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/291836727",
+    "build": "hand"
+  },
+  {
+    "osm": "way/291836708",
+    "era": "mamluk",
+    "name": "Western portico (riwaq), range north of Bab al-Qattanin",
+    "note": "A 15 m block along the Haram's west face in OSM; the hand-built western portico (riwaq.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/291836708",
+    "build": "hand"
+  },
+  {
+    "osm": "way/291836720",
+    "era": "mamluk",
+    "name": "Western portico (riwaq), range between Bab al-Qattanin and the Ablution Gate",
+    "note": "A 15 m block along the Haram's west face in OSM; the hand-built western portico (riwaq.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/291836720",
+    "build": "hand"
+  },
+  {
+    "osm": "way/291836726",
+    "era": "mamluk",
+    "name": "Western portico (riwaq), range south of the Ablution Gate",
+    "note": "A 15 m block along the Haram's west face in OSM; the hand-built western portico (riwaq.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/291836726",
     "build": "hand"
   }
 ]
