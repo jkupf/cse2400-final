@@ -192,6 +192,14 @@
     "module": "holy-sepulchre-crusader"
   },
   {
+    "osm": "way/1022663496",
+    "era": "crusader",
+    "name": "Church of the Holy Sepulchre, east range",
+    "note": "A range on the church's east side, inside its outline; the hand-built church's roof terraces cover it.",
+    "source": "https://www.openstreetmap.org/way/1022663496",
+    "build": "hand"
+  },
+  {
     "osm": "way/265410575",
     "era": "crusader",
     "name": "St James Cathedral (Armenian)",
@@ -199,6 +207,14 @@
     "source": "https://en.wikipedia.org/wiki/Cathedral_of_St._James,_Jerusalem",
     "build": "hand",
     "module": "st-james"
+  },
+  {
+    "osm": "way/1545835307",
+    "era": "crusader",
+    "name": "Cathedral of St James, east canopy",
+    "note": "A small roof against the cathedral's east wall, inside its outline; the hand-built cathedral covers it.",
+    "source": "https://www.openstreetmap.org/way/1545835307",
+    "build": "hand"
   },
   {
     "osm": "way/291836677",
