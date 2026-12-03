@@ -471,5 +471,14 @@
     "note": "The remains of an early Islamic round tower, 10 m across with 4 m walls, in the Citadel's court; the hand-built Citadel models it.",
     "source": "https://www.jewishvirtuallibrary.org/the-citadel-of-jerusalem",
     "build": "hand"
+  },
+  {
+    "osm": "hand/citadel-minaret",
+    "era": "ottoman",
+    "name": "Citadel minaret (Tower of David)",
+    "note": "An Ottoman minaret built in 1635–55 near the Citadel's south-west corner: a cylinder in three storeys divided by moulded string courses, with a 1655 Turkish inscription at its base.",
+    "source": "https://en.wikipedia.org/wiki/Tower_of_David",
+    "build": "hand",
+    "module": "citadel-minaret"
   }
 ]
