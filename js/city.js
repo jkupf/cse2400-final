@@ -361,8 +361,8 @@ export async function buildCity(scene) {
   async function loadLandmarks() {
     const rows = landmarks.filter(l => l.build === 'hand' && l.module);
     if (!rows.length) return;
-    let makeKit;
-    try { ({ makeKit } = await import('./landmarks/kit.js')); } catch (e) { console.error(e); return; }
+    let makeKit, finish;
+    try { ({ makeKit, finish } = await import('./landmarks/kit.js')); } catch (e) { console.error(e); return; }
     await Promise.all(rows.map(async row => {
       try {
         const { build } = await import(`./landmarks/${row.module}.js`);
@@ -376,12 +376,13 @@ export async function buildCity(scene) {
         // reads); true while every era keeps an OSM landmark. Otherwise this group would become children[0].
         eraRise = g.userData.rise;
         const [x, z] = project(...out.anchor);
-        out.group.position.set(x, out.base ?? heightAt(x, z), z);
+        out.group.position.set(x, out.base ?? (platform.inside(x, z) ? Math.max(heightAt(x, z), platform.top + 1) : heightAt(x, z)), z); // on the Haram, its platform, as for the OSM buildings
         out.group.rotation.y = -THREE.MathUtils.degToRad(out.heading ?? 0); // heading: compass degrees the model's -z faces
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
         depth.onBeforeCompile = riseChunk(rise);
         out.group.traverse(o => {
           if (!o.isMesh) return;
+          if (!o.isInstancedMesh && !o.geometry.attributes.ground) o.geometry = finish(o.geometry); // or its rise reads a stray value
           o.castShadow = o.receiveShadow = true;
           o.customDepthMaterial ??= depth;
         });
