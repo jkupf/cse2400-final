@@ -127,6 +127,7 @@ export function build(kit) {
   for (const [name, geos] of Object.entries(parts)) {
     mesh[name] = new THREE.Mesh(merge(geos), mats[name]);
     mesh[name].name = name;
+    mesh[name].userData.noShadow = ['dark', 'band', 'frieze', 'crescent', 'cross'].includes(name); // flush or inside: no shadow worth a pass
     group.add(mesh[name]);
   }
   const cols = kit.colonnade(kit.column(4, 0.22), columns, marble);

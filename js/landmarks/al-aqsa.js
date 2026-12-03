@@ -4,7 +4,7 @@
 // main rectangle, north edge to the south wall, 80 m (Madain's 80 × 55; Wikipedia gives 83 × 56).
 // Model frame: the Haram's skew (heading 351) from the Dome of the Rock's centre, x along azimuth 81°, z along 171°.
 import * as THREE from 'three';
-import { ANCHOR } from './arcades.js';
+const ANCHOR = [35.23529538474411, 31.778017676859054]; // the Dome of the Rock's centre, scene (-9.9, 9.1): the Haram frame's origin
 
 const W0 = -29.5, W1 = 25.9, N0 = 164.5, S = 244.5, PORCH = 5; // the hall's sides, its north edge, the south wall
 const AISLE = (W1 - W0) / 8, MID = (W0 + W1) / 2; // seven aisles, the nave counting double

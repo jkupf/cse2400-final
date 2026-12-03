@@ -62,6 +62,7 @@ export function build(kit) {
     finial: [merge(tip), kit.gold()], mihrab: [merge(marble), kit.plain('#e6e2d8', 0, 0.4)] };
   const mesh = {};
   for (const [name, [geo, mat]] of Object.entries(meshes)) group.add(mesh[name] = Object.assign(new THREE.Mesh(geo, mat), { name }));
+  mesh.beam.userData.noShadow = mesh.finial.userData.noShadow = true;
   const columns = kit.colonnade(kit.column(COL, 0.2), cols, kit.plain('#9fa69a', 0, 0.35)); // grey-green veined marble
   columns.name = 'columns';
   columns.userData.noShadow = true;
