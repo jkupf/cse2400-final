@@ -69,5 +69,8 @@ export function build(kit) {
   doors.name = 'openings';
   doors.userData.noShadow = true;
   group.add(mesh, doors);
-  return { group, anchor: HARAM_ANCHOR, heading: 351, base: kit.platformTop };
+  // The stair and plaza lie under later fill, crossed by Suleiman's wall (walls.js) along this face, from 1537: hidden
+  // at the Ottoman stop, which leaves the gates [est. the cut-off; parts are excavated today].
+  function setEra(era) { mesh.visible = era !== 'ottoman'; }
+  return { group, anchor: HARAM_ANCHOR, heading: 351, base: kit.platformTop, setEra };
 }

@@ -75,7 +75,11 @@ export function build(kit) {
 
   const group = new THREE.Group();
   group.add(street, curbs, dark, rubble);
-  function setEra(era) { rubble.visible = era !== 'herodian' && era !== 'opening'; }
+  // The street lies under the Tyropoeon's fill and the later city: hidden from the Mamluk stop on [est. the cut-off].
+  function setEra(era) {
+    rubble.visible = era !== 'herodian' && era !== 'opening';
+    group.visible = !['mamluk', 'ottoman'].includes(era);
+  }
   setEra('herodian');
 
   function footed(geo) { geo.attributes.ground.array.fill(LOW); return geo; }
