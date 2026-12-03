@@ -4,7 +4,7 @@ body { margin: 0; background: #e9e1d0; color: #3b3326; font: 18px/1.5 Georgia, s
 header, main, footer { position: relative; z-index: 1; }
 
 header, footer { padding: 3rem 1.5rem; text-align: center; }
-footer { padding-bottom: 12rem; } /* clears the fixed era timeline */
+footer { padding-bottom: 12rem; } /* empty: a spacer that clears the fixed era timeline */
 
 .chapter { min-height: 150vh; padding: 2rem 1.5rem; }
 .card {

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Palimpsest**: a CSE 2004 final project. A scroll-driven, real-time 3D journey through the Old City of Jerusalem, era by era (Herodian, Byzantine, Early Islamic, Crusader, Mamluk, Ottoman), where the page's own ornament is rewritten with each era. `PROJECT.md` is the source of truth for the concept, the chosen museum objects, the API notes, the build order (phased, each phase with a gate) and the risks. Read it before making design or scope decisions, and update it when a decision changes.
 
-Phases 2 (the city) and 3 (the story) are built. `index.html` is HTML-first: the story is real `<section class="chapter">` elements, and the 3D canvas sits behind them as an enhancement. `ornament/index.html` is the old specimen page (every era's border, frame, corners, vignette, swatches), kept as a reference.
+Phases 2 (the city) and 3 (the story) are built. `index.html` is HTML-first: the story is real `<section class="chapter">` elements, and the 3D canvas sits behind them as an enhancement. `ornament/index.html` is the old specimen page (every era's border, frame, corners, vignette, swatches), kept as a reference and not linked from the site.
 
 ## Code layout (`js/`)
 
