@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { project, unproject } from './geo.js';
-import { NOISE, riseChunk, stoneChunk } from './shading.js';
+import { NOISE, riseChunk, stoneChunk, heightFog } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
 const HAZE = 0xe9e1d0; // the page background, so the city fades into the paper
@@ -258,7 +258,8 @@ export async function buildCity(scene) {
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
   scene.background = new THREE.Color(HAZE);
-  scene.fog = new THREE.Fog(HAZE, 600, 3500);
+  heightFog();
+  scene.fog = new THREE.FogExp2(HAZE, 0.00045);
   const sky = new THREE.HemisphereLight(0xc9cbe6, 0xa89070, 0.7); // kept low so the sun's direction and colour show
   const sun = new THREE.DirectionalLight(0xffe6c4, 2.6);
   const centre = heightAt(0, 0);

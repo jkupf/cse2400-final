@@ -52,3 +52,21 @@ export function stoneChunk(rise) {
   reflectedLight.indirectDiffuse *= mix(0.55, 1.0, smoothstep(0.0, 6.0, vStone.z)) * (1.0 - 0.35 * vCrowd);`);
   };
 }
+
+// Haze: exponential-squared with distance, thinner with height, so the hills read through it and the far edge
+// of the terrain still dissolves. Patched once into the shared chunks, so every material gets it.
+let hazed = false;
+export function heightFog() {
+  if (hazed) return;
+  hazed = true;
+  THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\nvarying float vFogY;\n#endif';
+  // World height from the view-space position: the view matrix is rigid, so its inverse is its transpose.
+  THREE.ShaderChunk.fog_vertex += '\n#ifdef USE_FOG\nvFogY = (transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz)).y;\n#endif';
+  THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFogY;\n#endif';
+  THREE.ShaderChunk.fog_fragment = /* glsl */ `
+#ifdef USE_FOG
+  float fogThin = mix(1.0, exp(-max(vFogY - 700.0, 0.0) / 150.0), 0.5); // the valleys near 700 m hold the most haze
+  float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth * fogThin);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+#endif`;
+}
