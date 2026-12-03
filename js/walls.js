@@ -4,6 +4,7 @@
 // brief's estimates or chosen by eye.
 import * as THREE from 'three';
 import { project } from './geo.js';
+import { riseChunk } from './shading.js';
 
 const HALF = 1.25; // half the 2.5 m thickness
 const PARAPET = 0.6, SILL = 0.9; // parapet thickness; its height above the walkway, between the merlons [est.]
@@ -11,14 +12,40 @@ const STEP = 6; // metres between profile samples, so the foot follows the groun
 const MERLON = { wide: 1.1, tall: 0.8, pitch: 1.7 }; // brief [est.]: 1.0–1.2 m wide, top 1.5–1.8 m over the walkway
 const TOWER = { every: 100, wide: 8, out: 4.5, above: 2 }; // brief: 80–100 m apart, 6–10 m wide, 3–6 m out, 1–3 m up [est.]
 
-// The city gates, from the brief's table (Wikipedia coordinates); Golden Gate stands on the Haram's east side.
-export const GATES = {
-  damascus: [35.2305, 31.781639], jaffa: [35.22755, 31.77661], zion: [35.229361, 31.772861], dung: [35.23389, 31.77472],
-  lions: [35.23694, 31.78083], herods: [35.23375, 31.783], new: [35.226278, 31.779306], golden: [35.23694, 31.77889],
+// The city gates at the brief's (Wikipedia) coordinates, snapped to the circuit. Each keeps the OSM id of the feature
+// it replaces, so landmarks.json still names it. Sizes in metres: wide along the wall, out beyond the wall's face,
+// deep from the front face inward; top over the ground at the front, or over the walkway with `aboveWall`; arch
+// [width, height, pointed?] and where it opens. Unsourced figures are [est.] by eye on the brief's photos.
+const GATES = {
+  // 41.85 m façade, 16.8 m to the crown, entrance recessed 6.15–6.27 m between two towers, spiked crown.
+  damascus: { at: [35.2305, 31.781639], osm: 'way/616186088', name: 'Damascus Gate', wide: 41.85, out: 7, deep: 20, top: 16.8,
+    towers: 11, recess: 6.2, arch: [4.4, 8.2, true], spikes: true, machicolation: true },
+  // L-shaped: an entry 6.1 m high with as much wall above (about 12 m), doors at the north and east ends.
+  jaffa: { at: [35.22755, 31.77661], osm: 'node/561157424', name: 'Jaffa Gate', wide: 14, out: 6, deep: 14, top: 12,
+    arch: [3.6, 6.1, true], face: 'north' },
+  zion: { at: [35.229361, 31.772861], osm: 'hand/zion-gate', name: 'Zion Gate', wide: 14, out: 5, deep: 11, aboveWall: 2,
+    arch: [3.4, 5.6, true] },
+  // Raised in 1984–85 to 4.5 m under a curved head; a cut with no gatehouse.
+  dung: { at: [35.23389, 31.77472], osm: 'way/1545285986', name: 'Dung Gate', wide: 8, surround: true, arch: [4, 4.5, false] },
+  // 13.7 m high, machicolations over the entrance.
+  lions: { at: [35.23694, 31.78083], osm: 'way/288395731', name: "Lions' Gate", wide: 12, out: 5, deep: 14, top: 13.7,
+    arch: [3.4, 5.8, true], machicolation: true },
+  // Opens from a wall tower; the present entrance was cut in its north face by 1875.
+  herods: { at: [35.23375, 31.783], osm: 'hand/herods-gate', name: "Herod's Gate", wide: 10, out: 6, deep: 11, aboveWall: 2,
+    arch: [3, 5, true], face: 'north' },
+  // 1887–89: a cut through the wall with no tower.
+  new: { at: [35.226278, 31.779306], osm: 'node/561085431', name: 'New Gate', wide: 8, surround: true, arch: [4, 6, true] },
+  // On the Haram's east side: 24 × 17 m, projecting 2 m, two 3.90 m semicircular doorways (blocked in 1541), two low
+  // roof domes. Its top is set over the model's flat platform, which stands higher than the real one.
+  golden: { at: [35.23694, 31.77889], osm: 'way/291836693', name: 'Golden Gate', wide: 24, out: 2, deep: 17, aboveWall: 3,
+    arches: [-3.6, 3.6], arch: [3.9, 7, false], domes: true, haram: true, blocked: true },
 };
 
-// The wall: returns { chains, parts, merlons }. Each chain is the samples [{ x, z, nx, nz, g, t, haram }] (n points outward,
-// g is the foot, t the walkway); parts are [props, pieces] for city.js's add(); merlons are [x, y, z, rotY, foot].
+export const GATE_IDS = new Set(Object.values(GATES).map(g => g.osm)); // the OSM features these gates replace
+
+// The wall: returns { chains, parts, merlons, openings }. Each chain is the samples [{ x, z, nx, nz, g, t, haram }]
+// (n points outward, g is the foot, t the walkway); parts are [props, pieces, era?] for city.js's add() (era: the
+// landmark's own, else ottoman); merlons are [x, y, z, rotY, foot]; openings are [props, geometry], dark arch panels.
 // walls: each OSM wall way as [[x, z]…]; ring: the Haram outline; platformTop: its platform's top; citadel: [x, z].
 export function buildWalls(walls, ring, heightAt, platformTop, citadel) {
   // Ways lying along the Haram outline are its retaining walls, which the platform already draws.
@@ -37,12 +64,32 @@ export function buildWalls(walls, ring, heightAt, platformTop, citadel) {
   }
 
   const chains = chain(lines).map(line => sample(line, heightAt, platformTop));
-  const parts = [], merlons = [];
+  const parts = [], merlons = [], openings = [], gateClear = [], cuts = [];
+  for (const [key, g] of Object.entries(GATES)) {
+    const [gx, gz] = project(...g.at);
+    let p = null, line = null;
+    for (const c of chains) for (const q of c) if (!!q.haram === !!g.haram && (!p || Math.hypot(q.x - gx, q.z - gz) < Math.hypot(p.x - gx, p.z - gz))) { p = q; line = c; }
+    if (!p) continue;
+    // The wall's general direction over ±25 m, since a gate often sits on a jog OSM draws round it.
+    const a = line.findLast(q => q.s <= p.s - 25) ?? line[0], b = line.find(q => q.s >= p.s + 25) ?? line.at(-1);
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    p = { ...p, nx: (b.z - a.z) / len, nz: -(b.x - a.x) / len };
+    const built = gate(g, p, heightAt, merlons);
+    const props = { osm: g.osm, name: g.name, kind: 'gate' };
+    parts.push([props, built.stone]);
+    if (built.infill.length) parts.push([{ osm: `hand/${key}-infill`, name: `${g.name} (blocked 1541)`, kind: 'gate' }, built.infill, 'ottoman']);
+    openings.push([props, built.dark]);
+    if (!g.surround) { gateClear.push({ x: p.x, z: p.z, r: g.wide / 2 + 0.6 }); cuts.push(built.inside); }
+  }
   for (const s of chains) {
     // Larger reused ashlar low in the wall by the Citadel [est. within 120 m]: mason 2 at the foot, 1 at the top, so
     // the interpolated value crosses 1.5 halfway up and the shader shows the large courses on the lower half only.
     const lowMason = p => citadel && Math.hypot(p.x - citadel[0], p.z - citadel[1]) < 120 ? 2 : 1;
-    parts.push([{ osm: 'hand/walls', name: 'City walls', kind: 'wall' }, [[profile(s, lowMason), Math.min(...s.map(p => p.g)) - 3]]]);
+    // The wall stops at each gatehouse, whose block closes the gap, so nothing runs across a gate's face.
+    const runs = [[]];
+    for (const p of s) cuts.some(inside => inside(p)) ? runs.at(-1).length && runs.push([]) : runs.at(-1).push(p);
+    const body = runs.filter(r => r.length > 1).map(r => [profile(r, lowMason), Math.min(...r.map(p => p.g)) - 3]);
+    parts.push([{ osm: 'hand/walls', name: 'City walls', kind: 'wall' }, body]);
     // Towers: OSM traces many as outward jogs in the wall line, which become solid raised blocks; box towers fill
     // the stretches it leaves plain.
     const jogs = towerJogs(s), sites = towerSites(s, jogs), pieces = [...jogs.map(jogBlock), ...sites.map(p => tower(p, heightAt, merlons))];
@@ -51,16 +98,16 @@ export function buildWalls(walls, ring, heightAt, platformTop, citadel) {
     for (let d = MERLON.pitch / 2; d < s.at(-1).s; d += MERLON.pitch) {
       const i = Math.max(s.findIndex(q => q.s >= d), 1), a = s[i - 1], b = s[i], f = (d - a.s) / (b.s - a.s || 1);
       const x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
-      if (sites.some(q => Math.hypot(q.x - x, q.z - z) < TOWER.wide / 2 + 0.6)) continue;
+      if (sites.some(q => Math.hypot(q.x - x, q.z - z) < TOWER.wide / 2 + 0.6) || gateClear.some(q => Math.hypot(q.x - x, q.z - z) < q.r)) continue;
       const jog = jogs.find(j => d > j.from && d < j.to);
       const nx = a.nx + (b.nx - a.nx) * f, nz = a.nz + (b.nz - a.nz) * f, o = (HALF - PARAPET / 2) * (a.mitre + (b.mitre - a.mitre) * f);
       merlons.push([x + nx * o, jog ? jog.top : a.t + (b.t - a.t) * f + SILL, z + nz * o, Math.atan2(nx, nz), jog ? jog.foot : Math.min(a.g, b.g) - 3]);
     }
   }
-  return { chains, parts, merlons };
+  return { chains, parts, merlons, openings };
 }
 
-const clearOfGates = (p, r) => Object.values(GATES).every(([lon, lat]) => { const [x, z] = project(lon, lat); return Math.hypot(x - p.x, z - p.z) > r; });
+const clearOfGates = (p, r) => Object.values(GATES).every(({ at }) => { const [x, z] = project(...at); return Math.hypot(x - p.x, z - p.z) > r; });
 
 // Towers OSM traces into the wall line: a run of its own vertices that steps 3–9 m outward and comes back within
 // 5–22 m along the wall [est., by eye on the data]. Returns [{ a, b, from, to, top, foot }] (sample indices, metres along).
@@ -113,17 +160,109 @@ function fillMasonry(geo, foot) {
 // A square tower straddling the wall at p, from below its outer foot to TOWER.above over the parapet, with merlons
 // round its three outer sides. Returns [geo, base].
 function tower(p, heightAt, merlons) {
-  const depth = 2 * HALF + TOWER.out;
-  const foot = Math.min(p.g, heightAt(p.x + p.nx * (HALF + TOWER.out), p.z + p.nz * (HALF + TOWER.out))) - 3;
-  const top = p.t + SILL + TOWER.above;
-  const geo = new THREE.BoxGeometry(TOWER.wide, top - foot, depth).toNonIndexed(); // non-indexed to merge with the wall
-  geo.rotateY(Math.atan2(p.nx, p.nz)); // local z → outward
-  geo.translate(p.x + p.nx * TOWER.out / 2, (foot + top) / 2, p.z + p.nz * TOWER.out / 2);
-  const tx = p.nz, tz = -p.nx, at = (along, out, rot) => merlons.push([p.x + tx * along + p.nx * out, top, p.z + tz * along + p.nz * out, Math.atan2(p.nx, p.nz) + rot, foot]);
-  const edge = 0.3, n = Math.round(TOWER.wide / MERLON.pitch), m = Math.round(depth / MERLON.pitch);
-  for (let k = 0; k < n; k++) at((k + 0.5) * TOWER.wide / n - TOWER.wide / 2, HALF + TOWER.out - edge, 0);
-  for (let k = 0; k < m; k++) for (const side of [-1, 1]) at(side * (TOWER.wide / 2 - edge), (k + 0.5) * depth / m - HALF, side * Math.PI / 2);
-  return fillMasonry(geo, foot);
+  const f = frame(p), front = HALF + TOWER.out;
+  const foot = Math.min(p.g, heightAt(...f.at(0, front))) - 3, top = p.t + SILL + TOWER.above;
+  crown(f, merlons, 0, TOWER.wide, front, -HALF, top, foot);
+  return fillMasonry(box(f, 0, TOWER.wide, -HALF, front, foot, top), foot);
+}
+
+// A frame at a wall sample: X along the wall, Z outward, y up (right-handed), with the sample at the origin.
+function frame(p) {
+  const X = new THREE.Vector3(p.nz, 0, -p.nx), Z = new THREE.Vector3(p.nx, 0, p.nz), Y = new THREE.Vector3(0, 1, 0);
+  return {
+    p, X, Z, rot: Math.atan2(p.nx, p.nz),
+    at: (along, out) => [p.x + X.x * along + Z.x * out, p.z + X.z * along + Z.z * out],
+    // Places geometry built in local (x along, y up, z out) at height 0, on world heights.
+    place: (geo, along, out, y, x = X, z = Z) => geo.applyMatrix4(new THREE.Matrix4().makeBasis(x, Y, z)
+      .setPosition(p.x + X.x * along + Z.x * out, y, p.z + X.z * along + Z.z * out)),
+  };
+}
+
+// A box centred at `along`, `wide` along the wall, from out0 to out1, from y0 to y1, non-indexed to merge with the wall.
+function box(f, along, wide, out0, out1, y0, y1) {
+  return f.place(new THREE.BoxGeometry(wide, y1 - y0, out1 - out0).translate(0, (y1 - y0) / 2, (out0 + out1) / 2).toNonIndexed(), along, 0, y0);
+}
+
+// Merlons round a block's front and two sides, set 0.3 m in from its edges.
+function crown(f, merlons, along, wide, front, back, top, foot) {
+  const at = (a, o, rot) => { const [x, z] = f.at(a, o); merlons.push([x, top, z, f.rot + rot, foot]); };
+  const n = Math.round(wide / MERLON.pitch), m = Math.round((front - back) / MERLON.pitch);
+  for (let k = 0; k < n; k++) at(along + (k + 0.5) * wide / n - wide / 2, front - 0.3, 0);
+  for (let k = 0; k < m; k++) for (const side of [-1, 1]) at(along + side * (wide / 2 - 0.3), back + (k + 0.5) * (front - back) / m, side * Math.PI / 2);
+}
+
+// An arch outline in local x (centred) and y (from 0): straight jambs, then a semicircle or an equilateral pointed arch.
+function archShape([w, h, pointed]) {
+  const r = pointed ? w : w / 2, rise = pointed ? w * Math.sqrt(3) / 2 : w / 2, spring = h - rise, pts = [];
+  pts.push(new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0));
+  for (let k = 0; k <= 8; k++) { // right side up to the apex, then the mirror
+    const a = pointed ? (k / 8) * Math.PI / 3 : (k / 8) * Math.PI / 2;
+    pts.push(pointed ? new THREE.Vector2(-w / 2 + r * Math.cos(a), spring + r * Math.sin(a)) : new THREE.Vector2(r * Math.cos(a), spring + r * Math.sin(a)));
+  }
+  for (let k = pointed ? 7 : 7; k >= 0; k--) {
+    const a = pointed ? (k / 8) * Math.PI / 3 : (k / 8) * Math.PI / 2;
+    pts.push(pointed ? new THREE.Vector2(w / 2 - r * Math.cos(a), spring + r * Math.sin(a)) : new THREE.Vector2(-r * Math.cos(a), spring + r * Math.sin(a)));
+  }
+  return new THREE.Shape(pts);
+}
+
+// One gate at the wall sample p. Returns { stone: [[geo, base]…], infill: [[geo, base]…], dark: geometry }.
+function gate(g, p, heightAt, merlons) {
+  const f = frame(p), stone = [], infill = [], dark = [];
+  const front = HALF + (g.surround ? 1 : g.out), back = g.surround ? HALF - 0.1 : front - g.deep;
+  const gy = g.haram ? heightAt(...f.at(0, front + 2)) : Math.min(p.g, heightAt(...f.at(0, front + 1)));
+  const foot = gy - 3;
+  const top = g.surround ? p.t + SILL : g.aboveWall !== undefined ? Math.max(p.t + SILL, p.g) + g.aboveWall : gy + g.top;
+  const piece = geo => stone.push(fillMasonry(geo, foot));
+  // The arch's face: the front, the recessed centre (Damascus), or the side whose normal points most to the north.
+  let face = { along: 0, out: front, x: f.X, z: f.Z };
+  if (g.recess) face.out = front - g.recess;
+  if (g.face === 'north') {
+    const side = f.X.z < 0 ? 1 : -1; // +X points north when its z is negative
+    face = { along: side * (g.wide / 2), out: (front + back) / 2, x: f.Z.clone().multiplyScalar(-side), z: f.X.clone().multiplyScalar(side) };
+  }
+  if (g.towers) {
+    for (const side of [-1, 1]) piece(box(f, side * (g.wide - g.towers) / 2, g.towers, back, front, foot, top));
+    piece(box(f, 0, g.wide - 2 * g.towers, back, front - g.recess, foot, top));
+  } else {
+    piece(box(f, 0, g.wide, back, front, foot, top));
+  }
+  if (g.spikes) { // pointed finials along the crown's front edges [est. 0.9 m square, 1.5 m tall, 1.7 m apart]
+    const spike = () => new THREE.ConeGeometry(0.64, 1.5, 4).rotateY(Math.PI / 4).translate(0, 0.75, 0).toNonIndexed();
+    const row = (along, wide, out) => { for (let k = 0, n = Math.round(wide / MERLON.pitch); k < n; k++) piece(f.place(spike(), along + (k + 0.5) * wide / n - wide / 2, out - 0.5, top)); };
+    for (const side of [-1, 1]) row(side * (g.wide - g.towers) / 2, g.towers, front);
+    row(0, g.wide - 2 * g.towers, front - g.recess);
+  } else if (!g.surround && !g.domes) {
+    crown(f, merlons, 0, g.wide, front, back, top, foot);
+  }
+  if (g.machicolation) piece(f.place(new THREE.BoxGeometry(3.2, 1.6, 1).translate(0, 0.8, 0.5).toNonIndexed(), face.along, face.out, gy + g.arch[1] + 2.4));
+  if (g.domes) for (const side of [-1, 1]) { // two low roof domes [est. 7 m across, 1.2 m rise]
+    piece(f.place(new THREE.SphereGeometry(3.5, 16, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.2 / 3.5, 1).toNonIndexed(), side * 5.5, front - g.deep / 2, top));
+  }
+  for (const along of g.arches ?? [0]) {
+    const at = face.x === f.X ? face.along + along : face.along, out = face.x === f.X ? face.out : face.out + along;
+    const panel = f.place(new THREE.ShapeGeometry(archShape(g.arch)).toNonIndexed(), at, out + 0.05, gy, face.x, face.z);
+    dark.push(panel);
+    if (g.blocked) { // the 1541 blocking, flush stone filling each doorway
+      const fill = new THREE.ExtrudeGeometry(archShape(g.arch), { depth: 0.3, bevelEnabled: false });
+      infill.push(fillMasonry(f.place(fill, at, out, gy, face.x, face.z), foot)); // 0.3 m proud, clear of the panel's offset
+    }
+  }
+  const geo = mergeAll(dark);
+  geo.setAttribute('ground', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(foot), 1));
+  // Whether a wall sample lies within the block, for cutting the wall there.
+  const inside = q => {
+    const rx = q.x - p.x, rz = q.z - p.z, along = rx * f.X.x + rz * f.X.z, out = rx * f.Z.x + rz * f.Z.z;
+    return Math.abs(along) < g.wide / 2 - 0.3 && out > back - 1 && out < front + 1;
+  };
+  return { stone, infill, dark: geo, inside };
+}
+
+function mergeAll(geos) {
+  const pos = geos.flatMap(g => [...g.attributes.position.array]), out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.computeVertexNormals();
+  return out;
 }
 
 // Joins polylines that share an end (within 1 m) into as few chains as possible, starting from open ends.
@@ -253,5 +392,15 @@ export function crenellate(group, merlons, bid) {
   mesh.customDepthMaterial = stone.customDepthMaterial;
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'merlons';
+  group.add(mesh);
+}
+
+// The gates' dark openings, one mesh per group, appended after the stone mesh and survey lines.
+export function darken(group, geos) {
+  const material = new THREE.MeshStandardMaterial({ color: '#1e1813', roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  material.onBeforeCompile = riseChunk(group.userData.rise);
+  const mesh = new THREE.Mesh(mergeAll(geos).setAttribute('ground', new THREE.Float32BufferAttribute(geos.flatMap(g => [...g.attributes.ground.array]), 1)), material);
+  mesh.receiveShadow = true;
+  mesh.name = 'openings';
   group.add(mesh);
 }

@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { project, unproject } from './geo.js';
 import { dressFabric } from './fabric.js';
-import { buildWalls, crenellate } from './walls.js';
+import { buildWalls, crenellate, darken, GATE_IDS } from './walls.js';
 import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
@@ -261,7 +261,7 @@ export async function buildCity(scene) {
       }
       add(era || 'later', p, [[geo, base]]);
     } else if (p.kind === 'gate') {
-      if (g.type !== 'Polygon') continue; // shortcut: gate Points are skipped, they are hand-placed in Phase 4
+      if (g.type !== 'Polygon' || GATE_IDS.has(p.osm)) continue; // the city gates are built by walls.js
       const fp = footprint(g.coordinates[0]);
       if (fp) add(era || 'ottoman', p, [[extrude(fp[0], fp[1], 15), fp[1]]]);
     } else if (p.kind === 'wall') {
@@ -275,7 +275,7 @@ export async function buildCity(scene) {
 
   const haramRing = osm.features.find(f => f.properties.kind === 'haram').geometry.coordinates[0].map(([lon, lat]) => project(lon, lat));
   const walls = buildWalls(wallWays, haramRing, heightAt, platform.top + 1, project(35.22812, 31.77604)); // the Citadel, relation/136164
-  for (const [props, pieces] of walls.parts) add('ottoman', props, pieces);
+  for (const [props, pieces, era] of walls.parts) add(era ?? eraOf.get(props.osm) ?? 'ottoman', props, pieces);
   const wallPoints = walls.chains.flat().map(p => [p.x, p.z]);
 
   // Ambient occlusion from crowding: count the building centres within 20 m (on a 20 m grid), baked per vertex.
@@ -322,6 +322,9 @@ export async function buildCity(scene) {
   }
 
   crenellate(groups.ottoman, walls.merlons, groups.ottoman.userData.buildings.findIndex(b => b.osm === 'hand/walls'));
+  const dark = {};
+  for (const [props, geo] of walls.openings) (dark[eraOf.get(props.osm) ?? 'ottoman'] ??= []).push(geo);
+  for (const [era, geos] of Object.entries(dark)) darken(groups[era], geos);
   plaster = dressFabric(groups.later, roofs, footprints, heightAt, wallPoints);
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
