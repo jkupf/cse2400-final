@@ -56,14 +56,18 @@
     "era": "early-islamic",
     "name": "al-Aqsa Mosque / al-Qibli Mosque",
     "note": "First built under the Umayyads, the mosque was rebuilt by the Fatimid caliph al-Zahir after the 1033 earthquake, and the standing building keeps that 11th-century outline.",
-    "source": "https://en.wikipedia.org/wiki/Al-Aqsa_Mosque"
+    "source": "https://en.wikipedia.org/wiki/Al-Aqsa_Mosque",
+    "build": "hand",
+    "module": "al-aqsa"
   },
   {
     "osm": "way/45099263",
     "era": "early-islamic",
     "name": "Dome of the Chain / Qubbat al-Silsila",
     "note": "Abd al-Malik built this open domed pavilion beside the Dome of the Rock in 691–692.",
-    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Chain"
+    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Chain",
+    "build": "hand",
+    "module": "dome-of-the-chain"
   },
   {
     "osm": "way/4709536",
@@ -206,5 +210,71 @@
     "name": "Lions' Gate / Bab al-Asbat",
     "note": "The gate was built in 1538–1539 as part of Suleiman the Magnificent's city walls.",
     "source": "https://en.wikipedia.org/wiki/Lions%27_Gate"
+  },
+  {
+    "osm": "way/748953252",
+    "era": "early-islamic",
+    "name": "Eastern arcade (qanatir)",
+    "note": "This arcade of four columns at the head of the upper platform's eastern stair is dated to the Abbasid period, in the 10th century.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand",
+    "module": "arcades"
+  },
+  {
+    "osm": "way/748953257",
+    "era": "early-islamic",
+    "name": "Western arcade (qanatir)",
+    "note": "This arcade at the head of the upper platform's western stair is dated to 951.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand"
+  },
+  {
+    "osm": "way/748953265",
+    "era": "early-islamic",
+    "name": "Southern arcade (qanatir)",
+    "note": "This arcade at the head of the upper platform's southern stair may be Umayyad, though its date is uncertain.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand"
+  },
+  {
+    "osm": "way/291841778",
+    "era": "early-islamic",
+    "name": "South-eastern arcade (qanatir)",
+    "note": "This arcade at the head of the upper platform's south-eastern stair is dated to 1021.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand"
+  },
+  {
+    "osm": "way/748953246",
+    "era": "mamluk",
+    "name": "Northern arcade (qanatir)",
+    "note": "This arcade at the head of the upper platform's central northern stair is dated to 1321.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand",
+    "module": "arcades-mamluk"
+  },
+  {
+    "osm": "way/748953248",
+    "era": "mamluk",
+    "name": "North-eastern arcade (qanatir)",
+    "note": "This arcade at the head of the upper platform's north-eastern stair is dated to 1325.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand"
+  },
+  {
+    "osm": "way/748953239",
+    "era": "mamluk",
+    "name": "North-western arcade (qanatir)",
+    "note": "This arcade at the head of a stair on the upper platform's western side is dated to 1376.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand"
+  },
+  {
+    "osm": "way/748953254",
+    "era": "mamluk",
+    "name": "South-western arcade (qanatir)",
+    "note": "This arcade at the head of a stair on the upper platform's western side is dated to 1472.",
+    "source": "https://aljazeera.net/encyclopedia/2016/2/28/%D8%A8%D9%88%D8%A7%D8%A6%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF-%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89-%D9%85%D8%B9%D8%A7%D9%84%D9%85-%D8%AA%D8%AD%D8%B5%D9%86-%D9%82%D8%A8%D8%A9",
+    "build": "hand"
   }
 ]
