@@ -138,6 +138,11 @@ Tested Overpass and the terrain tiles (2026-12-02): both return `Access-Control-
 
 Not used: Google Photorealistic 3D Tiles. They would stream real photogrammetry of Jerusalem through [3DTilesRendererJS](https://github.com/NASA-AMMOS/3DTilesRendererJS), but they need a billed key, they show only today's city, which undercuts the eras, and they edge toward an embedded widget, which the rubric says doesn't count.
 
+### 3D asset credits (for the About page)
+
+All CC0; shipped in `assets/`.
+- Sky image: [Qwantani (Noon)](https://polyhaven.com/a/qwantani_noon) by Greg Zaal and Jarod Guest, Poly Haven, CC0 (`assets/hdri/qwantani_noon_1k.hdr`).
+
 ## Chosen objects
 
 Picked on 2026-12-02. Every one was made in or excavated in present-day Israel or the Palestinian territories, per the museum record.
