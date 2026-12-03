@@ -221,7 +221,9 @@
     "era": "mamluk",
     "name": "Cotton Merchants' Gate / Bab al-Qattanin",
     "note": "The emir Tankiz built this gate in 1336, under Sultan al-Nasir Muhammad ibn Qalawun, as the entrance from the cotton market to the Haram.",
-    "source": "https://madainproject.com/gate_of_the_cotton_merchants"
+    "source": "https://madainproject.com/gate_of_the_cotton_merchants",
+    "build": "hand",
+    "module": "bab-al-qattanin"
   },
   {
     "osm": "way/291836733",
