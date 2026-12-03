@@ -18,6 +18,9 @@ footer { padding-bottom: 10rem; } /* clears the fixed era pill */
 
 /* Over the scene, the caption stays near the top while its chapter scrolls past. */
 html:not(.no-3d) .card { position: sticky; top: 1.5rem; }
+/* One caption at a time: the old one fades out before the new one fades in. Opacity only, so screen readers and find still reach every chapter. */
+.story .card { opacity: 0; transition: opacity 0.3s; }
+.story .chapter.active .card { opacity: 1; transition: opacity 0.3s 0.3s; }
 .card p:last-child { margin-bottom: 0; }
 
 .fragments { display: flex; flex-wrap: wrap; gap: 0.75rem; max-width: 40rem; margin: 1rem 0; padding: 0; list-style: none; }

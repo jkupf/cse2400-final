@@ -36,10 +36,12 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, gr
   // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour.
   const limestone = groups.later.userData.color;
   const story = { active: -1 };
+  document.documentElement.classList.add('story'); // only now may css/site.css hide the inactive captions
   function setActive(i) {
     if (i === story.active) return;
     story.active = i;
     document.documentElement.dataset.era = stops[i].id;
+    chapters.forEach((el, j) => el.classList.toggle('active', j === i));
     pill.forEach((a, j) => j + 1 === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
     eras.forEach((era, j) => {
       const mesh = groups[era].children[0];
