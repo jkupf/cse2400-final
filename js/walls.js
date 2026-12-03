@@ -36,8 +36,9 @@ const GATES = {
   // 1887–89: a cut through the wall with no tower.
   new: { at: [35.226278, 31.779306], osm: 'node/561085431', name: 'New Gate', wide: 8, surround: true, arch: [4, 6, true] },
   // On the Haram's east side: 24 × 17 m, projecting 2 m, two 3.90 m semicircular doorways (blocked in 1541), two low
-  // roof domes. Its top is set over the model's flat platform, which stands higher than the real one.
-  golden: { at: [35.23694, 31.77889], osm: 'way/291836693', name: 'Golden Gate', wide: 24, out: 2, deep: 17, aboveWall: 3,
+  // roof domes. Its top is set over the model's flat platform, which stands higher than the real one. Placed at the OSM
+  // footprint's centroid (the brief's table), since the Wikipedia point lies 154 m off, inside the platform.
+  golden: { at: [35.237115, 31.778974], osm: 'way/291836693', name: 'Golden Gate', wide: 24, out: 2, deep: 17, aboveWall: 3,
     arches: [-3.6, 3.6], arch: [3.9, 7, false], domes: true, haram: true, blocked: true },
 };
 
@@ -390,7 +391,7 @@ export function crenellate(group, merlons, bid) {
   });
   geo.setAttribute('ground', new THREE.InstancedBufferAttribute(ground, 1));
   mesh.customDepthMaterial = stone.customDepthMaterial;
-  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.receiveShadow = true; // no castShadow: ~2,900 small boxes, drawn twice more for the cascades, for shadows the parapet already casts
   mesh.name = 'merlons';
   group.add(mesh);
 }
