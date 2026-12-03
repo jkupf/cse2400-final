@@ -69,6 +69,10 @@ export function build(kit) {
   // The footprint as the chapels' and courts' flat roofs, then the main terraces, the crossing's base and the east end.
   const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
   parts.stone.push(finish(new THREE.ExtrudeGeometry(shape, { depth: TERRACE - LOW, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, LOW, 0)));
+  // The parvis, ~20 m a side [Madain], one step below the threshold between the chapels (scene x -537.5 to -519.5, z
+  // -20.5 to -1.5); its top faces up, so it takes the paving. The coarse terrain falls ~3 m across it, so its south
+  // edge stands proud, where the buildings south of it close the court.
+  parts.stone.push(box(18.5, 36.5, LOW, -0.15, FACE, 39));
   parts.stone.push(box(-25, 38, LOW, MAIN, -23.5, 16.6)); // rotunda ambulatory, transepts and choir under flat roofs [Boase p.78]
   parts.stone.push(box(FX0, FX1, LOW, TOP - 0.5, 4.5, 16.6)); // the south transept behind the facade, up to its cornice
   parts.stone.push(box(KX - 9, KX + 9, LOW, KATH_BASE, KZ - 9, KZ + 9)); // the crossing's square base
