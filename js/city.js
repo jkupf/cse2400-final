@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SunLight } from 'three/addons/lights/SunLight.js';
 import { project, unproject } from './geo.js';
 import { NOISE, riseChunk, stoneChunk, heightFog } from './shading.js';
 
@@ -261,16 +262,17 @@ export async function buildCity(scene) {
   heightFog();
   scene.fog = new THREE.FogExp2(HAZE, 0.00045);
   const sky = new THREE.HemisphereLight(0xc9cbe6, 0xa89070, 0.7); // kept low so the sun's direction and colour show
-  const sun = new THREE.DirectionalLight(0xffe6c4, 2.6);
-  const centre = heightAt(0, 0);
-  sun.position.set(900, centre + 800, 700);
-  sun.target.position.set(0, centre, 0);
-  scene.add(sky, sun, sun.target);
+  // SunLight has no target: it shines from its position toward the origin, so story.js sets position to the direction.
+  // Its two shadow cascades fit themselves to the camera's view.
+  const sun = new SunLight(0xffe6c4, 2.6);
+  sun.position.set(0.6, 0.6, 0.5);
+  scene.add(sky, sun);
   if (matchMedia('(pointer: fine)').matches) {
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -700, right: 700, top: 700, bottom: -700, near: 100, far: 3000 });
+    sun.shadow.mapSize.set(2048, 2048); // per cascade
+    sun.shadow.camera.far = 2500; // how far from the camera shadows reach
     sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.5;
   }
 
   return { groups, heightAt, sun, sky };

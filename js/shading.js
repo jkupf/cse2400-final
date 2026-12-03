@@ -49,7 +49,7 @@ export function stoneChunk(rise) {
     diffuseColor.rgb *= mix(0.6, 1.0, smoothstep(0.0, 3.0, vStone.z)); // grime splashed up from the street
   }`);
     patch('fragmentShader', '#include <aomap_fragment>', `#include <aomap_fragment>
-  reflectedLight.indirectDiffuse *= mix(0.55, 1.0, smoothstep(0.0, 6.0, vStone.z)) * (1.0 - 0.35 * vCrowd);`);
+  reflectedLight.indirectDiffuse *= mix(0.7, 1.0, smoothstep(0.0, 6.0, vStone.z)) * (1.0 - 0.25 * vCrowd);`);
   };
 }
 

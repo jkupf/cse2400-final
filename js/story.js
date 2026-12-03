@@ -84,12 +84,16 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
     });
 
     const n = stops.length - 1, i = Math.min(Math.floor(u * n), n - 1), f = u * n - i, a = suns[i], b = suns[i + 1];
-    sun.position.copy(sun.target.position).addScaledVector(dir.lerpVectors(a.dir, b.dir, f).normalize(), 1200);
+    sun.position.copy(dir.lerpVectors(a.dir, b.dir, f).normalize());
     sun.color.lerpColors(a.color, b.color, f);
     sun.intensity = a.intensity + (b.intensity - a.intensity) * f;
     sky.color.lerpColors(a.sky, b.sky, f);
     sky.groundColor.lerpColors(a.ground, b.ground, f);
-    sky.intensity = a.fill + (b.fill - a.fill) * f;
+    // Once the sky image has loaded it carries most of the fill, turned so its sun sits on ours; the hemisphere stays as a tint.
+    const fill = a.fill + (b.fill - a.fill) * f;
+    sky.intensity = scene.environment ? fill * 0.7 : fill;
+    scene.environmentIntensity = fill * 0.45; // the noon image has its own sun, which would light the ground twice
+    scene.environmentRotation.y = Math.atan2(dir.x, dir.z);
     scene.fog.color.copy(scene.background.lerpColors(a.haze, b.haze, f));
   };
 

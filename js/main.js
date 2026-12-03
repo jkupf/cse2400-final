@@ -61,6 +61,18 @@ if (!hasWebGL || reducedMotion) {
       debug.firstFrame ??= performance.now();
     });
 
+    // The sky image that lights the stone loads after the first frame. Until it arrives, or if it fails,
+    // the hemisphere fill lights the city; a failure here never drops the page to no-3d.
+    requestAnimationFrame(() => import('three/addons/loaders/HDRLoader.js')
+      .then(({ HDRLoader }) => new HDRLoader().loadAsync('assets/hdri/qwantani_noon_1k.hdr'))
+      .then(hdr => {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromEquirectangular(hdr).texture;
+        hdr.dispose();
+        pmrem.dispose();
+      })
+      .catch(console.error));
+
     addEventListener('resize', () => {
       renderer.setSize(innerWidth, innerHeight, false);
       camera.aspect = innerWidth / innerHeight;
