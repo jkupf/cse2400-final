@@ -1,6 +1,6 @@
 // Herod's retaining walls, after docs/research/herodian.md §1 and §7: a skin of drafted-margin ashlar over the Haram
-// platform's faces (from the street to the court), the master course north of Wilson's Arch with the Western Stone at
-// its real size, and the springer of Robinson's Arch (§4), the part of it that survives. These all stay standing.
+// platform's faces (from the street to the court) and the springer of Robinson's Arch (§4), the part of it that
+// survives. These all stay standing.
 // Courses about 1 m (0.9–1.2) of blocks 1.5–5 m long, twice as tall on the south face (§1); margins 8 cm, sunk 2 cm (§7).
 // Model frame: the Haram's (geo.js), y = 0 the court (the platform top), below it negative.
 import * as THREE from 'three';
@@ -53,27 +53,9 @@ export function build(kit) {
   const top = add(flat(upper), 'upper');
   add(flat(lower), 'lower');
 
-  // The master course north of Wilson's Arch (§1): 3.3 m blocks [est. lengths after the Western Stone], from 18 m north
-  // of the arch [est.: "about 60 ft"] northward; its foot one course over today's ground [est.]. The Western Stone first
-  // (§7): 13.6 × 3.3 m, its depth into the wall 4.5 m (of 1.8–4.5).
-  const west = ring.slice(2, 30); // the west face, south to north
-  const blocks = [], white = kit.plain(STONE, 0, 0.85);
-  white.polygonOffset = true; // proud of the skin, which is pulled forward itself
-  white.polygonOffsetFactor = white.polygonOffsetUnits = -4;
-  let v = 82 - 18; // Wilson's Arch's north edge (wilsons-arch.js), less 18 m
-  for (const l of [13.6, 12.1, 8.9, 6.4]) {
-    const c = v - l / 2, [x, dx, dz] = along(west, c), g = ground(x, c);
-    const geo = kit.ashlar(l, 3.3, 4.5, { margin: 0.08, sunk: 0.02 });
-    blocks.push(grounded(geo.rotateY(Math.atan2(dz, -dx)).translate(x + dz * 0.05, g + 1.1, c - dx * 0.05), g));
-    v -= l;
-  }
-  const master = new THREE.Mesh(merge(blocks), white);
-  master.userData.noShadow = true; // 2 cm proud of the skin
-  master.name = 'master-course';
-  group.add(master);
-
   // Robinson's Arch's springer (§4): the impost course and three courses of voussoirs, on the west face 12 m north of
   // the south-west corner, 15.2 m wide; the arch (robinsons-arch.js) springs here, its span 13 m, its roadway the court.
+  const west = ring.slice(2, 30); // the west face, south to north
   const [wx] = along(west, 227), sw = ring[2][1] - 12, spring = -(0.8 + 1.5 + 6.5), r0 = 6.5, r1 = 8;
   const shape = new THREE.Shape(), a1 = Math.PI / 6;
   for (let k = 0; k <= 4; k++) shape[k ? 'lineTo' : 'moveTo'](wx - r0 + r0 * Math.cos(a1 * k / 4), spring + r0 * Math.sin(a1 * k / 4));

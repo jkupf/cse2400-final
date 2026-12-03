@@ -13,11 +13,13 @@ const ACCENT = { herodian: 'red', byzantine: 'gold', 'early-islamic': 'gold', cr
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
 
-// The bare Judean hills: terra rossa and dry grass on the flats, limestone on steep ground, scrub and olives
-// in patches, and dry-stone terraces stepping up the slopes. Procedural, so it ships no texture.
+// The bare Judean hills: terra rossa and dry grass on the flats, limestone on steep ground, scrub and olives in
+// patches, all procedural at the large scale. Close up, once loadStone has filled groundMaps, a CC0 dry-ground photo
+// texture (GROUND_TEX, plus GROUND_NOR on desktop) gives the grain, sampled at two scales so its repeat doesn't show.
+const groundMaps = { uGroundCol: { value: null }, uGroundNor: { value: null } };
 const TERRAIN_PARS = /* glsl */ `
-varying vec3 vWorld;
-varying float vUp;
+varying vec3 vWorld, vNormalW;
+uniform sampler2D uGroundCol, uGroundNor;
 ${NOISE}
 float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
@@ -27,27 +29,38 @@ float fbm(vec2 p) {
 `;
 const TERRAIN_COLOR = /* glsl */ `
   vec2 q = vWorld.xz;
-  float grade = sqrt(max(1.0 - vUp * vUp, 0.0)); // sine of the slope angle
-  float fine = vnoise(q / 2.5) * 0.5 + vnoise(q / 7.0) * 0.5;
-  // Terraces: a step every 2.5 m of height, wandering with the hillside, only where the ground slopes.
-  float e = vWorld.y / 2.5 + (fbm(q / 70.0) - 0.5) * 1.2;
-  float band = fract(e);
-  float terraced = smoothstep(0.04, 0.12, grade) * (1.0 - smoothstep(0.32, 0.45, grade))
-    * smoothstep(0.45, 0.6, fbm(q / 260.0 + 3.0)) * (1.0 - smoothstep(0.25, 0.6, fwidth(e))); // fades before it aliases
-  float riser = smoothstep(0.82, 0.9, band) * terraced;
-  // Outcrops: crisp-edged pavements of bedrock, more of them the steeper the ground.
-  float rocky = smoothstep(0.5, 0.56, fbm(q / 14.0) + grade * 0.9 - 0.2);
+  float grade = sqrt(max(1.0 - vNormalW.y * vNormalW.y, 0.0)); // sine of the slope angle
+  float fine = fbm(q / 9.0); // no smaller noise: it minifies into a blocky grid; the texture brings the grain
+  // Outcrops: pavements of bedrock, more of them the steeper the ground.
+  float rocky = smoothstep(0.48, 0.58, fbm(q / 14.0) + grade * 0.9 - 0.2);
   vec3 c = mix(vec3(0.62, 0.50, 0.38), vec3(0.68, 0.62, 0.47), smoothstep(0.35, 0.65, fbm(q / 120.0))); // terra rossa to dry grass
-  c = mix(c, vec3(0.63, 0.61, 0.55) * (0.8 + 0.35 * vnoise(q / 1.5)), rocky); // grey weathered limestone
-  c = mix(c, vec3(0.66, 0.63, 0.56), riser * 0.6); // dry-stone terrace walls
-  float bush = smoothstep(0.74, 0.8, vnoise(q / 2.2)) * smoothstep(0.35, 0.65, fbm(q / 90.0 + 9.0)) * (1.0 - rocky);
-  c = mix(c, vec3(0.34, 0.37, 0.27), bush * 0.85); // scrub and olive trees
-  c *= 0.8 + 0.35 * fine;
+  c = mix(c, vec3(0.63, 0.61, 0.55) * (0.85 + 0.3 * fbm(q / 5.0)), rocky); // grey weathered limestone
+  float bush = smoothstep(0.6, 0.78, fbm(q / 2.0 + 5.0)) * smoothstep(0.35, 0.65, fbm(q / 90.0 + 9.0)) * (1.0 - rocky);
+  c = mix(c, vec3(0.40, 0.41, 0.30), bush * 0.6); // scrub and olive trees
+  c *= 0.85 + 0.3 * fine;
   diffuseColor.rgb = pow(c, vec3(2.2)); // the colours above are sRGB; lighting works in linear
-  // Height relief for the bump: flat treads that cancel the slope, a steep riser, and grain.
-  float relief = 2.5 * (smoothstep(0.82, 1.0, band) - band) * terraced + (fine - 0.5) * 0.25 + bush * 0.8;
+  float relief = (fine - 0.5) * 0.6 + bush * 0.2; // height for the bump
+#ifdef GROUND_TEX
+  // Plan mapping, v running north as on the stone roofs, so the normal map keeps its handedness. Repeats 3.1 m and
+  // 11.3 m, the larger one turned, averaged; detail is taken around the texture's own average, so the tone stays ours.
+  vec2 gA = vec2(q.x, -q.y) / 3.1, gB = mat2(0.8, 0.6, -0.6, 0.8) * vec2(q.x, -q.y) / 11.3;
+  vec2 gAx = dFdx(gA), gAy = dFdy(gA), gBx = dFdx(gB), gBy = dFdy(gB);
+  vec3 gAvg = textureLod(uGroundCol, vec2(0.5), 20.0).rgb;
+  vec3 gCol = 0.5 * (textureGrad(uGroundCol, gA, gAx, gAy).rgb + textureGrad(uGroundCol, gB, gBx, gBy).rgb);
+  // Far off, the repeat shrinks to a few pixels and lines up into a grid, so the detail fades as it shrinks.
+  float gK = (1.0 - smoothstep(0.02, 0.12, max(length(gAx), length(gAy)))) * (1.0 - 0.4 * rocky);
+  diffuseColor.rgb *= mix(vec3(1), gCol / max(gAvg, vec3(0.02)), gK);
+#endif
 `;
 const TERRAIN_BUMP = /* glsl */ `
+#ifdef GROUND_NOR
+  { // the texture's GL normal in the plan frame above (tangent east, bitangent north), bent onto the ground
+    vec3 gN = normalize(vNormalW), gT = normalize(vec3(1, 0, 0) - gN * gN.x), gB2 = normalize(vec3(0, 0, -1) + gN * gN.z);
+    vec3 gTex = 0.5 * (textureGrad(uGroundNor, gA, gAx, gAy).rgb + textureGrad(uGroundNor, gB, gBx, gBy).rgb) * 2.0 - 1.0;
+    gTex.xy *= gK;
+    normal = normalize(mat3(viewMatrix) * mat3(gT, gB2, gN) * normalize(gTex));
+  }
+#endif
   { // three's perturbNormalArb, fed the relief above, in view space
     vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
     vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
@@ -62,8 +75,9 @@ function terrainChunk(shader) {
     if (!shader[key].includes(include)) throw new Error(`terrain shader: no ${include}`); // a missed replace would silently leave flat clay
     shader[key] = shader[key].replace(include, code);
   };
-  patch('vertexShader', '#include <common>', '#include <common>\nvarying vec3 vWorld;\nvarying float vUp;');
-  patch('vertexShader', '#include <project_vertex>', '#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvUp = normal.y;'); // the terrain sits untransformed, so its normal is world
+  Object.assign(shader.uniforms, groundMaps);
+  patch('vertexShader', '#include <common>', '#include <common>\nvarying vec3 vWorld, vNormalW;');
+  patch('vertexShader', '#include <project_vertex>', '#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNormalW = normal;'); // the terrain sits untransformed, so its normal is world
   patch('fragmentShader', '#include <common>', '#include <common>\n' + TERRAIN_PARS);
   patch('fragmentShader', '#include <color_fragment>', '#include <color_fragment>\n' + TERRAIN_COLOR);
   patch('fragmentShader', '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + TERRAIN_BUMP);
@@ -103,7 +117,7 @@ function hash(s) {
   return Math.abs(h);
 }
 
-let plaster; // the domes' material
+let plaster, terrainMaterial; // the domes' and the ground's materials, for loadStone
 
 // The stone textures, loaded after the first frame like the sky image: 1K with normal maps on desktop, 512 without
 // on phones. All or nothing: the materials switch over only once every file has arrived, and a failure (the caller
@@ -111,10 +125,12 @@ let plaster; // the domes' material
 export async function loadStone() {
   const phone = matchMedia('(pointer: coarse)').matches;
   const loader = new THREE.TextureLoader();
-  const sets = { Brick: 'bricks', Block: 'blocks', Tile: 'tiles', Plaster: 'plaster' };
+  const sets = { Brick: 'bricks', Block: 'blocks', Tile: 'tiles', Plaster: 'plaster', Ground: 'ground' };
   const maps = phone ? { Col: 'col', Arm: 'arm' } : { Col: 'col', Nor: 'nor', Arm: 'arm' };
-  // The plaster's colour map is a dark tan, so the whitewashed domes take only its relief.
-  const jobs = Object.entries(sets).flatMap(([set, file]) => Object.entries(maps).filter(([map]) => set !== 'Plaster' || map !== 'Col').map(async ([map, suffix]) => {
+  // The plaster's colour map is a dark tan, so the whitewashed domes take only its relief; the ground is fully rough
+  // already, so it takes no arm map.
+  const skip = { Plaster: 'Col', Ground: 'Arm' };
+  const jobs = Object.entries(sets).flatMap(([set, file]) => Object.entries(maps).filter(([map]) => skip[set] !== map).map(async ([map, suffix]) => {
     const tex = await loader.loadAsync(`assets/tex/${file}_${suffix}_${phone ? '512' : '1k'}.jpg`);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.anisotropy = 8; // three clamps it to what the GPU allows
@@ -128,6 +144,11 @@ export async function loadStone() {
   if (plaster) {
     Object.assign(plaster, { normalMap: tex.uPlasterNor ?? null, aoMap: tex.uPlasterArm, roughnessMap: tex.uPlasterArm });
     plaster.needsUpdate = true;
+  }
+  for (const name in groundMaps) groundMaps[name].value = tex[name] ?? null;
+  if (terrainMaterial) {
+    terrainMaterial.defines = phone ? { GROUND_TEX: '' } : { GROUND_TEX: '', GROUND_NOR: '' };
+    terrainMaterial.needsUpdate = true;
   }
   Object.assign(stoneDefines, phone ? { STONE_TEX: '' } : { STONE_TEX: '', STONE_NOR: '' });
   for (const m of stoneMaterials) {
@@ -161,7 +182,7 @@ export async function buildCity(scene) {
   const pos = ground.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
   ground.computeVertexNormals();
-  const terrainMaterial = new THREE.MeshStandardMaterial({ roughness: 1 });
+  terrainMaterial = new THREE.MeshStandardMaterial({ roughness: 1 });
   terrainMaterial.onBeforeCompile = terrainChunk;
   const terrainMesh = new THREE.Mesh(ground, terrainMaterial);
   terrainMesh.receiveShadow = true;

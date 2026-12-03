@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 // One stop per chapter, in page order. Metres from geo.js, baked in so the route needs no data. Tuned by eye with
-// ?debug (o to orbit, p to print). The opening frames the Western Stone in the master course (herodian-walls.js,
-// x ≈ -106, z 48–89, y 745–749), and the flight to Herodian pulls back from it to the whole Temple Mount.
+// ?debug (o to orbit, p to print). The opening frames Herod's drafted-ashlar Western Wall (herodian-walls.js,
+// x ≈ -106) from the street below it, and the flight to Herodian pulls back from it to the whole Temple Mount.
 // card (optional, else look) is the point each chapter's object list hangs from (centred below it; beside it at crusader on
 // desktop, css/site.css), set over open ground so the cards don't cover the landmark.
 // sun: a day passing over the chapters, from violet pre-dawn through rose sunrise, white noon and amber afternoon, to an
@@ -10,7 +10,7 @@ import * as THREE from 'three';
 // Wall the caption names is lit. dir is where the light comes from (+x east, +z south); color and intensity are the sun,
 // sky, ground and fill the hemisphere light that tints the shadows, and haze the fog and sky (kept pale so captions read).
 export const stops = [
-  { id: 'opening', cam: [-120.5, 747.6, 85.5], look: [-106, 747.3, 82], sun: { dir: [-0.6, 0.5, 0.4], color: '#ffb48c', intensity: 1.2, sky: '#c9cbe6', ground: '#a89070', fill: 1.1, haze: '#e9e1d0' } }, // the Western Stone, close up
+  { id: 'opening', cam: [-170, 762, 99], look: [-106, 752, 82], sun: { dir: [-0.6, 0.5, 0.4], color: '#ffb48c', intensity: 1.2, sky: '#c9cbe6', ground: '#a89070', fill: 1.1, haze: '#e9e1d0' } }, // the Western Wall from its street
   { id: 'herodian', cam: [-330, 860, 330], look: [-85, 749, 155], card: [-206, 752, 241], sun: { dir: [-0.6, 0.45, 0.65], color: '#ff9f78', intensity: 2.3, sky: '#c4c4e4', ground: '#9a7a60', fill: 0.6, haze: '#eed9cc' } }, // Western Wall, from the plaza
   { id: 'byzantine', cam: [-780, 890, 300], look: [-500, 772, 60], card: [-663, 804, 199], sun: { dir: [0.6, 0.8, 0.5], color: '#ffd9a8', intensity: 2.2, sky: '#d6e2f2', ground: '#b49a74', fill: 0.7, haze: '#ede2cc' } }, // Holy Sepulchre
   { id: 'early-islamic', cam: [-180, 850, 200], look: [0, 757, 0], card: [-10, 759, 50], sun: { dir: [0.15, 1, 0.35], color: '#fff8ee', intensity: 2.3, sky: '#d8e8ff', ground: '#c4b08c', fill: 0.8, haze: '#e6e6e0' } }, // Dome of the Rock

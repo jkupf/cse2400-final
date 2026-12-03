@@ -9,7 +9,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!hasWebGL || reducedMotion) {
   document.documentElement.classList.add('no-3d');
 } else {
-  // The opening looks at a stone of herodian-walls.js, which loads after the first frame, so the scene stays hidden until
+  // The opening looks at the Western Wall's skin in herodian-walls.js, which loads after the first frame, so the scene stays hidden until
   // that module has arrived, or for 4 s after the first frame at most: a slow or failed module never leaves it blank.
   const canvas = document.getElementById('scene');
   canvas.style.opacity = 0;
