@@ -19,6 +19,67 @@ function riseChunk(rise) {
   };
 }
 
+// The bare Judean hills: terra rossa and dry grass on the flats, limestone on steep ground, scrub and olives
+// in patches, and dry-stone terraces stepping up the slopes. Procedural, so it ships no texture.
+const TERRAIN_PARS = /* glsl */ `
+varying vec3 vWorld;
+varying float vUp;
+float hash2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; }
+  return s;
+}
+`;
+const TERRAIN_COLOR = /* glsl */ `
+  vec2 q = vWorld.xz;
+  float grade = sqrt(max(1.0 - vUp * vUp, 0.0)); // sine of the slope angle
+  float fine = vnoise(q / 2.5) * 0.5 + vnoise(q / 7.0) * 0.5;
+  // Terraces: a step every 2.5 m of height, wandering with the hillside, only where the ground slopes.
+  float e = vWorld.y / 2.5 + (fbm(q / 70.0) - 0.5) * 1.2;
+  float band = fract(e);
+  float terraced = smoothstep(0.04, 0.12, grade) * (1.0 - smoothstep(0.32, 0.45, grade))
+    * smoothstep(0.45, 0.6, fbm(q / 260.0 + 3.0)) * (1.0 - smoothstep(0.25, 0.6, fwidth(e))); // fades before it aliases
+  float riser = smoothstep(0.82, 0.9, band) * terraced;
+  // Outcrops: crisp-edged pavements of bedrock, more of them the steeper the ground.
+  float rocky = smoothstep(0.5, 0.56, fbm(q / 14.0) + grade * 0.9 - 0.2);
+  vec3 c = mix(vec3(0.62, 0.50, 0.38), vec3(0.68, 0.62, 0.47), smoothstep(0.35, 0.65, fbm(q / 120.0))); // terra rossa to dry grass
+  c = mix(c, vec3(0.63, 0.61, 0.55) * (0.8 + 0.35 * vnoise(q / 1.5)), rocky); // grey weathered limestone
+  c = mix(c, vec3(0.66, 0.63, 0.56), riser * 0.6); // dry-stone terrace walls
+  float bush = smoothstep(0.74, 0.8, vnoise(q / 2.2)) * smoothstep(0.35, 0.65, fbm(q / 90.0 + 9.0)) * (1.0 - rocky);
+  c = mix(c, vec3(0.34, 0.37, 0.27), bush * 0.85); // scrub and olive trees
+  c *= 0.8 + 0.35 * fine;
+  diffuseColor.rgb = pow(c, vec3(2.2)); // the colours above are sRGB; lighting works in linear
+  // Height relief for the bump: flat treads that cancel the slope, a steep riser, and grain.
+  float relief = 2.5 * (smoothstep(0.82, 1.0, band) - band) * terraced + (fine - 0.5) * 0.25 + bush * 0.8;
+`;
+const TERRAIN_BUMP = /* glsl */ `
+  { // three's perturbNormalArb, fed the relief above, in view space
+    vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
+    vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
+    float det = dot(dx, r1);
+    vec3 grad = sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2);
+    normal = normalize(abs(det) * normal - grad);
+  }
+`;
+
+function terrainChunk(shader) {
+  const patch = (key, include, code) => {
+    if (!shader[key].includes(include)) throw new Error(`terrain shader: no ${include}`); // a missed replace would silently leave flat clay
+    shader[key] = shader[key].replace(include, code);
+  };
+  patch('vertexShader', '#include <common>', '#include <common>\nvarying vec3 vWorld;\nvarying float vUp;');
+  patch('vertexShader', '#include <project_vertex>', '#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvUp = normal.y;'); // the terrain sits untransformed, so its normal is world
+  patch('fragmentShader', '#include <common>', '#include <common>\n' + TERRAIN_PARS);
+  patch('fragmentShader', '#include <color_fragment>', '#include <color_fragment>\n' + TERRAIN_COLOR);
+  patch('fragmentShader', '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + TERRAIN_BUMP);
+}
+
 function fill(geo, name, value) {
   geo.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(value), 1));
 }
@@ -54,8 +115,9 @@ export async function buildCity(scene) {
   const pos = ground.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
   ground.computeVertexNormals();
-  const clay = new THREE.Color(css('--herodian-ground')).lerp(new THREE.Color(0xffffff), 0.35);
-  const terrainMesh = new THREE.Mesh(ground, new THREE.MeshLambertMaterial({ color: clay }));
+  const terrainMaterial = new THREE.MeshLambertMaterial();
+  terrainMaterial.onBeforeCompile = terrainChunk;
+  const terrainMesh = new THREE.Mesh(ground, terrainMaterial);
   terrainMesh.receiveShadow = true;
   scene.add(terrainMesh);
 
