@@ -136,7 +136,9 @@ export function build(kit) {
   group.add(cols);
 
   // Era states. Early Islamic and Mamluk: marble dado, glass mosaic above, a gilded dome. Crusader: the same with a
-  // gilded ball and cross on the dome (from docs/phase-4-plan.md; no brief sources it [unverified]). Ottoman: Suleiman's tiles (1545–52) and the blackened lead that covered the
+  // gilded ball and cross on the dome (Theoderich, c. 1172: "a great ball with a gilded cross above it", Fordham
+  // sourcebook; replaced by the crescent on 2 October 1187, Wikipedia; via docs/research/crusader.md §5; sizes [est.]).
+  // Ottoman: Suleiman's tiles (1545–52) and the blackened lead that covered the
   // dome until 1959, since this chapter ends in 1917. Any other id (the stops before it stands) keeps the default.
   function setEra(era) {
     const ottoman = era === 'ottoman';
