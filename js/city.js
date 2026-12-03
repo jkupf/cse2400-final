@@ -335,7 +335,7 @@ export async function buildCity(scene) {
     const ink = new THREE.LineBasicMaterial({ color: css(`--${name}-ink`) || css('--herodian-ink'), transparent: true, opacity: 0.35 });
     ink.onBeforeCompile = riseChunk(rise);
     const ruled = new THREE.LineSegments(lines, ink);
-    if (!solids.length) mesh.frustumCulled = ruled.frustumCulled = false; // nothing to bound; with no vertices nothing draws
+    if (!solids.length) { mesh.layers.disableAll(); ruled.layers.disableAll(); } // empty: kept for the indices, never drawn (story.js resets lines.visible)
     group.add(mesh, ruled);
   }
 
