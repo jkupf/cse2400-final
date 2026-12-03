@@ -18,8 +18,10 @@ export const stops = [
   { id: 'mamluk', cam: [-10, 800, 60], look: [-147, 762, 18], card: [-62, 764, 41], sun: { dir: [-0.3, 0.7, 0.8], color: '#ffc070', intensity: 2.4, sky: '#d8c8d8', ground: '#a88058', fill: 0.6, haze: '#efdcc0' } }, // the western riwaq, madrasas and Ghawanima minaret
   { id: 'ottoman', cam: [-485, 800, -660], look: [-470, 786, -100], card: [-482, 767, -547], sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Damascus Gate at eye level, the walls to both sides
   // The strata: the six layers split apart over the Haram and the Holy Sepulchre (story.js). No objects. The camera lands
-  // 15 % into the chapter (`arrive`, read by main.js), as the split begins; phones (`narrow`) stand further off, east.
-  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], narrow: { cam: [1000, 1330, 300], look: [-180, 1150, -40] }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Ottoman's sunset, kept
+  // 15 % into the chapter (`arrive`, read by main.js), as the split begins. Phones (`narrow`) arrive at and settle back to
+  // a closer view from the south-east, which leaves the Citadel, Christ Church and St James out of frame (the phone's
+  // 100-call budget), and move out east to `split` as the layers part (main.js, by story.strata.split).
+  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], narrow: { cam: [400, 1150, 800], look: [-250, 850, -100], split: { cam: [1000, 1330, 300], look: [-180, 1150, -40] } }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Ottoman's sunset, kept
 ];
 
 // The last stop (the strata) is a leg of its own: as a Catmull-Rom neighbour, its camera, high and far behind Ottoman's,

@@ -39,6 +39,8 @@ if (!hasWebGL || reducedMotion) {
     const narrow = matchMedia('(max-width: 40rem)');
     let { path, look } = makeTour(stops, narrow.matches);
     narrow.addEventListener('change', () => ({ path, look } = makeTour(stops, narrow.matches)));
+    // At the strata, phones move from their close view out to the split view as the layers part, and back as they settle.
+    const apart = stops.at(-1).narrow.split, apartCam = new THREE.Vector3(...apart.cam), apartLook = new THREE.Vector3(...apart.look);
     const tour = { t: 0 };
     const tween = gsap.to(tour, { t: 1, ease: 'none', scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 1 } });
 
@@ -65,8 +67,9 @@ if (!hasWebGL || reducedMotion) {
     renderer.setAnimationLoop(() => {
       const u = curveU(tour.t);
       if (!orbit?.enabled) {
-        camera.position.copy(path.getPoint(u));
-        camera.lookAt(look.getPoint(u));
+        const s = narrow.matches ? story.strata.split : 0;
+        camera.position.copy(path.getPoint(u)).lerp(apartCam, s);
+        camera.lookAt(look.getPoint(u).lerp(apartLook, s));
       }
       story.tick(u);
       renderer.render(scene, camera);
