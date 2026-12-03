@@ -20,6 +20,8 @@ export function showSite({ name, era, note, source, osm, until }) {
   const href = source || (/^(way|node|relation)\//.test(osm ?? '') ? `https://www.openstreetmap.org/${osm}` : '');
   link.hidden = !href;
   link.href = href;
+  link.target = '_blank'; // set here, not in the markup: target and rel are invalid on an <a> without href
+  link.rel = 'noopener';
   link.textContent = source ? 'Read the source' : 'See it on OpenStreetMap';
   opener = document.activeElement?.closest('.sites') ? document.activeElement : null;
   panel.hidden = false;
