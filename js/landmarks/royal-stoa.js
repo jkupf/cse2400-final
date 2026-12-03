@@ -21,9 +21,9 @@ export function build(kit) {
   const stone = [], cedar = [], at = [];
 
   // Columns: three rows, plus engaged half-piers on the south wall.
-  const n = Math.floor((L - 1) / SPACE);
+  const n = 54, first = (L - (n - 1) * SPACE) / 2; // 54 a row (Peleg-Barkat), centred in the hall
   for (let k = 0; k < n; k++) {
-    const x = SPACE * (k + 0.75);
+    const x = first + SPACE * k;
     for (const d of ROWS) at.push([x, -d]);
     stone.push(box(1.1, ORDER, 0.4, x, ORDER / 2, -0.2));
   }

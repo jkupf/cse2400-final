@@ -68,6 +68,7 @@ export function build(kit) {
     v -= l;
   }
   const master = new THREE.Mesh(merge(blocks), white);
+  master.userData.noShadow = true; // 2 cm proud of the skin
   master.name = 'master-course';
   group.add(master);
 
