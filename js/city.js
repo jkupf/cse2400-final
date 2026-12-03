@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { project, unproject } from './geo.js';
+import { dressFabric } from './fabric.js';
 import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
@@ -71,6 +72,30 @@ function fill(geo, name, value) {
   geo.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(value), 1));
 }
 
+// A ring moved d inward along its corner bisectors (mitres capped at 4d), for the parapet's inner face.
+function inset(v, d) {
+  const s = THREE.ShapeUtils.isClockWise(v) ? -1 : 1; // inside is left of a counter-clockwise ring
+  return v.map((p, i) => {
+    const a = v.at(i - 1), b = v[(i + 1) % v.length];
+    const n1 = new THREE.Vector2(-(p.y - a.y), p.x - a.x).normalize().multiplyScalar(s);
+    const n2 = new THREE.Vector2(-(b.y - p.y), b.x - p.x).normalize().multiplyScalar(s);
+    return n1.clone().add(n2).multiplyScalar(d / Math.max(1 + n1.dot(n2), 0.25)).add(p);
+  });
+}
+
+// The underside of an extrusion sits on or under the ground and is never seen, so its triangles are dropped.
+function dropUnderside(geo) {
+  const n = geo.attributes.normal.array, keep = [];
+  for (let t = 0; t < n.length / 9; t++) if (n[t * 9 + 1] > -0.99) keep.push(t);
+  for (const [name, a] of Object.entries(geo.attributes)) {
+    const size = a.itemSize * 3, out = new a.array.constructor(keep.length * size);
+    keep.forEach((t, i) => out.set(a.array.subarray(t * size, t * size + size), i * size));
+    geo.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  geo.clearGroups();
+  return geo;
+}
+
 function hash(s) {
   let h = 0;
   for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0;
@@ -78,6 +103,7 @@ function hash(s) {
 }
 
 const stoneMaterials = [];
+let plaster; // the domes' material
 
 // The stone textures, loaded after the first frame like the sky image: 1K with normal maps on desktop, 512 without
 // on phones. All or nothing: the materials switch over only once every file has arrived, and a failure (the caller
@@ -85,16 +111,24 @@ const stoneMaterials = [];
 export async function loadStone() {
   const phone = matchMedia('(pointer: coarse)').matches;
   const loader = new THREE.TextureLoader();
-  const sets = { Brick: 'bricks', Block: 'blocks', Tile: 'tiles' };
+  const sets = { Brick: 'bricks', Block: 'blocks', Tile: 'tiles', Plaster: 'plaster' };
   const maps = phone ? { Col: 'col', Arm: 'arm' } : { Col: 'col', Nor: 'nor', Arm: 'arm' };
-  const jobs = Object.entries(sets).flatMap(([set, file]) => Object.entries(maps).map(async ([map, suffix]) => {
+  // The plaster's colour map is a dark tan, so the whitewashed domes take only its relief.
+  const jobs = Object.entries(sets).flatMap(([set, file]) => Object.entries(maps).filter(([map]) => set !== 'Plaster' || map !== 'Col').map(async ([map, suffix]) => {
     const tex = await loader.loadAsync(`assets/tex/${file}_${suffix}_${phone ? '512' : '1k'}.jpg`);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.anisotropy = 8; // three clamps it to what the GPU allows
     if (map === 'Col') tex.colorSpace = THREE.SRGBColorSpace;
     return [`u${set}${map}`, tex];
   }));
-  for (const [name, tex] of await Promise.all(jobs)) stoneMaps[name].value = tex;
+  const tex = Object.fromEntries(await Promise.all(jobs));
+  for (const name in stoneMaps) stoneMaps[name].value = tex[name] ?? null;
+  // Plaster on the domes, through the standard maps on the sphere's own UVs: about 12 repeats round, 6 up (1 m each).
+  for (const t of [tex.uPlasterNor, tex.uPlasterArm]) t?.repeat.set(12, 6);
+  if (plaster) {
+    Object.assign(plaster, { normalMap: tex.uPlasterNor ?? null, aoMap: tex.uPlasterArm, roughnessMap: tex.uPlasterArm });
+    plaster.needsUpdate = true;
+  }
   for (const m of stoneMaterials) {
     m.defines = phone ? { STONE_TEX: '' } : { STONE_TEX: '', STONE_NOR: '' };
     m.needsUpdate = true;
@@ -181,7 +215,7 @@ export async function buildCity(scene) {
     const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
     geo.translate(0, base, 0);
-    return geo;
+    return dropUnderside(geo);
   }
 
   // The Haram ring spans about 710 to 755 m, so its platform is filled from the lowest corner up to the highest
@@ -202,6 +236,7 @@ export async function buildCity(scene) {
     return { inside, top };
   })();
 
+  const footprints = [], roofs = [];
   for (const { properties: p, geometry: g } of osm.features) {
     const era = eraOf.get(p.osm);
     if (p.kind === 'building') {
@@ -213,7 +248,16 @@ export async function buildCity(scene) {
       const cx = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[0], 0) / ring.length;
       const cz = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[1], 0) / ring.length;
       const base = platform.inside(cx, cz) ? Math.max(fp[1], platform.top + 1) : fp[1];
-      add(era || 'later', p, [[extrude(fp[0], base, depth), base]]);
+      const shape = fp[0].getPoints(), pts = shape.map(v => [v.x, -v.y]);
+      footprints.push(pts);
+      let geo = extrude(fp[0], base, depth);
+      if (!era && Math.abs(THREE.ShapeUtils.area(shape)) > 20) { // the later city: a parapet round the roof, then its props
+        const ring = new THREE.Shape(shape);
+        ring.holes.push(new THREE.Path(inset(shape, 0.35)));
+        geo = mergeGeometries([geo, extrude(ring, base + depth, 0.6 + (hash(p.osm) % 5) / 10)]); // 0.6–1 m
+        roofs.push({ pts, base, top: base + depth, seed: hash(p.osm) });
+      }
+      add(era || 'later', p, [[geo, base]]);
     } else if (p.kind === 'gate') {
       if (g.type !== 'Polygon') continue; // shortcut: gate Points are skipped, they are hand-placed in Phase 4
       const fp = footprint(g.coordinates[0]);
@@ -282,6 +326,8 @@ export async function buildCity(scene) {
     ink.onBeforeCompile = riseChunk(rise);
     group.add(mesh, new THREE.LineSegments(lines, ink));
   }
+
+  plaster = dressFabric(groups.later, roofs);
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
   scene.background = new THREE.Color(HAZE);

@@ -1,0 +1,108 @@
+// The background city's roofscape and windows (docs/research/ottoman.md §6), instanced on the `later` group:
+// whitewashed domes.
+// One InstancedMesh per prop; each instance rises with the group through a per-instance `ground`.
+import * as THREE from 'three';
+import { project } from './geo.js';
+import { riseChunk } from './shading.js';
+
+// Quarter lines [est.]: the Damascus Gate–Zion Gate axis (the old cardo) splits west from east, and the line of
+// David Street and Chain Street splits north from south. OSM has no quarter tags; these are the two gates' positions.
+const [CARDO] = project(35.230557, 31.7816847); // Damascus Gate (Bab al-Amud)
+const [, CHAIN] = project(35.2343962, 31.7772362); // Bab al-Silsila
+// Chance a roof is drawn for domes, by quarter. Roofs too small to fit one bring the share that carries them down to
+// about 36 % (Muslim), 37 % (Christian), 17 % (Armenian, chosen by eye) and 10 % (Jewish, largely rebuilt after 1967):
+// the brief's 30–50 % in the Muslim and Christian Quarters, fewer to the south.
+function domeShare(x, z) {
+  if (z < CHAIN) return x > CARDO ? 0.5 : 0.45; // Muslim, Christian
+  return x > CARDO ? 0.12 : 0.2; // Jewish, Armenian
+}
+
+function rng(seed) { // mulberry32
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function inside(pts, x, z) {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[j];
+    if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) c = !c;
+  }
+  return c;
+}
+
+function edgeDistance(pts, x, z) {
+  let d = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [ax, az] = pts[j], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return d;
+}
+
+// roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group.
+export function dressFabric(group, roofs) {
+  const rise = group.userData.rise;
+  const lists = { dome: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
+
+  for (const { pts, base, top, seed } of roofs) {
+    const r = rng(seed);
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const taken = []; // [x, z, radius] already on this roof
+    // A random spot on the roof clear of the parapet and of what's already there, or null after a few tries.
+    const spot = radius => {
+      for (let n = 0; n < 24; n++) {
+        const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0);
+        if (inside(pts, x, z) && edgeDistance(pts, x, z) > radius + 0.4 && taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > radius + tr + 0.3)) {
+          taken.push([x, z, radius]);
+          return [x, z];
+        }
+      }
+      return null;
+    };
+
+    if (r() < domeShare(cx, cz)) {
+      const n = 1 + Math.floor(r() * 3);
+      for (let k = 0; k < n; k++) {
+        const radius = 1.5 + r(), s = spot(radius); // 3–5 m across
+        if (s) lists.dome.push([s[0], top, s[1], 0, radius, 0.8 + r() * 0.7, radius, base, 0.9 + r() * 0.1]); // 0.8–1.5 m rise
+      }
+    }
+  }
+
+  // Unit props: a hemisphere.
+  const geos = {
+    dome: new THREE.SphereGeometry(1, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2),
+  };
+  const mats = {
+    dome: new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.95 }),
+  };
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  for (const [name, list] of Object.entries(lists)) {
+    if (!list.length) continue;
+    const mesh = new THREE.InstancedMesh(geos[name], mats[name], list.length);
+    const ground = new Float32Array(list.length);
+    list.forEach(([x, y, z, ry, sx, sy, sz, base, tone], i) => {
+      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, ry), new THREE.Vector3(sx, sy, sz)));
+      // The rise squashes local y to ground - 10; this puts that at the building's base - 10, so a prop rides its roof.
+      ground[i] = (base - 10 - y) / sy + 10;
+      if (tone !== undefined) mesh.setColorAt(i, c.setScalar(tone));
+    });
+    mesh.geometry.setAttribute('ground', new THREE.InstancedBufferAttribute(ground, 1));
+    mats[name].onBeforeCompile = riseChunk(rise);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    mesh.customDepthMaterial.onBeforeCompile = riseChunk(rise);
+    mesh.name = name;
+    group.add(mesh); // after the stone mesh and the survey lines, which story.js reads as children 0 and 1
+  }
+  return mats.dome; // plastered once the textures load
+}
