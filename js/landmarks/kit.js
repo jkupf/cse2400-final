@@ -141,8 +141,20 @@ export function makeKit({ rise, heightAt, platformTop, project }) {
     // Metals reflect their own warm, neutral sky (metalSky) rather than scene.environment: the noon sky image is blue,
     // and gold x blue sky reads olive; without it (blocked, or before it arrives) a metal has nothing to reflect and
     // renders near black. Direct sunlight still lights them.
-    gold: () => metal(plain('#e2b04a', 1, 0.3)), // plan §2
+    gold: () => metal(plain('#f6d27c', 1, 0.3)), // between the brief's F0 #ffe39d and the photos' lit #e9ca7a–#f2cf89
     lead: (color = '#6f7378') => metal(plain(color, 0.8, 0.55)),
+    // A material painted once on a canvas, synchronously (nothing to load, so nothing to fail): paint(ctx, w, h).
+    // repeat is the metres one canvas covers [x, y] on metre uv (archWall, extrusions), or [1, 1] for 0–1 uv (lathes).
+    painted(paint, { w = 256, h = w, repeat = [1, 1], color = '#ffffff', metalness = 0, roughness = 0.5 } = {}) {
+      const m = plain(color, metalness, roughness);
+      m.map = canvasTexture(paint, w, h, repeat);
+      return m;
+    },
+    // Glazed tile in the brief's glaze colours (early-islamic.md §5): reads dark blue-teal at a distance, as the Dome
+    // of the Rock's and the Dome of the Chain's tiled walls do. Metre uv, one repeat per 1.2 m (0.2 m tiles [est.]).
+    glaze() {
+      return this.painted(paintGlaze, { w: 384, repeat: [1.2, 1.2], roughness: 0.25 });
+    },
     // Ottoman glazed tile from ornament/texture/ottoman-texture.svg, mapped on the geometry's uv in metres (extrusions
     // and archWall faces; boxes and lathes are not in metres). Plain blue until the texture arrives, or if it fails.
     tile() {
@@ -156,6 +168,50 @@ export function makeKit({ rise, heightAt, platformTop, project }) {
       return m;
     },
   };
+}
+
+// A seeded random in [0, 1), so a painted canvas comes out the same every load.
+export function rand(seed = 1) {
+  return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+}
+
+function canvasTexture(paint, w, h, [rx, ry]) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  paint(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / rx, 1 / ry);
+  t.anisotropy = 8;
+  return t;
+}
+
+// 6 × 6 tiles in hairline grout, each a turquoise lozenge touching its edges round a white diamond, so the cobalt
+// corners of four tiles meet in a star; every third tile on the diagonal white-ground; each glaze a little lighter or darker.
+const GLAZE = { cobalt: '#1f2f8f', turquoise: '#2fa3c0', white: '#f0efe8', yellow: '#d9c14a', green: '#1f7a50', black: '#1a1a1a' };
+function paintGlaze(g, w) {
+  const n = 6, t = w / n, r = rand(7);
+  g.fillStyle = '#cfcabb';
+  g.fillRect(0, 0, w, w);
+  const diamond = (cx, cy, d, fill) => {
+    g.beginPath();
+    g.moveTo(cx, cy - d); g.lineTo(cx + d, cy); g.lineTo(cx, cy + d); g.lineTo(cx - d, cy); g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+  };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i * t, y = j * t, cx = x + t / 2, cy = y + t / 2, light = (i + j) % 3 === 0;
+    g.fillStyle = light ? GLAZE.white : GLAZE.cobalt;
+    g.fillRect(x + 1, y + 1, t - 2, t - 2);
+    diamond(cx, cy, t / 2 - 1, light ? GLAZE.cobalt : GLAZE.black);
+    diamond(cx, cy, t / 2 - 4, GLAZE.turquoise);
+    diamond(cx, cy, t * 0.24, GLAZE.white);
+    diamond(cx, cy, t * 0.09, (i + j) % 2 ? GLAZE.yellow : GLAZE.green);
+    g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${(r() * 0.08).toFixed(3)})`; // glaze thickness
+    g.fillRect(x + 1, y + 1, t - 2, t - 2);
+  }
 }
 
 // A small cube map of a bright, slightly warm sky over pale stone, shared by every metal (three prefilters it on first
