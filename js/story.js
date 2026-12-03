@@ -1,8 +1,8 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky, landmarks }) {
+export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, landmarks, heightAt }) {
   const chapters = stops.map(s => document.getElementById(s.id));
-  const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
+  const eras = stops.slice(1).map(s => s.id).filter(id => id !== 'strata'); // eras[j] is chapter j + 1; the strata closes, no era of its own
 
   // The opening: the scene starts as a framed card beside the opening text and grows to fill the page.
   // `clip` is where tick() centres the camera's look in that card (its visible part, above the era timeline), and its tween.
@@ -16,10 +16,12 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
 
   // Each era rises as its chapter arrives and finishes as the camera lands. The later city fabric rises with Ottoman.
   // Herodian is the base layer: it stands from the top of the page, since the opening looks at one of its stones.
+  // The later city's tween drives `laterRise`; tick() hands it on, lowered while the strata sinks it.
   for (const g of Object.values(groups)) g.userData.rise.value = 0;
   groups.herodian.userData.rise.value = 1;
+  const laterRise = { value: 0 };
   for (const era of eras.filter(e => e !== 'herodian')) {
-    const rises = era === 'ottoman' ? [groups.ottoman.userData.rise, groups.later.userData.rise] : groups[era].userData.rise;
+    const rises = era === 'ottoman' ? [groups.ottoman.userData.rise, laterRise] : groups[era].userData.rise;
     gsap.fromTo(rises, { value: 0 }, { value: 1, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
   }
   // A landmark lost by an era (`until`) sinks as that era rises, on its own tween so step 6 can move the groups freely.
@@ -56,7 +58,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
     eras.forEach((era, j) => {
       const mesh = groups[era].children[0];
       if (!mesh) return; // an era with no buildings yet
-      const c = j + 1 < i ? limestone : groups[era].userData.color;
+      const c = j + 1 < i && stops[i].id !== 'strata' ? limestone : groups[era].userData.color; // the strata shows each layer in its own stone
       gsap.to(mesh.material.color, { r: c.r, g: c.g, b: c.b, duration: 1, overwrite: true });
     });
   }
@@ -74,7 +76,56 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
   const near = stops.map((s, i) => anchors[i].distanceTo(new THREE.Vector3(...s.cam)));
   const v = new THREE.Vector3();
 
+  // The strata (the closing chapter): the six era groups lift apart, layer i at i × gap × split, cut to a box over the Haram
+  // and the Holy Sepulchre; the later city sinks away, the lost buildings return in their own layers, each layer gets an ink
+  // outline and its <li> as a label, and then all settle back to the city as it stands. Scrubbed over the chapter's scroll:
+  // the camera lands at 0.15 (route.js `arrive`), split 0.1–0.5, hold, settle 0.75–1. The later city sinks as the camera
+  // climbs (0–0.1) and returns last (0.9–1), after the lost buildings have gone, so the two never draw together (the phone's budget).
+  const strata = story.strata = { split: 0, sink: 0, lost: 0 };
+  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#strata', start: 'top top', end: 'bottom bottom', scrub: 1 } })
+    .fromTo(strata, { sink: 0 }, { sink: 1, duration: 0.1 }, 0)
+    .fromTo(strata, { split: 0 }, { split: 1, duration: 0.4, ease: 'power1.inOut' }, 0.1)
+    .fromTo(strata, { split: 1 }, { split: 0, duration: 0.25, ease: 'power1.inOut', immediateRender: false }, 0.75)
+    .fromTo(strata, { sink: 1 }, { sink: 0, duration: 0.1, immediateRender: false }, 0.9);
+  const narrow = matchMedia('(max-width: 40rem)'), phone = matchMedia('(pointer: coarse)').matches;
+  // Phones keep under 100 draw calls at the widest split: only the Temple and Constantine's church return, and two
+  // landmarks that sit apart from the rest are hidden, and the layers get no outlines. Nea, St James, the Citadel and its
+  // minaret fall outside the box.
+  const BACK = phone ? new Set(['temple', 'holy-sepulchre']) : null;
+  const HIDE = new Set(['nea', 'st-james', 'citadel', 'citadel-minaret', ...(phone ? ['st-mary-germans', 'christ-church'] : [])]);
+  // The box, x0 x1 z0 z1 in scene metres, as four planes every era and landmark material shares. Set up once and parked far
+  // out (a change in the number of planes would recompile every shader); tick() moves them in. The outlines aren't clipped:
+  // they lie on the planes.
+  const BOX = [-620, 250, -400, 320], edges = [-BOX[0], BOX[1], -BOX[2], BOX[3]];
+  const planes = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(n => new THREE.Plane(new THREE.Vector3(...n), 1e6));
+  renderer.localClippingEnabled = true;
+  const clipTo = root => root.traverse(o => {
+    for (const m of [].concat(o.material ?? [])) if (m.clippingPlanes !== planes) { m.clippingPlanes = planes; m.needsUpdate = true; }
+  });
+  for (const era of eras) clipTo(groups[era]);
+  const [x0, x1, z0, z1] = BOX, ring = [];
+  const edge = (ax, az, bx, bz) => {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 15);
+    for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; ring.push(new THREE.Vector3(x, heightAt(x, z) + 0.5, z)); }
+  };
+  edge(x0, z0, x1, z0); edge(x1, z0, x1, z1); edge(x1, z1, x0, z1); edge(x0, z1, x0, z0);
+  const ringGeo = new THREE.BufferGeometry().setFromPoints(ring), palette = getComputedStyle(document.documentElement);
+  const outlines = eras.map(era => {
+    const line = new THREE.LineLoop(ringGeo, new THREE.LineBasicMaterial({ color: palette.getPropertyValue(`--${era}-ink`).trim() }));
+    line.visible = false;
+    groups[era].add(line); // after children 0 and 1, which tick() reads
+    return line;
+  });
+  const section = document.getElementById('strata'), labels = [...section.querySelectorAll('.layers li')]; // bottom to top, as eras
+  const middle = new THREE.Vector3((x0 + x1) / 2, heightAt((x0 + x1) / 2, (z0 + z1) / 2) + 15, (z0 + z1) / 2);
+
   story.tick = u => {
+    const gap = (narrow.matches ? 120 : 90) * strata.split;
+    strata.lost = Math.min(Math.max((gap - 60) / 15, 0), 1); // the lost buildings return once the layers are 60 m apart
+    eras.forEach((era, i) => { groups[era].position.y = i * gap; outlines[i].visible = !phone && strata.split > 0.02; });
+    const k = Math.min(strata.split / 0.2, 1); // the box closes in from 1.5 km out as the split begins
+    planes.forEach((p, j) => p.constant = strata.split > 0 ? edges[j] + (1 - k) * 1500 : 1e6);
+    groups.later.userData.rise.value = laterRise.value * (1 - strata.sink);
     // A flattened era would lie on the terrain as stray slabs and lines, so it isn't drawn until it starts to rise.
     for (const g of Object.values(groups)) {
       const r = g.userData.rise.value, lines = g.children[1];
@@ -83,10 +134,15 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
       if (lines) { lines.material.opacity = 0.35 * Math.min((1 - r) * 5, 1); lines.visible = r < 1; }
     }
     // Landmarks arrive after the first frame, so their sink and era state are applied here rather than once.
-    const id = stops[story.active].id;
+    // In the strata each shows its own era's state in its own layer (modules know the era ids, not 'strata': it stands as Ottoman).
+    const id = stops[story.active].id, now = id === 'strata' ? 'ottoman' : id, split = strata.split > 0;
     for (const l of landmarks) {
-      if (l.until) l.group.visible = (l.sink.value = sinks[l.until]?.value ?? 1) > 0; // a sunk landmark isn't drawn at all
-      if (l.setEra && l.state !== id) l.setEra(l.state = id); // switches with setActive, as the recede does
+      if (l.until) l.sink.value = Math.max(sinks[l.until]?.value ?? 1, !BACK || BACK.has(l.name) ? strata.lost : 0);
+      if (l.until) l.group.visible = l.sink.value > 0; // a sunk landmark isn't drawn at all
+      if (HIDE.has(l.name)) l.group.visible = !split && (!l.until || l.sink.value > 0); // only these: herodian-street hides itself
+      const state = strata.lost > 0 ? l.era : now; // as they start back, not halfway: two states at once would cost the phone 2 draw calls
+      if (l.setEra && l.state !== state) { l.setEra(l.state = state); l.clipped = false; } // switches with setActive, as the recede does
+      if (!l.clipped) { clipTo(l.group); l.clipped = true; } // again after a switch, which may swap in a material not yet clipped
     }
     // The opening card is off-centre, so the view is shifted to centre the camera's look in it, back to centred as it opens.
     const shift = 1 - (clip.tween?.progress() ?? 1);
@@ -101,6 +157,16 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
       if (!shown) return;
       const k = Math.min(near[i] / camera.position.distanceTo(anchors[i]), 1.5);
       ul.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px) scale(${k}) translate(var(--at))`;
+    });
+    // The strata's labels, beside their layers (left on phones, at 80 % across on desktop), once the layers are far enough
+    // apart for them not to overlap.
+    const shown = Math.min(Math.max((strata.split - 0.75) / 0.2, 0), 1);
+    section.classList.toggle('split', shown > 0); // the card's text gives way to the labels (css/site.css)
+    labels.forEach((li, i) => {
+      li.style.opacity = shown;
+      if (!shown) return;
+      v.copy(middle).setY(middle.y + i * gap).project(camera);
+      li.style.transform = `translate(${narrow.matches ? 8 : innerWidth * 0.8}px, ${(1 - v.y) / 2 * innerHeight}px) translate(0, -50%)`;
     });
 
     const n = stops.length - 1, i = Math.min(Math.floor(u * n), n - 1), f = u * n - i, a = suns[i], b = suns[i + 1];

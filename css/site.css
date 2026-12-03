@@ -50,6 +50,31 @@ html:not(.no-3d) .fragments { --at: -50%, 1rem; position: fixed; left: 0; top: 0
 #fragment a { color: inherit; }
 html:has(#fragment[open]) { overflow: hidden; } /* the backdrop would otherwise pass wheel scrolls to the page */
 
+/* The strata: the closing list of layers, each era's name in its heading face (type.css's family only, not its effects).
+   Over the scene the chapter is 400vh and each item becomes a label that story.js pins beside its layer as they split. */
+.layers .name { font-family: var(--face); text-transform: var(--case, none); color: var(--ink); }
+.layers .herodian { --face: "Herodian Scroll", Georgia, serif; --case: uppercase; --ink: var(--herodian-ink); }
+.layers .byzantine { --face: Philosopher, Georgia, serif; --case: uppercase; --ink: var(--byzantine-ink); }
+.layers .early-islamic { --face: "Reem Kufi", Georgia, serif; --ink: var(--early-islamic-ink); }
+.layers .crusader { --face: "Almendra SC", Georgia, serif; --ink: var(--crusader-ink); }
+.layers .mamluk { --face: "Aref Ruqaa", Georgia, serif; --ink: var(--mamluk-ink); }
+.layers .ottoman { --face: Amiri, Georgia, serif; --ink: var(--ottoman-ink); }
+html.story:not(.no-3d) #strata { min-height: 400vh; }
+html.story:not(.no-3d) .layers { margin: 0; padding: 0; list-style: none; }
+html.story:not(.no-3d) .layers li { /* opacity only, so screen readers still read the list */
+  position: fixed; left: 0; top: 0; padding: 0.2rem 0.6rem; opacity: 0; pointer-events: none; white-space: nowrap; line-height: 1.2;
+  font-size: 0.85rem; background: rgb(233 225 208 / 0.9); border-left: 3px solid var(--ink);
+}
+html.story:not(.no-3d) .layers .name { display: block; font-size: 1.1rem; }
+html.story:not(.no-3d) #strata .card { transition: opacity 0.3s 0.3s, background-color 0.4s, border-color 0.4s; }
+html.story:not(.no-3d) #strata .card > :not(.layers) { transition: opacity 0.4s; }
+html.story:not(.no-3d) #strata.split .card { background-color: transparent; border-color: transparent; }
+html.story:not(.no-3d) #strata.split .card > :not(.layers) { opacity: 0; } /* while the layers stand apart, their labels say it */
+@media (max-width: 40rem) {
+  html.story:not(.no-3d) .layers li { font-size: 0.75rem; padding: 0.15rem 0.45rem; }
+  html.story:not(.no-3d) .layers .name { font-size: 0.95rem; }
+}
+
 /* The era timeline, fixed along the bottom of the scene: six stops on a rule, filled up to the active era.
    Each era re-skins it from html[data-era] (set by story.js): its palette, its lettering and its border as a band.
    Registered so the colours fade between eras instead of snapping. */
@@ -89,6 +114,7 @@ html[data-era="early-islamic"] .eras { --ground: var(--early-islamic-ground); --
 html[data-era="crusader"] .eras { --ground: var(--crusader-ground); --ink: var(--crusader-ink); --accent: var(--crusader-red); --face: "Almendra SC", Georgia, serif; --band: url(../ornament/border/crusader-border.svg); }
 html[data-era="mamluk"] .eras { --ground: var(--mamluk-ground); --ink: var(--mamluk-ink); --accent: var(--mamluk-red); --face: "Aref Ruqaa", Georgia, serif; --band: url(../ornament/border/mamluk-border.svg); }
 html[data-era="ottoman"] .eras { --ground: var(--ottoman-ground); --ink: var(--ottoman-ink); --accent: var(--ottoman-turquoise); --face: Amiri, Georgia, serif; --band: url(../ornament/border/ottoman-border.svg); }
+html[data-era="strata"] .eras a::before { background: var(--accent); } /* the closing strata: no current stop, every era filled */
 
 /* Phones: six labels don't fit, so only the active era's shows (the others stay the links' names); without 3D, names only. */
 @media (max-width: 40rem) {
@@ -99,7 +125,7 @@ html[data-era="ottoman"] .eras { --ground: var(--ottoman-ground); --ink: var(--o
 }
 
 /* Without 3D, each chapter carries its era's border as a band. */
-html.no-3d .chapter:not(#opening)::before { content: ""; display: block; height: 48px; margin: 0 -1.5rem 2rem; background-repeat: repeat-x; }
+html.no-3d .chapter:not(#opening, #strata)::before { content: ""; display: block; height: 48px; margin: 0 -1.5rem 2rem; background-repeat: repeat-x; }
 html.no-3d #herodian::before { background-image: url(../ornament/border/herodian-border.svg); }
 html.no-3d #byzantine::before { background-image: url(../ornament/border/byzantine-border.svg); }
 html.no-3d #early-islamic::before { background-image: url(../ornament/border/early-islamic-border.svg); }

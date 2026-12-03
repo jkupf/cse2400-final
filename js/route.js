@@ -17,9 +17,20 @@ export const stops = [
   { id: 'crusader', cam: [180, 880, -600], look: [-168, 768, -118], card: [35, 747, -412], sun: { dir: [-0.3, 0.9, 0.4], color: '#fff0dc', intensity: 2.2, sky: '#cfdcf0', ground: '#b8a080', fill: 0.7, haze: '#e8e3d6' } }, // the Haram, St Anne's in front, the Holy Sepulchre behind
   { id: 'mamluk', cam: [-10, 800, 60], look: [-147, 762, 18], card: [-62, 764, 41], sun: { dir: [-0.3, 0.7, 0.8], color: '#ffc070', intensity: 2.4, sky: '#d8c8d8', ground: '#a88058', fill: 0.6, haze: '#efdcc0' } }, // the western riwaq, madrasas and Ghawanima minaret
   { id: 'ottoman', cam: [-485, 800, -660], look: [-470, 786, -100], card: [-482, 767, -547], sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Damascus Gate at eye level, the walls to both sides
+  // The strata: the six layers split apart over the Haram and the Holy Sepulchre (story.js). No objects. The camera lands
+  // 15 % into the chapter (`arrive`, read by main.js), as the split begins; phones (`narrow`) stand further off, east.
+  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], narrow: { cam: [1000, 1330, 300], look: [-180, 1150, -40] }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Ottoman's sunset, kept
 ];
 
-export function makeTour(stops) {
-  const curve = key => new THREE.CatmullRomCurve3(stops.map(s => new THREE.Vector3(...s[key])));
+// The last stop (the strata) is a leg of its own: as a Catmull-Rom neighbour, its camera, high and far behind Ottoman's,
+// would bend the mamluk → ottoman leg down into the streets. The city's curve ends at Ottoman as it always has, and the
+// last leg is the second half of a curve through mamluk, ottoman and strata. getPoint(u) takes u as the city's curve did:
+// stop i at i / (stops − 1).
+export function makeTour(stops, narrow) {
+  const curve = key => {
+    const p = stops.map(s => new THREE.Vector3(...((narrow && s.narrow?.[key]) || s[key]))), n = p.length - 1;
+    const city = new THREE.CatmullRomCurve3(p.slice(0, n)), last = new THREE.CatmullRomCurve3(p.slice(n - 2));
+    return { getPoint: u => u * n <= n - 1 ? city.getPoint(u * n / (n - 1)) : last.getPoint(0.5 + (u * n - (n - 1)) / 2) };
+  };
   return { path: curve('cam'), look: curve('look') };
 }

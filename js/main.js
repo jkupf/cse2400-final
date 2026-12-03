@@ -28,22 +28,29 @@ if (!hasWebGL || reducedMotion) {
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
     const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
-    const { groups, sun, sky, landmarks, loadLandmarks } = await buildCity(scene);
-    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky, landmarks });
+    const { groups, sun, sky, landmarks, loadLandmarks, heightAt } = await buildCity(scene);
+    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, landmarks, heightAt });
 
     const dialog = document.getElementById('fragment');
     dialog.addEventListener('toggle', e => e.newState === 'open' ? lenis.stop() : lenis.start());
     fragmentsReady.then(() => ScrollTrigger.refresh()); // the cards change chapter heights, which starts[] is measured from
 
-    const { path, look } = makeTour(stops);
+    // Phones take a stop's `narrow` camera where it has one (the strata's); rebuilt when the width crosses over.
+    const narrow = matchMedia('(max-width: 40rem)');
+    let { path, look } = makeTour(stops, narrow.matches);
+    narrow.addEventListener('change', () => ({ path, look } = makeTour(stops, narrow.matches)));
     const tour = { t: 0 };
     const tween = gsap.to(tour, { t: 1, ease: 'none', scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 1 } });
 
-    // Where each chapter starts in scroll progress, so every chapter's start lands exactly on its stop.
+    // Where each chapter starts in scroll progress, so every chapter's start lands exactly on its stop (or `arrive` of the
+    // way through its scroll, top to bottom, for the strata, whose camera lands as its split begins).
     let starts = [];
     const measure = () => {
       const st = tween.scrollTrigger;
-      starts = stops.map(s => (document.getElementById(s.id).getBoundingClientRect().top + scrollY - st.start) / (st.end - st.start));
+      starts = stops.map(s => {
+        const el = document.getElementById(s.id);
+        return (el.getBoundingClientRect().top + scrollY + (s.arrive ?? 0) * (el.offsetHeight - innerHeight) - st.start) / (st.end - st.start);
+      });
     };
     ScrollTrigger.addEventListener('refresh', measure);
     measure();
