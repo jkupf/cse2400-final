@@ -63,6 +63,8 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, gr
   const v = new THREE.Vector3();
 
   story.tick = u => {
+    // A flattened era would lie on the terrain as stray slabs and lines, so it isn't drawn until it starts to rise.
+    for (const g of Object.values(groups)) g.visible = g.userData.rise.value > 0;
     camera.updateMatrixWorld(); // project with this frame's camera, not the last render's
     lists.forEach((ul, i) => {
       if (!ul) return; // the opening has no objects
