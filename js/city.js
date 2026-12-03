@@ -15,7 +15,8 @@ function riseChunk(rise) {
     shader.uniforms.uRise = rise;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uRise;\nattribute float ground;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y = ground + (transformed.y - ground) * uRise;');
+      // Squashed 10 m below the base, so a rising building comes up out of the ground rather than unfolding from a slab on it.
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y = mix(ground - 10.0, transformed.y, uRise);');
   };
 }
 
