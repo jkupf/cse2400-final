@@ -236,7 +236,7 @@ export async function buildCity(scene) {
     return { inside, top };
   })();
 
-  const footprints = [], roofs = [];
+  const footprints = [], roofs = [], wallPoints = [];
   for (const { properties: p, geometry: g } of osm.features) {
     const era = eraOf.get(p.osm);
     if (p.kind === 'building') {
@@ -264,6 +264,7 @@ export async function buildCity(scene) {
       if (fp) add(era || 'ottoman', p, [[extrude(fp[0], fp[1], 15), fp[1]]]);
     } else if (p.kind === 'wall') {
       const pts = g.coordinates.map(([lon, lat]) => project(lon, lat));
+      wallPoints.push(...pts);
       const boxes = [];
       for (let i = 1; i < pts.length; i++) {
         const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
@@ -327,7 +328,7 @@ export async function buildCity(scene) {
     group.add(mesh, new THREE.LineSegments(lines, ink));
   }
 
-  plaster = dressFabric(groups.later, roofs, footprints, heightAt);
+  plaster = dressFabric(groups.later, roofs, footprints, heightAt, wallPoints);
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
   scene.background = new THREE.Color(HAZE);

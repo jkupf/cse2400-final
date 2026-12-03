@@ -10,7 +10,7 @@ import { riseChunk } from './shading.js';
 const [CARDO] = project(35.230557, 31.7816847); // Damascus Gate (Bab al-Amud)
 const [, CHAIN] = project(35.2343962, 31.7772362); // Bab al-Silsila
 // Chance a roof is drawn for domes, by quarter. Roofs too small to fit one bring the share that carries them down to
-// about 36 % (Muslim), 37 % (Christian), 17 % (Armenian, chosen by eye) and 10 % (Jewish, largely rebuilt after 1967):
+// about 36 % (Muslim), 35 % (Christian), 16 % (Armenian, chosen by eye) and 11 % (Jewish, largely rebuilt after 1967):
 // the brief's 30–50 % in the Muslim and Christian Quarters, fewer to the south.
 function domeShare(x, z) {
   if (z < CHAIN) return x > CARDO ? 0.5 : 0.45; // Muslim, Christian
@@ -35,6 +35,18 @@ function inside(pts, x, z) {
   return c;
 }
 
+// Convex hull (monotone chain), counter-clockwise in x, z, for the wall circuit.
+function hull(points) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => list.reduce((h, q) => {
+    while (h.length > 1 && cross(h.at(-2), h.at(-1), q) <= 0) h.pop();
+    h.push(q);
+    return h;
+  }, []);
+  return [...half(p).slice(0, -1), ...half(p.reverse()).slice(0, -1)];
+}
+
 function edgeDistance(pts, x, z) {
   let d = Infinity;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -45,8 +57,10 @@ function edgeDistance(pts, x, z) {
   return d;
 }
 
-// roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group; all: every building footprint (for party walls).
-export function dressFabric(group, roofs, all, heightAt) {
+// roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group; all: every building footprint (for party walls);
+// walls: the city wall's vertices, whose hull bounds the quarters.
+export function dressFabric(group, roofs, all, heightAt, walls) {
+  const circuit = hull(walls);
   const rise = group.userData.rise;
   const lists = { dome: [], tank: [], panel: [], window: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
 
@@ -81,7 +95,7 @@ export function dressFabric(group, roofs, all, heightAt) {
       return null;
     };
 
-    if (r() < domeShare(cx, cz)) {
+    if (r() < domeShare(cx, cz) && inside(circuit, cx, cz)) { // the dome rule is the quarters'; outside the walls, none
       const n = 1 + Math.floor(r() * 3);
       for (let k = 0; k < n; k++) {
         const radius = 1.5 + r(), s = spot(radius); // 3–5 m across
