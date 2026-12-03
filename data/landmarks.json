@@ -99,7 +99,9 @@
     "name": "Cardo",
     "note": "The colonnaded main street was extended south in the 6th century under Justinian, and a 200-metre stretch of that Byzantine street has been excavated in the Jewish Quarter.",
     "source": "https://en.wikipedia.org/wiki/Cardo_(Jerusalem)",
-    "build": "hand"
+    "build": "hand",
+    "module": "cardo",
+    "until": "crusader"
   },
   {
     "osm": "way/291836693",
