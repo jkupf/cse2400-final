@@ -14,7 +14,7 @@ Phases 2 (the city) and 3 (the story) are built. `index.html` is HTML-first: the
 - `geo.js`: `project(lon, lat) → [x, z]`, metres around the Dome of the Rock (31.7781, 35.2354). **+x east, +z south, y up, y = real elevation** (about 670–800 m).
 - `city.js`: terrain, plus the buildings, walls and gates extruded into seven groups (six eras plus `later`), each one merged mesh with its survey lines. Each group's `userData.rise.value` (0–1) raises it from its own base through a shader `ground` attribute, so animate that rather than `scale.y`. A per-vertex `bid` indexes `userData.buildings` for raycasting.
 - `route.js`: one camera stop per chapter id, each with a `sun` (direction, colour, intensity); each chapter's start lands exactly on its stop.
-- `story.js` (3D only): the scroll choreography. It handles rises, the active era (`setActive`: limestone recede, the ornament frame locking on, `html[data-era]`, the pill), the progress bars, the pill's Lenis glide and the opening clip, plus `tick(u)`, called each frame before render, for the sun lerp and for projecting each chapter's object list to its landmark.
+- `story.js` (3D only): the scroll choreography. It handles rises, the active era (`setActive`: limestone recede, `html[data-era]`, the pill), the progress bars, the pill's Lenis glide and the opening clip, plus `tick(u)`, called each frame before render, for the sun lerp and for projecting each chapter's object list to its landmark.
 - `fragments.js` (both modes, and it must import nothing from the CDN): fetches `data/objects.json`, normalises the four museum APIs to `{ title, date, medium, image, url, credit }` and fills each chapter's `.fragments` list with buttons that open the shared `<dialog id="fragment">`. `main.js` stops Lenis while the dialog is open.
 
 ## Data (`data/`)
@@ -44,7 +44,7 @@ All SVG ornament is **generated** by Python scripts in `ornament/build/`. Edit t
 
 Conventions shared across the pipeline:
 - In the SVG lighting filters, **alpha encodes height, not transparency**. Shapes are drawn as height maps that the filter lights.
-- Geometry is fixed: borders are 48px tall and repeat every 192px; frame sides must be 48px plus whole 192px repeats so they meet the corners (see the `.frame` CSS in `index.html`). The other three corners are the top-left one **rotated, never mirrored**, and each corner needs `will-change: transform`, because Chrome blacks out the lighting filter when it draws the SVG already rotated.
+- Geometry is fixed: borders are 48px tall and repeat every 192px; frame sides must be 48px plus whole 192px repeats so they meet the corners (see the `.frame` CSS in `ornament/index.html`). The other three corners are the top-left one **rotated, never mirrored**, and each corner needs `will-change: transform`, because Chrome blacks out the lighting filter when it draws the SVG already rotated.
 - `ornament/palette.css` holds the era colour variables (`--<era>-ground`, `--<era>-ink`, accents). Values match the border SVGs, and each ink passes WCAG AA on its ground. Keep the CSS and the scripts in agreement when changing a colour.
 - `ornament/type/type.css` gives the era heading classes (`.h-herodian` … `.h-ottoman`). Only the letterforms are borrowed; headings stay in English.
 

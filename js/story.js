@@ -17,16 +17,6 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, gr
     gsap.fromTo(rises, { value: 0 }, { value: 1, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
   }
 
-  // One ornament frame per era. Earlier frames stay underneath as later ones lock on over them.
-  const frames = eras.map(era => {
-    const f = document.createElement('div');
-    f.className = 'frame';
-    f.innerHTML = ['top', 'right', 'bottom', 'left'].map(side => `<i class="${side}" style="background-image: url(ornament/border/${era}-border.svg)"></i>`).join('') +
-      ['tl', 'tr', 'br', 'bl'].map(c => `<img class="corner ${c}" src="ornament/corner/${era}-corner.svg" width="48" height="48" alt="">`).join('');
-    document.querySelector('#frames .box').append(f);
-    return f;
-  });
-
   // Each caption's progress bar runs across its chapter's time as the active one.
   for (const el of chapters) {
     const bar = el.querySelector('.progress');
@@ -52,12 +42,6 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, gr
     document.documentElement.dataset.era = stops[i].id;
     pill.forEach((a, j) => j + 1 === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
     eras.forEach((era, j) => {
-      const on = j + 1 <= i;
-      if (on !== (frames[j].dataset.on === '1')) {
-        frames[j].dataset.on = on ? '1' : '';
-        if (on) gsap.fromTo(frames[j], { scale: 1.04, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.8, ease: 'power2.out', overwrite: true });
-        else gsap.to(frames[j], { opacity: 0, duration: 0.4, overwrite: true });
-      }
       const mesh = groups[era].children[0];
       if (!mesh) return; // an era with no buildings yet
       const c = j + 1 < i ? limestone : groups[era].userData.color;
