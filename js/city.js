@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
-import { project, unproject } from './geo.js';
+import { project, unproject, UPPER_PLATFORM } from './geo.js';
 import { dressFabric } from './fabric.js';
 import { buildWalls, crenellate, darken, GATE_IDS } from './walls.js';
 import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps, stoneMaterials, stoneDefines } from './shading.js';
@@ -230,19 +230,22 @@ export async function buildCity(scene) {
   // The Haram ring spans about 710 to 755 m, so its platform is filled from the lowest corner up to the highest
   // ground inside it (+1 m), or the hilltop pokes through. Buildings inside the ring start on that top.
   // Sampled on a 5 m grid, tested against the ring.
+  // The upper platform round the Dome of the Rock stands UPPER_PLATFORM.height higher; floor(x, z) is the top a building
+  // there stands on.
+  const within = pts => (x, z) => pts.reduce((c, a, i) => {
+    const b = pts[(i + 1) % pts.length];
+    return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c;
+  }, false);
   const platform = (() => {
     const f = osm.features.find((q) => q.properties.kind === 'haram');
     const pts = f.geometry.coordinates[0].map(([lon, lat]) => project(lon, lat));
     const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
-    const inside = (x, z) => pts.reduce((c, a, i) => {
-      const b = pts[(i + 1) % pts.length];
-      return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c;
-    }, false);
+    const inside = within(pts), upper = within(UPPER_PLATFORM.ring);
     let top = -Infinity;
     for (let x = Math.min(...xs); x <= Math.max(...xs); x += 5) {
       for (let z = Math.min(...zs); z <= Math.max(...zs); z += 5) if (inside(x, z)) top = Math.max(top, heightAt(x, z));
     }
-    return { inside, top };
+    return { inside, top, floor: (x, z) => top + 1 + (upper(x, z) ? UPPER_PLATFORM.height : 0) };
   })();
 
   const footprints = [], roofs = [], wallWays = [];
@@ -257,7 +260,7 @@ export async function buildCity(scene) {
       const depth = heightOf.get(p.osm) ?? (tagged > 0 ? tagged : levels > 0 ? levels * 3.5 : 7 + hash(p.osm) % 6);
       const cx = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[0], 0) / ring.length;
       const cz = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[1], 0) / ring.length;
-      const base = platform.inside(cx, cz) ? Math.max(fp[1], platform.top + 1) : fp[1];
+      const base = platform.inside(cx, cz) ? Math.max(fp[1], platform.floor(cx, cz)) : fp[1];
       const shape = fp[0].getPoints(), pts = shape.map(v => [v.x, -v.y]);
       footprints.push(pts);
       let geo = extrude(fp[0], base, depth);
@@ -277,6 +280,9 @@ export async function buildCity(scene) {
     } else if (p.kind === 'haram') {
       const fp = footprint(g.coordinates[0]);
       if (fp) add(era || 'herodian', p, [[extrude(fp[0], fp[1], platform.top + 1 - fp[1]), fp[1]]]);
+      // The upper platform: Umayyad with the Dome of the Rock [est.: the brief gives it no date], so early-islamic.
+      const upper = new THREE.Shape(UPPER_PLATFORM.ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+      add('early-islamic', { osm: 'hand/upper-platform', kind: 'haram', 'name:en': 'Upper platform' }, [[extrude(upper, platform.top + 1, UPPER_PLATFORM.height), platform.top + 1]]);
     }
     // shortcut: streets are skipped, Phase 3 draws the route line instead
   }
@@ -376,14 +382,15 @@ export async function buildCity(scene) {
         // reads); true while every era keeps an OSM landmark. Otherwise this group would become children[0].
         eraRise = g.userData.rise;
         const [x, z] = project(...out.anchor);
-        out.group.position.set(x, out.base ?? (platform.inside(x, z) ? Math.max(heightAt(x, z), platform.top + 1) : heightAt(x, z)), z); // on the Haram, its platform, as for the OSM buildings
+        out.group.position.set(x, out.base ?? (platform.inside(x, z) ? Math.max(heightAt(x, z), platform.floor(x, z)) : heightAt(x, z)), z); // on the Haram, its platform (or the upper one), as for the OSM buildings
         out.group.rotation.y = -THREE.MathUtils.degToRad(out.heading ?? 0); // heading: compass degrees the model's -z faces
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
         depth.onBeforeCompile = riseChunk(rise);
         out.group.traverse(o => {
           if (!o.isMesh) return;
           if (!o.isInstancedMesh && !o.geometry.attributes.ground) o.geometry = finish(o.geometry); // or its rise reads a stray value
-          o.castShadow = o.receiveShadow = true;
+          o.castShadow = !o.userData.noShadow; // small repeats (columns) opt out: shadows draw them again per cascade
+          o.receiveShadow = true;
           o.customDepthMaterial ??= depth;
         });
         out.group.name = row.module;
