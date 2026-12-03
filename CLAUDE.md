@@ -28,6 +28,7 @@ Static snapshots, built by `data/build/*.py` (standard library only, run with `p
 - `fetch-osm.py` → `oldcity.geojson`. Each feature has `osm` ("way/123") and `kind` (building, wall, gate, haram, street). Several city gates aren't tagged as gates in OSM (Zion and Herod's Gates are missing; Jaffa and Dung Gates are points only).
 - `build-terrain.py` → `terrain.json`, a 192×192 grid; row 0 is the north edge and the edges are included.
 - `objects.json`: the 29 chosen museum objects, `{ era, museum: met|aic|cma|vam, id }`.
+- `fetch-aic.py` → `aic.json` and `assets/aic/*.jpg`, the AIC records and images (public domain only).
 - `landmarks.json` is hand-curated (osm id → era, name, note, source). Optional fields: `"build": "hand"` for a landmark modelled by hand in Phase 4 (its OSM footprint, if any, is skipped), with `"module"` naming `js/landmarks/<module>.js` and `"until"`, the later era in which it sinks; and `"height"` to override a building's height. **Run `check-landmarks.py` after editing it.**
 
 ## Running and deploying
@@ -62,7 +63,7 @@ Conventions shared across the pipeline:
 Details are in the APIs section of `PROJECT.md`. The ones that bite:
 - **Met**: object records from `/v1/objects/{id}`; search moved to `/v1.1/search`. Chosen objects must be `isPublicDomain: true` with a `primaryImageSmall`.
 - **Cleveland**: its cache ignores `Origin`, so any request without one (a curl, a link checker) caches a copy with no CORS header at that exact URL. `fragments.js` asks for `?src=palimpsest-<load id>`, unique per page load. Never curl the site's own URL pattern without `-H 'Origin: …'`.
-- **AIC on localhost**: Cloudflare 403s `api.artic.edu` (no CORS header) from localhost, even in a real browser, so locally the Herodian cards and the Byzantine amphoriskos are missing; from the live site it gets through. Check them there, or in Playwright proxy `api.artic.edu` and `www.artic.edu` through `page.request`.
+- **AIC**: Cloudflare sometimes 403s `api.artic.edu` and `www.artic.edu` with no CORS header, always from localhost and at times from the live site in a real browser. So `fragments.js` asks the live API first and falls back to `data/aic.json`, and AIC images always come from `assets/aic/<id>.jpg` (CC0). Both are written by `data/build/fetch-aic.py`; re-run it after changing an AIC row in `objects.json`.
 - **AIC**: IIIF region crops return 403; crop the full image in CSS instead.
 - **V&A**: images are non-commercial, not public domain, so credit the V&A on each card.
 - **Overpass / terrain**: fetched once and shipped as static data (`data/oldcity.geojson`, a heightmap), never queried live.

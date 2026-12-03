@@ -1,0 +1,72 @@
+{
+ "20292": {
+  "data": {
+   "id": 20292,
+   "title": "Coin Depicting a Parasol",
+   "date_display": "42-43, reign of King Herod Agrippa I (37-43)",
+   "medium_display": "Silver",
+   "is_public_domain": true,
+   "image_id": "a001fd90-99a0-e8f1-daa6-20211c55fa10"
+  }
+ },
+ "10339": {
+  "data": {
+   "id": 10339,
+   "title": "Coin Depicting an Olive Wreath",
+   "date_display": "30-31, Procurator: Pontius Pilatus (reign of Tiberius)",
+   "medium_display": "Bronze",
+   "is_public_domain": true,
+   "image_id": "0cc87f96-b6ea-5964-9696-76ea439cdb9b"
+  }
+ },
+ "10342": {
+  "data": {
+   "id": 10342,
+   "title": "Coin Depicting a Palm Branch",
+   "date_display": "24-25, Procurator: Valerius Gratus (24–25), reign of Tiberius",
+   "medium_display": "Bronze",
+   "is_public_domain": true,
+   "image_id": "40752e01-c2f6-843a-ae11-ce186a0db717"
+  }
+ },
+ "10322": {
+  "data": {
+   "id": 10322,
+   "title": "Coin Depicting a Stalk of Grain",
+   "date_display": "9-10",
+   "medium_display": "Bronze",
+   "is_public_domain": true,
+   "image_id": "4524bfa1-772c-5771-8d21-9d4e4da89b47"
+  }
+ },
+ "10352": {
+  "data": {
+   "id": 10352,
+   "title": "Coin Depicting Shields and Spears",
+   "date_display": "54, Procurator: Antonius Felix (reign of Claudius)",
+   "medium_display": "Bronze",
+   "is_public_domain": true,
+   "image_id": "d7502ca5-bea3-0319-7ce2-f30ab1ab5997"
+  }
+ },
+ "10317": {
+  "data": {
+   "id": 10317,
+   "title": "Coin Depicting a Seven-Branched Palm Tree",
+   "date_display": "134-135",
+   "medium_display": "Bronze",
+   "is_public_domain": true,
+   "image_id": "955ff80c-cef4-524b-eaa3-d672f54b93f4"
+  }
+ },
+ "67475": {
+  "data": {
+   "id": 67475,
+   "title": "Amphoriskos (Container for Oil)",
+   "date_display": "3rd-5th century",
+   "medium_display": "Glass",
+   "is_public_domain": true,
+   "image_id": "2d0e43a1-4684-9629-8ef4-2e2a8a1a189f"
+  }
+ }
+}

@@ -13,7 +13,10 @@ const MUSEUMS = {
   },
   aic: {
     api: id => `https://api.artic.edu/api/v1/artworks/${id}?fields=id,title,date_display,medium_display,image_id`,
-    read: ({ data: o }) => ({ title: o.title, date: o.date_display, medium: o.medium_display, image: o.image_id && `https://www.artic.edu/iiif/2/${o.image_id}/full/400,/0/default.jpg`, url: `https://www.artic.edu/artworks/${o.id}`, credit: 'Art Institute of Chicago, CC0' }),
+    read: ({ data: o }) => ({ title: o.title, date: o.date_display, medium: o.medium_display, image: `assets/aic/${o.id}.jpg`, url: `https://www.artic.edu/artworks/${o.id}`, credit: 'Art Institute of Chicago, CC0' }),
+    // Cloudflare sometimes refuses browsers with no CORS header (live site too), so fall back to the snapshot
+    // data/build/fetch-aic.py writes; images always come from that snapshot, as www.artic.edu sits behind it too.
+    fallback: id => getJSON('data/aic.json').then(all => all[id]),
   },
   cma: {
     // Its cache ignores Origin: one request without Origin (curl, a link checker) caches a copy with no CORS header
@@ -44,7 +47,8 @@ export async function loadFragments() {
   const objects = await getJSON('data/objects.json');
   // allSettled: a museum that fails drops only its own cards.
   const results = await Promise.allSettled(objects.map(async o => {
-    const f = MUSEUMS[o.museum].read(await getJSON(MUSEUMS[o.museum].api(o.id)));
+    const m = MUSEUMS[o.museum];
+    const f = m.read(await getJSON(m.api(o.id)).catch(e => m.fallback ? m.fallback(o.id) : Promise.reject(e)));
     if (!f.image) throw new Error(`${o.museum} ${o.id}: no image`);
     return f;
   }));
