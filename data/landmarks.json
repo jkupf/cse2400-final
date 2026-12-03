@@ -70,7 +70,9 @@
     "era": "early-islamic",
     "name": "Dome of the Rock / Qubbat al-Sakhra",
     "note": "The Umayyad caliph Abd al-Malik built this octagonal shrine with its gilded dome and mosaic interior in 691–692.",
-    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Rock"
+    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Rock",
+    "build": "hand",
+    "module": "dome-of-the-rock"
   },
   {
     "osm": "way/166965387",
