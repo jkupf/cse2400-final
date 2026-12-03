@@ -162,12 +162,16 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     // apart for them not to overlap.
     const shown = Math.min(Math.max((strata.split - 0.75) / 0.2, 0), 1);
     section.classList.toggle('split', shown > 0); // the card's text gives way to the labels (css/site.css)
-    labels.forEach((li, i) => {
-      li.style.opacity = shown;
-      if (!shown) return;
-      v.copy(middle).setY(middle.y + i * gap).project(camera);
-      li.style.transform = `translate(${narrow.matches ? 8 : innerWidth * 0.8}px, ${(1 - v.y) / 2 * innerHeight}px) translate(0, -50%)`;
-    });
+    labels.forEach(li => li.style.opacity = shown);
+    if (shown) {
+      const at = labels.map((li, i) => (1 - v.copy(middle).setY(middle.y + i * gap).project(camera).y) / 2 * innerHeight);
+      // Seen from above, the layers stand closer on screen than a label is tall: stack the labels bottom up at least a label
+      // apart, then centre the stack on the layers.
+      const ys = [...at], hs = labels.map(li => li.offsetHeight + 4);
+      for (let i = 1; i < ys.length; i++) ys[i] = Math.min(ys[i], ys[i - 1] - (hs[i - 1] + hs[i]) / 2);
+      const shift = (at[0] + at.at(-1) - ys[0] - ys.at(-1)) / 2;
+      labels.forEach((li, i) => li.style.transform = `translate(${narrow.matches ? 8 : innerWidth * 0.8}px, ${ys[i] + shift}px) translate(0, -50%)`);
+    }
 
     const n = stops.length - 1, i = Math.min(Math.floor(u * n), n - 1), f = u * n - i, a = suns[i], b = suns[i + 1];
     sun.position.copy(dir.lerpVectors(a.dir, b.dir, f).normalize());
