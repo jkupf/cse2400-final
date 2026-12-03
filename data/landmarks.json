@@ -169,7 +169,9 @@
     "era": "crusader",
     "name": "Church of St Anne",
     "note": "This Romanesque basilica was built between 1131 and 1138, in the reign of Queen Melisende.",
-    "source": "https://en.wikipedia.org/wiki/Church_of_Saint_Anne,_Jerusalem"
+    "source": "https://en.wikipedia.org/wiki/Church_of_Saint_Anne,_Jerusalem",
+    "build": "hand",
+    "module": "st-anne"
   },
   {
     "osm": "way/290733222",
