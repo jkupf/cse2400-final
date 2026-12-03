@@ -17,7 +17,7 @@ if (!hasWebGL || reducedMotion) {
     const lenis = new Lenis(); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
 
     const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2)); // fill rate is the phone's limit
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.toneMapping = THREE.NeutralToneMapping; // keeps the era colours closest to their palette
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
