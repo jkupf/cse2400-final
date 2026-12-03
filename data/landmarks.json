@@ -5,28 +5,44 @@
     "name": "Robinson's Arch",
     "note": "This arch was built as part of Herod's renovation of the Temple Mount announced in 20–19 BCE.",
     "source": "https://en.wikipedia.org/wiki/Robinson%27s_Arch",
-    "build": "hand"
+    "build": "hand",
+    "module": "robinsons-arch",
+    "until": "byzantine"
   },
   {
     "osm": "way/620099942",
     "era": "herodian",
     "name": "Southern Wall of the Temple Mount / Haram al-Sharif",
     "note": "Herod's builders extended the platform south onto the Ophel and raised this retaining wall.",
-    "source": "https://en.wikipedia.org/wiki/Southern_Wall"
+    "source": "https://en.wikipedia.org/wiki/Southern_Wall",
+    "build": "hand"
   },
   {
     "osm": "way/817206833",
     "era": "herodian",
     "name": "Western Wall / al-Buraq Wall",
     "note": "The massive lower courses of this retaining wall belong to Herod's expansion of the Temple Mount / Haram al-Sharif platform, begun in the 1st century BCE; the upper courses are later.",
-    "source": "https://en.wikipedia.org/wiki/Western_Wall"
+    "source": "https://en.wikipedia.org/wiki/Western_Wall",
+    "build": "hand",
+    "module": "herodian-walls"
   },
   {
     "osm": "way/499210296",
     "era": "herodian",
     "name": "Wilson's Arch",
     "note": "This arch carried a bridge to the platform's western side; radiocarbon dating places its first phase between 20 BCE and 20 CE, and the vaulted hall beneath it is now a prayer hall.",
-    "source": "https://en.wikipedia.org/wiki/Wilson%27s_Arch_(Jerusalem)"
+    "source": "https://en.wikipedia.org/wiki/Wilson%27s_Arch_(Jerusalem)",
+    "build": "hand",
+    "module": "wilsons-arch"
+  },
+  {
+    "osm": "hand/herodian-street",
+    "era": "herodian",
+    "name": "Herodian street along the Western Wall",
+    "note": "A paved street about 10 m wide ran along the foot of the western retaining wall, lined with small shops; stones toppled from the wall in 70 CE still lie on it.",
+    "source": "https://en.wikipedia.org/wiki/Robinson%27s_Arch",
+    "build": "hand",
+    "module": "herodian-street"
   },
   {
     "osm": "node/560716500",
