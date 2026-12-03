@@ -72,7 +72,7 @@ export function build(kit) {
   dome.push(finish(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 4).translate(CX, DRUM1 + DOME + 0.7, 0))); // the finial rod [est.]
 
   const group = new THREE.Group();
-  const mats = { stone: kit.stone('#ddd3bd'), dome: kit.lead('#9c9d99'), dark: kit.plain('#2a2620', 0, 1), rail: kit.plain('#2e2b28', 0.4, 0.7) };
+  const mats = { stone: kit.stone('#ddd3bd'), dome: kit.lead('#77797a'), dark: kit.plain('#2a2620', 0, 1), rail: kit.plain('#2e2b28', 0.4, 0.7) };
   for (const [name, geos] of Object.entries({ stone, dome, dark, rail })) {
     const geo = merge(geos);
     geo.attributes.ground.array.fill(LOW);
