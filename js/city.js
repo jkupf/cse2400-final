@@ -116,7 +116,7 @@ export async function buildCity(scene) {
   const pos = ground.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
   ground.computeVertexNormals();
-  const terrainMaterial = new THREE.MeshLambertMaterial();
+  const terrainMaterial = new THREE.MeshStandardMaterial({ roughness: 1 });
   terrainMaterial.onBeforeCompile = terrainChunk;
   const terrainMesh = new THREE.Mesh(ground, terrainMaterial);
   terrainMesh.receiveShadow = true;
@@ -236,7 +236,7 @@ export async function buildCity(scene) {
       : new THREE.Color(ground).lerp(new THREE.Color(css(`--${name}-${ACCENT[name]}`)), 0.25);
     group.userData.color = color.clone(); // the era's own colour, restored after it recedes to limestone
     // Polygon offset pushes faces back so the survey lines win the depth test cleanly.
-    const material = new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     material.onBeforeCompile = riseChunk(rise);
     const mesh = new THREE.Mesh(geo, material);
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
