@@ -183,7 +183,9 @@
     "era": "crusader",
     "name": "Church of the Holy Sepulchre",
     "note": "Founded by Constantine in 326–335 and rebuilt in 1048, the church was renovated by the Crusaders, who by 1149 had brought the holy places under one roof and added the Romanesque facade and bell tower; the rotunda and Edicule were rebuilt in 1809–10.",
-    "source": "https://en.wikipedia.org/wiki/Church_of_the_Holy_Sepulchre"
+    "source": "https://en.wikipedia.org/wiki/Church_of_the_Holy_Sepulchre",
+    "build": "hand",
+    "module": "holy-sepulchre-crusader"
   },
   {
     "osm": "way/265410575",
