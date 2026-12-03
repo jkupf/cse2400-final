@@ -443,5 +443,23 @@
     "note": "A 15 m block along the Haram's west face in OSM; the hand-built western portico (riwaq.js) stands here instead.",
     "source": "https://www.openstreetmap.org/way/291836726",
     "build": "hand"
+  },
+  {
+    "osm": "hand/minaret-ghawanima",
+    "era": "mamluk",
+    "name": "Ghawanima minaret",
+    "note": "Built about 1297–99 under the sultan Lajin at the Haram's north-west corner: six storeys, the lower two a podium, a balcony under a timber canopy, an octagonal lantern and a bulbous dome.",
+    "source": "https://madainproject.com/al_ghawanima_minaret",
+    "build": "hand",
+    "module": "minaret-ghawanima"
+  },
+  {
+    "osm": "hand/minaret-silsila",
+    "era": "mamluk",
+    "name": "Bab al-Silsila minaret",
+    "note": "Built in 1329 by the emir Tankiz beside the Chain Gate: a square stone tower with a closed balcony on stone columns, an octagonal lantern and a bulbous dome, now leaded.",
+    "source": "https://en.wikipedia.org/wiki/Minarets_of_Al-Aqsa",
+    "build": "hand",
+    "module": "minaret-silsila"
   }
 ]
