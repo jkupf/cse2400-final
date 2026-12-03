@@ -230,7 +230,9 @@
     "era": "mamluk",
     "name": "Fountain of Qaitbay / Sabil Qaitbay",
     "note": "Sultan Qaitbay had this domed public fountain on the Haram's western esplanade rebuilt in 1482.",
-    "source": "https://madainproject.com/fountain_of_qayt_bay"
+    "source": "https://madainproject.com/fountain_of_qayt_bay",
+    "build": "hand",
+    "module": "sabil-qaitbay"
   },
   {
     "osm": "way/291836716",
