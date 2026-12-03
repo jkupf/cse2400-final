@@ -75,6 +75,15 @@
     "until": "byzantine"
   },
   {
+    "osm": "hand/southern-stairs",
+    "era": "herodian",
+    "name": "Southern stairs and the Double and Triple Gates",
+    "note": "A broad stair of alternating steps and landings climbed to the two gates in the southern wall, whose passages led up to the court; parts of the stair and the gates' lintels survive.",
+    "source": "https://en.wikipedia.org/wiki/Southern_Wall",
+    "build": "hand",
+    "module": "southern-stairs"
+  },
+  {
     "osm": "node/560716500",
     "era": "byzantine",
     "name": "Cardo",
