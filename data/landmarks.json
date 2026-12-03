@@ -55,6 +55,26 @@
     "until": "byzantine"
   },
   {
+    "osm": "hand/porticoes",
+    "era": "herodian",
+    "name": "Herodian porticoes and upper enclosure wall",
+    "note": "Double colonnades with cedar ceilings lined the platform's west, north and east sides inside a pilastered wall; two of its pilasters survive.",
+    "source": "https://www.biblicalarchaeology.org/daily/biblical-sites-places/temple-at-jerusalem/the-temple-mount-in-the-herodian-period/",
+    "build": "hand",
+    "module": "porticoes",
+    "until": "byzantine"
+  },
+  {
+    "osm": "hand/royal-stoa",
+    "era": "herodian",
+    "name": "Royal Stoa",
+    "note": "Herod's basilica-like hall of four rows of columns ran along the platform's southern edge; it was destroyed in 70 CE, and pieces of its frieze and columns have been excavated below the wall.",
+    "source": "https://en.wikipedia.org/wiki/Royal_Stoa_(Jerusalem)",
+    "build": "hand",
+    "module": "royal-stoa",
+    "until": "byzantine"
+  },
+  {
     "osm": "node/560716500",
     "era": "byzantine",
     "name": "Cardo",
