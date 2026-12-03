@@ -124,13 +124,16 @@ export function build(kit) {
   }
 
   const group = new THREE.Group();
-  const mesh = (name, geos, material) => { const m = new THREE.Mesh(merge(geos), material); m.name = name; m.castShadow = m.receiveShadow = true; group.add(m); return m; };
+  // One ground for the whole module, its lowest foot, so the rise is a uniform vertical scale and no part separates
+  // from the podium under it.
+  const LOW = foot(-ROT - 5, STEPS);
+  const mesh = (name, geos, material) => { const geo = merge(geos); geo.attributes.ground.array.fill(LOW); const m = new THREE.Mesh(geo, material); m.name = name; m.castShadow = m.receiveShadow = true; group.add(m); return m; };
   mesh('stone', stone, kit.stone('#e6dbc3'));
   mesh('lead', lead, kit.lead('#8c9196'));
   mesh('rock', rock, kit.stone('#c2b08e')).userData.noShadow = true;
   mesh('dark', dark, kit.plain('#2a241e', 0, 1)).userData.noShadow = true;
   const colonnade = kit.colonnade(kit.column(POR_COL, 0.3, { segments: PHONE ? 6 : 10 }), columns, kit.stone('#e9e6df'));
-  colonnade.geometry.attributes.ground.array.fill(0); // each column rises from its own foot
+  columns.forEach(([, y], i) => { colonnade.geometry.attributes.ground.array[i] = LOW - y; }); // instance space
   colonnade.name = 'columns'; colonnade.userData.noShadow = true;
   group.add(colonnade);
   return { group, anchor: ANCHOR, heading: 0, base };

@@ -113,12 +113,16 @@ export function build(kit) {
   tiles.push(finish(new THREE.ConeGeometry(5.9, 3.5, 5, 1, false, 0, Math.PI).scale(7.8 / 5.9, 1, 1).translate(E, AISLE_H + 1.75, 0)));
 
   const group = new THREE.Group();
-  const mesh = (name, geos, material) => { const m = new THREE.Mesh(merge(geos), material); m.name = name; m.castShadow = m.receiveShadow = true; group.add(m); return m; };
+  // One ground for the whole module, its lowest foot, so the rise is a uniform vertical scale and no part separates
+  // from the podium under it.
+  const LOW = foot;
+  const mesh = (name, geos, material) => { const geo = merge(geos); geo.attributes.ground.array.fill(LOW); const m = new THREE.Mesh(geo, material); m.name = name; m.castShadow = m.receiveShadow = true; group.add(m); return m; };
   mesh('stone', stone, kit.stone('#e6dccb'));
   mesh('court', [court], pave).userData.noShadow = true;
   mesh('tiles', tiles, kit.plain('#a44a2f', 0, 0.85));
   mesh('dark', dark, kit.plain('#2a241e', 0, 1)).userData.noShadow = true;
   const colonnade = kit.colonnade(col, columns, kit.stone('#d9a58f')); // the "flame-coloured" columns (Procopius) [est. hue]
+  columns.forEach(([, y], i) => { colonnade.geometry.attributes.ground.array[i] = LOW - y; }); // instance space
   colonnade.name = 'columns'; colonnade.userData.noShadow = true;
   group.add(colonnade);
   return { group, anchor: ANCHOR, heading: 0, base };
