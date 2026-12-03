@@ -80,12 +80,12 @@ export function ashlar(l, h, d, { margin = 0.08, sunk = 0.02, mason = 1 } = {}) 
   ]);
 }
 
-// A column h tall, shaft radius r, standing at the origin: square plinth, shaft, flared capital and abacus.
-export function column(h, r, { mason = 1 } = {}) {
+// A column h tall, shaft radius r, standing at the origin: square plinth, shaft (segments round), flared capital and abacus.
+export function column(h, r, { mason = 1, segments = 12 } = {}) {
   const plinth = 0.6 * r, cap = 1.2 * r, abacus = 0.35 * r, shaft = h - plinth - cap - abacus;
   return merge([
     new THREE.BoxGeometry(2.6 * r, plinth, 2.6 * r).translate(0, plinth / 2, 0),
-    new THREE.CylinderGeometry(r * 0.9, r, shaft, 12, 1, true).translate(0, plinth + shaft / 2, 0),
+    new THREE.CylinderGeometry(r * 0.9, r, shaft, segments, 1, true).translate(0, plinth + shaft / 2, 0),
     new THREE.CylinderGeometry(1.5 * r, 0.9 * r, cap, 4, 1).rotateY(Math.PI / 4).translate(0, plinth + shaft + cap / 2, 0),
     new THREE.BoxGeometry(2.8 * r, abacus, 2.8 * r).translate(0, h - abacus / 2, 0),
   ].map(g => finish(g, { mason })));
@@ -155,6 +155,21 @@ export function makeKit({ rise, heightAt, platformTop, project }) {
     glaze() {
       return this.painted(paintGlaze, { w: 384, repeat: [1.2, 1.2], roughness: 0.25 });
     },
+    // Herodian drafted-margin ashlar on metre uv (archWall, extrusions, hand-built quads), one repeat per DRAFT metres:
+    // courses of about 1 m of blocks 1.5–5 m long, an 8 cm margin sunk 2 cm round a flat pecked boss. Desktop adds a
+    // normal map from the same height map; phones a smaller canvas and none. Painted once, shared by every landmark.
+    drafted() {
+      drafts ??= (() => {
+        const [w, h] = PHONE ? [512, 342] : [1024, 683], c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return { color: c, normal: paintDrafted(c.getContext('2d'), w, h, !PHONE) };
+      })();
+      const m = plain('#ffffff', 0, 0.85);
+      m.map = repeatTexture(drafts.color, DRAFT, true);
+      if (drafts.normal) m.normalMap = repeatTexture(drafts.normal, DRAFT, false);
+      return m;
+    },
     // Ottoman glazed tile from ornament/texture/ottoman-texture.svg, mapped on the geometry's uv in metres (extrusions
     // and archWall faces; boxes and lathes are not in metres). Plain blue until the texture arrives, or if it fails.
     tile() {
@@ -175,17 +190,81 @@ export function rand(seed = 1) {
   return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 }
 
-function canvasTexture(paint, w, h, [rx, ry]) {
+function canvasTexture(paint, w, h, repeat) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   paint(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  return repeatTexture(c, repeat, true);
+}
+
+function repeatTexture(canvas, [rx, ry], srgb) {
+  const t = new THREE.CanvasTexture(canvas);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(1 / rx, 1 / ry);
   t.anisotropy = 8;
   return t;
+}
+
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const DRAFT = [12, 8]; // metres of wall one drafted-ashlar canvas covers
+let drafts;
+// Herodian drafted-margin ashlar (docs/research/herodian.md §1, §7), DRAFT metres per canvas: courses of 0.9–1.2 m summing to its height, blocks of 1.5–5 m with
+// joints shifted each course; each block a flat pecked boss inside an 8 cm margin sunk 2 cm, hairline joints, no mortar.
+// Colours from §1: fresh #e6dcc6, weathered #d9c7a2, grooves and joints #6e6352.
+function paintDrafted(g, w, h, nrm) { // returns the normal map's canvas when nrm
+  const px = w / DRAFT[0], r = rand(11), courses = [1.0, 0.9, 1.1, 1.0, 1.2, 0.9, 0.95, 0.95]; // sums to DRAFT[1]
+  const height = new Float32Array(w * h); // 0 the joint, 0.5 the margin, 1 the boss
+  const box = (x0, y0, x1, y1, v) => {
+    for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) for (let x = x0; x < x1; x++) height[y * w + ((x % w) + w) % w] = v;
+  };
+  g.fillStyle = '#6e6352';
+  g.fillRect(0, 0, w, h);
+  let y = 0;
+  for (const c of courses) {
+    const y0 = Math.round(y * px), y1 = Math.round((y + c) * px);
+    let x = r() * 3, first = x;
+    while (x < first + DRAFT[0] - 0.01) {
+      let l = 1.5 + r() * 3.5;
+      if (first + DRAFT[0] - x - l < 1.5) l = first + DRAFT[0] - x; // the last block closes the repeat
+      const x0 = Math.round(x * px), x1 = Math.round((x + l) * px);
+      const m = Math.max(1, Math.round(0.08 * px)), tone = 0.94 + 0.08 * r(), weather = r() * 0.35;
+      const mix = (a, b) => a.map((v, k) => Math.round((v + (b[k] - v) * weather) * tone));
+      const face = mix([230, 220, 198], [217, 199, 162]), margin = mix([214, 203, 180], [196, 180, 146]);
+      fill(g, w, x0 + 1, y0 + 1, x1 - 1, y1 - 1, `rgb(${margin})`); // the margin, a little darker in its groove
+      fill(g, w, x0 + m, y0 + m, x1 - m, y1 - m, `rgb(${face})`);
+      box(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0.5);
+      box(x0 + m, y0 + m, x1 - m, y1 - m, 1);
+      for (let k = 0; k < (x1 - x0) * (y1 - y0) / 40; k++) { // pecking on the boss
+        g.fillStyle = r() < 0.5 ? 'rgba(90,75,55,0.12)' : 'rgba(255,250,235,0.12)';
+        g.fillRect(((x0 + m + r() * (x1 - x0 - 2 * m)) % w + w) % w, y0 + m + r() * (y1 - y0 - 2 * m), 1, 1);
+      }
+      x += l;
+    }
+    y += c;
+  }
+  if (!nrm) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), k = 2;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const at = (a, b) => height[((b + h) % h) * w + ((a + w) % w)];
+    const nx = -(at(i + 1, j) - at(i - 1, j)) * k, ny = (at(i, j + 1) - at(i, j - 1)) * k, l = Math.hypot(nx, ny, 1), o = (j * w + i) * 4;
+    img.data[o] = (nx / l * 0.5 + 0.5) * 255;
+    img.data[o + 1] = (ny / l * 0.5 + 0.5) * 255;
+    img.data[o + 2] = (1 / l * 0.5 + 0.5) * 255;
+    img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// fillRect that wraps across the canvas's right edge, so the tile repeats seamlessly.
+function fill(g, w, x0, y0, x1, y1, style) {
+  g.fillStyle = style;
+  for (const off of [0, -w]) if (x1 + off > 0 && x0 + off < w) g.fillRect(x0 + off, y0, x1 - x0, y1 - y0);
 }
 
 // 6 × 6 tiles in hairline grout, each a turquoise lozenge touching its edges round a white diamond, so the cobalt

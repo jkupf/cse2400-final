@@ -5,10 +5,7 @@
 // Model frame: the Haram's (geo.js), y = 0 the court (the platform top), below it negative.
 import * as THREE from 'three';
 import { HARAM_RING, HARAM_ANCHOR, haramModel, haramScene, along } from '../geo.js';
-import { rand } from './kit.js';
 
-const PHONE = matchMedia('(pointer: coarse)').matches;
-const TILE = [12, 8]; // metres of wall one canvas covers
 const UPPER = 8; // [est.] the top 8 m of the wall: Herodian to 70 CE, later courses after (setEra)
 const STONE = '#e6dcc6'; // fresh meleke (§1)
 
@@ -37,14 +34,7 @@ export function build(kit) {
     }
     s += len;
   }
-  const skin = kit.painted((g, w, h) => paintAshlar(g, w, h, PHONE ? null : normals), { w: PHONE ? 512 : 1024, h: PHONE ? 342 : 683, repeat: TILE, color: '#ffffff', roughness: 0.85 });
-  if (!PHONE) {
-    skin.normalMap = new THREE.CanvasTexture(normals.canvas);
-    skin.normalMap.wrapS = skin.normalMap.wrapT = THREE.RepeatWrapping;
-    skin.normalMap.repeat.copy(skin.map.repeat);
-    skin.normalMap.anisotropy = 8;
-    skin.normalScale.set(1, 1);
-  }
+  const skin = kit.drafted();
   skin.polygonOffset = true; // over the platform's own face, a hand's breadth away: win the depth test outright
   skin.polygonOffsetFactor = skin.polygonOffsetUnits = -2;
 
@@ -110,64 +100,4 @@ function flat(quads) {
   const position = [], uv = [], ground = [];
   for (const q of quads) for (const [x, y, z, u, v, g] of q) { position.push(x, y, z); uv.push(u, v); ground.push(g); }
   return { position, uv, ground };
-}
-
-// The normal map's canvas, drawn beside the colour from the same height map (desktop only).
-const normals = { canvas: null };
-
-// Drafted-margin ashlar, TILE metres per canvas: courses of 0.9–1.2 m summing to its height, blocks of 1.5–5 m with
-// joints shifted each course; each block a flat pecked boss inside an 8 cm margin sunk 2 cm, hairline joints, no mortar.
-// Colours from §1: fresh #e6dcc6, weathered #d9c7a2, grooves and joints #6e6352.
-function paintAshlar(g, w, h, nrm) {
-  const px = w / TILE[0], r = rand(11), courses = [1.0, 0.9, 1.1, 1.0, 1.2, 0.9, 0.95, 0.95]; // sums to TILE[1]
-  const height = new Float32Array(w * h); // 0 the joint, 0.5 the margin, 1 the boss
-  const box = (x0, y0, x1, y1, v) => {
-    for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) for (let x = x0; x < x1; x++) height[y * w + ((x % w) + w) % w] = v;
-  };
-  g.fillStyle = '#6e6352';
-  g.fillRect(0, 0, w, h);
-  let y = 0;
-  for (const c of courses) {
-    const y0 = Math.round(y * px), y1 = Math.round((y + c) * px);
-    let x = r() * 3, first = x;
-    while (x < first + TILE[0] - 0.01) {
-      let l = 1.5 + r() * 3.5;
-      if (first + TILE[0] - x - l < 1.5) l = first + TILE[0] - x; // the last block closes the repeat
-      const x0 = Math.round(x * px), x1 = Math.round((x + l) * px);
-      const m = Math.max(1, Math.round(0.08 * px)), tone = 0.94 + 0.08 * r(), weather = r() * 0.35;
-      const mix = (a, b) => a.map((v, k) => Math.round((v + (b[k] - v) * weather) * tone));
-      const face = mix([230, 220, 198], [217, 199, 162]), margin = mix([214, 203, 180], [196, 180, 146]);
-      fill(g, w, x0 + 1, y0 + 1, x1 - 1, y1 - 1, `rgb(${margin})`); // the margin, a little darker in its groove
-      fill(g, w, x0 + m, y0 + m, x1 - m, y1 - m, `rgb(${face})`);
-      box(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0.5);
-      box(x0 + m, y0 + m, x1 - m, y1 - m, 1);
-      for (let k = 0; k < (x1 - x0) * (y1 - y0) / 40; k++) { // pecking on the boss
-        g.fillStyle = r() < 0.5 ? 'rgba(90,75,55,0.12)' : 'rgba(255,250,235,0.12)';
-        g.fillRect(((x0 + m + r() * (x1 - x0 - 2 * m)) % w + w) % w, y0 + m + r() * (y1 - y0 - 2 * m), 1, 1);
-      }
-      x += l;
-    }
-    y += c;
-  }
-  if (!nrm) return;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), k = 2;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const at = (a, b) => height[((b + h) % h) * w + ((a + w) % w)];
-    const nx = -(at(i + 1, j) - at(i - 1, j)) * k, ny = (at(i, j + 1) - at(i, j - 1)) * k, l = Math.hypot(nx, ny, 1), o = (j * w + i) * 4;
-    img.data[o] = (nx / l * 0.5 + 0.5) * 255;
-    img.data[o + 1] = (ny / l * 0.5 + 0.5) * 255;
-    img.data[o + 2] = (1 / l * 0.5 + 0.5) * 255;
-    img.data[o + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  nrm.canvas = c;
-}
-
-// fillRect that wraps across the canvas's right edge, so the tile repeats seamlessly.
-function fill(g, w, x0, y0, x1, y1, style) {
-  g.fillStyle = style;
-  for (const off of [0, -w]) if (x1 + off > 0 && x0 + off < w) g.fillRect(x0 + off, y0, x1 - x0, y1 - y0);
 }
