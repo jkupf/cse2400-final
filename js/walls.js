@@ -8,7 +8,8 @@ import { project } from './geo.js';
 const HALF = 1.25; // half the 2.5 m thickness
 const PARAPET = 0.6, SILL = 0.9; // parapet thickness; its height above the walkway, between the merlons [est.]
 const STEP = 6; // metres between profile samples, so the foot follows the ground
-const TOWER = { every: 85, wide: 8, out: 4.5, above: 2 }; // brief: 80–100 m apart, 6–10 m wide, 3–6 m out, 1–3 m up [est.]
+const MERLON = { wide: 1.1, tall: 0.8, pitch: 1.7 }; // brief [est.]: 1.0–1.2 m wide, top 1.5–1.8 m over the walkway
+const TOWER = { every: 100, wide: 8, out: 4.5, above: 2 }; // brief: 80–100 m apart, 6–10 m wide, 3–6 m out, 1–3 m up [est.]
 
 // The city gates, from the brief's table (Wikipedia coordinates); Golden Gate stands on the Haram's east side.
 export const GATES = {
@@ -16,8 +17,8 @@ export const GATES = {
   lions: [35.23694, 31.78083], herods: [35.23375, 31.783], new: [35.226278, 31.779306], golden: [35.23694, 31.77889],
 };
 
-// The wall: returns { chains, parts }. Each chain is the samples [{ x, z, nx, nz, g, t, haram }] (n points outward,
-// g is the foot, t the walkway); parts are [props, pieces] for city.js's add().
+// The wall: returns { chains, parts, merlons }. Each chain is the samples [{ x, z, nx, nz, g, t, haram }] (n points outward,
+// g is the foot, t the walkway); parts are [props, pieces] for city.js's add(); merlons are [x, y, z, rotY, foot].
 // walls: each OSM wall way as [[x, z]…]; ring: the Haram outline; platformTop: its platform's top; citadel: [x, z].
 export function buildWalls(walls, ring, heightAt, platformTop, citadel) {
   // Ways lying along the Haram outline are its retaining walls, which the platform already draws.
@@ -36,41 +37,93 @@ export function buildWalls(walls, ring, heightAt, platformTop, citadel) {
   }
 
   const chains = chain(lines).map(line => sample(line, heightAt, platformTop));
-  const parts = [];
+  const parts = [], merlons = [];
   for (const s of chains) {
     // Larger reused ashlar low in the wall by the Citadel [est. within 120 m]: mason 2 at the foot, 1 at the top, so
     // the interpolated value crosses 1.5 halfway up and the shader shows the large courses on the lower half only.
     const lowMason = p => citadel && Math.hypot(p.x - citadel[0], p.z - citadel[1]) < 120 ? 2 : 1;
     parts.push([{ osm: 'hand/walls', name: 'City walls', kind: 'wall' }, [[profile(s, lowMason), Math.min(...s.map(p => p.g)) - 3]]]);
-    const towers = towerSites(s).map(p => tower(p, heightAt));
-    if (towers.length) parts.push([{ osm: 'hand/towers', name: 'Wall towers', kind: 'wall' }, towers]);
+    // Towers: OSM traces many as outward jogs in the wall line, which become solid raised blocks; box towers fill
+    // the stretches it leaves plain.
+    const jogs = towerJogs(s), sites = towerSites(s, jogs), pieces = [...jogs.map(jogBlock), ...sites.map(p => tower(p, heightAt, merlons))];
+    if (pieces.length) parts.push([{ osm: 'hand/towers', name: 'Wall towers', kind: 'wall' }, pieces]);
+    // Along the parapet, raised over the jog towers and skipping the box towers, which carry their own.
+    for (let d = MERLON.pitch / 2; d < s.at(-1).s; d += MERLON.pitch) {
+      const i = Math.max(s.findIndex(q => q.s >= d), 1), a = s[i - 1], b = s[i], f = (d - a.s) / (b.s - a.s || 1);
+      const x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
+      if (sites.some(q => Math.hypot(q.x - x, q.z - z) < TOWER.wide / 2 + 0.6)) continue;
+      const jog = jogs.find(j => d > j.from && d < j.to);
+      const nx = a.nx + (b.nx - a.nx) * f, nz = a.nz + (b.nz - a.nz) * f, o = (HALF - PARAPET / 2) * (a.mitre + (b.mitre - a.mitre) * f);
+      merlons.push([x + nx * o, jog ? jog.top : a.t + (b.t - a.t) * f + SILL, z + nz * o, Math.atan2(nx, nz), jog ? jog.foot : Math.min(a.g, b.g) - 3]);
+    }
   }
-  return { chains, parts };
+  return { chains, parts, merlons };
 }
 
-// Every TOWER.every metres along the land wall, clear of the gates (30 m) and of the chain's open ends (10 m).
-function towerSites(pts) {
-  const gates = Object.values(GATES).map(([lon, lat]) => project(lon, lat)), end = pts.at(-1).s, out = [];
-  let next = TOWER.every / 2;
-  for (const p of pts) {
-    if (p.s < next || p.haram) continue;
-    next = p.s + TOWER.every;
-    if (p.s > 10 && p.s < end - 10 && gates.every(([x, z]) => Math.hypot(x - p.x, z - p.z) > 30)) out.push(p);
+const clearOfGates = (p, r) => Object.values(GATES).every(([lon, lat]) => { const [x, z] = project(lon, lat); return Math.hypot(x - p.x, z - p.z) > r; });
+
+// Towers OSM traces into the wall line: a run of its own vertices that steps 3–9 m outward and comes back within
+// 5–22 m along the wall [est., by eye on the data]. Returns [{ a, b, from, to, top, foot }] (sample indices, metres along).
+function towerJogs(pts) {
+  const raw = pts.map((p, i) => i).filter(i => pts[i].raw && !pts[i].haram), out = [];
+  for (let r = 0; r < raw.length - 2; r++) {
+    for (let k = r + 2; k < Math.min(r + 10, raw.length); k++) {
+      const A = pts[raw[r]], B = pts[raw[k]], L = Math.hypot(B.x - A.x, B.z - A.z);
+      if (L < 5 || L > 22 || B.s - A.s < L + 5) continue;
+      const nx = (B.z - A.z) / L, nz = -(B.x - A.x) / L; // outward, as in sample()
+      const offs = raw.slice(r + 1, k).map(i => (pts[i].x - A.x) * nx + (pts[i].z - A.z) * nz);
+      if (Math.min(...offs) < -1 || Math.max(...offs) < 3 || Math.max(...offs) > 9) continue;
+      const run = pts.slice(raw[r], raw[k] + 1), mid = pts[Math.round((raw[r] + raw[k]) / 2)];
+      if (clearOfGates(mid, 25)) out.push({ a: raw[r], b: raw[k], from: A.s, to: B.s, run, top: Math.max(...run.map(p => p.t)) + SILL + TOWER.above, foot: Math.min(...run.map(p => p.g)) - 3 });
+      r = k - 1;
+      break;
+    }
   }
   return out;
 }
 
-// A square tower straddling the wall at p, from below its outer foot to TOWER.above over the parapet. Returns [geo, base].
-function tower(p, heightAt) {
+// A jog tower: the wall's outer face round the jog, closed across its inner side, extruded solid to the tower top.
+function jogBlock({ run, top, foot }) {
+  const off = (p, o) => new THREE.Vector2(p.x + p.nx * o * p.mitre, -(p.z + p.nz * o * p.mitre)); // shape y is -z
+  const shape = new THREE.Shape([...run.map(p => off(p, HALF + 0.05)), off(run.at(-1), -HALF - 0.05), off(run[0], -HALF - 0.05)]);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: top - foot, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, foot, 0);
+  return fillMasonry(geo, foot);
+}
+
+// Box towers every TOWER.every metres where the jogs leave a gap, clear of the gates (30 m) and the chain's ends (10 m).
+function towerSites(pts, jogs) {
+  const centres = jogs.map(j => (j.from + j.to) / 2), end = pts.at(-1).s, out = [];
+  let last = 0;
+  for (const p of pts) {
+    for (const c of centres) if (c <= p.s) last = Math.max(last, c);
+    const next = centres.find(c => c > p.s) ?? Infinity;
+    if (p.haram || p.s - last < TOWER.every || next - p.s < TOWER.every / 2) continue;
+    if (p.s > 10 && p.s < end - 10 && clearOfGates(p, 30)) { out.push(p); last = p.s; }
+  }
+  return out;
+}
+
+function fillMasonry(geo, foot) {
+  const n = geo.attributes.position.count;
+  geo.setAttribute('mason', new THREE.Float32BufferAttribute(new Float32Array(n).fill(1), 1));
+  geo.setAttribute('ground', new THREE.Float32BufferAttribute(new Float32Array(n).fill(foot), 1));
+  return [geo, foot];
+}
+
+// A square tower straddling the wall at p, from below its outer foot to TOWER.above over the parapet, with merlons
+// round its three outer sides. Returns [geo, base].
+function tower(p, heightAt, merlons) {
   const depth = 2 * HALF + TOWER.out;
   const foot = Math.min(p.g, heightAt(p.x + p.nx * (HALF + TOWER.out), p.z + p.nz * (HALF + TOWER.out))) - 3;
   const top = p.t + SILL + TOWER.above;
   const geo = new THREE.BoxGeometry(TOWER.wide, top - foot, depth).toNonIndexed(); // non-indexed to merge with the wall
   geo.rotateY(Math.atan2(p.nx, p.nz)); // local z → outward
   geo.translate(p.x + p.nx * TOWER.out / 2, (foot + top) / 2, p.z + p.nz * TOWER.out / 2);
-  geo.setAttribute('mason', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(1), 1));
-  geo.setAttribute('ground', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(foot), 1));
-  return [geo, foot];
+  const tx = p.nz, tz = -p.nx, at = (along, out, rot) => merlons.push([p.x + tx * along + p.nx * out, top, p.z + tz * along + p.nz * out, Math.atan2(p.nx, p.nz) + rot, foot]);
+  const edge = 0.3, n = Math.round(TOWER.wide / MERLON.pitch), m = Math.round(depth / MERLON.pitch);
+  for (let k = 0; k < n; k++) at((k + 0.5) * TOWER.wide / n - TOWER.wide / 2, HALF + TOWER.out - edge, 0);
+  for (let k = 0; k < m; k++) for (const side of [-1, 1]) at(side * (TOWER.wide / 2 - edge), (k + 0.5) * depth / m - HALF, side * Math.PI / 2);
+  return fillMasonry(geo, foot);
 }
 
 // Joins polylines that share an end (within 1 m) into as few chains as possible, starting from open ends.
@@ -96,20 +149,19 @@ function sample(line, heightAt, platformTop) {
   const pts = [];
   line.forEach((p, i) => {
     const q = line[i + 1];
-    pts.push(p);
+    pts.push({ ...p, raw: true }); // the OSM vertices, where towerJogs looks for the traced towers
     if (!q) return;
     const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / STEP);
     for (let k = 1; k < n; k++) pts.push({ x: p.x + (q.x - p.x) * k / n, z: p.z + (q.z - p.z) * k / n, haram: p.haram && q.haram });
   });
-  // The circuit runs round the city: turned clockwise in plan (+x east, +z south), outward is to the left of travel,
-  // and the profile's faces wind outward.
+  // The circuit runs round the city: turned counter-clockwise in (x, z), outward is to the right of travel.
   if (pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p.x * q.z - q.x * p.z; }, 0) < 0) pts.reverse();
   let s = 0;
   pts.forEach((p, i) => {
     const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)];
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     // The normal of the averaged tangent, lengthened at a corner so the wall keeps its thickness (a mitre).
-    p.nx = -(b.z - a.z) / len; p.nz = (b.x - a.x) / len;
+    p.nx = (b.z - a.z) / len; p.nz = -(b.x - a.x) / len;
     const seg = pts[i + 1] ?? pts[i - 1], dx = seg.x - p.x, dz = seg.z - p.z;
     p.mitre = 1 / Math.max(Math.abs(p.nx * dz - p.nz * dx) / Math.hypot(dx, dz), 0.5);
     if (i) s += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
@@ -141,7 +193,8 @@ function profile(pts, mason) {
     return [[batter, foot], [HALF, p.haram ? foot : p.g + 3], [HALF, top], [HALF - PARAPET, top], [HALF - PARAPET, p.t], [-HALF, p.t], [-HALF, foot]]
       .map(([o, y], k) => [p.x + p.nx * o * p.mitre, y, p.z + p.nz * o * p.mitre, k < 2 ? mason(p) : 1, foot]);
   };
-  const tri = (...vs) => { for (const v of vs) { pos.push(v[0], v[1], v[2]); mas.push(v[3]); gnd.push(v[4]); } };
+  // Pushed in reverse, so the faces wind outward.
+  const tri = (...vs) => { for (const v of vs.reverse()) { pos.push(v[0], v[1], v[2]); mas.push(v[3]); gnd.push(v[4]); } };
   const quad = (a, b, c, d) => tri(a, b, c, a, c, d);
   // The open ends (the 1898 breach at Jaffa Gate) are closed by a fan from the outer foot, which sees every corner.
   const cap = (r, flip) => { for (let k = 1; k < r.length - 1; k++) flip ? tri(r[0], r[k + 1], r[k]) : tri(r[0], r[k], r[k + 1]); };
@@ -169,4 +222,36 @@ function edgeDistance(pts, x, z) {
     d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz));
   }
   return d;
+}
+
+// The merlons as one InstancedMesh on the group's own stone and depth materials, so era tints, the stone textures
+// and the rise reach them too. Appended after the stone mesh and survey lines, which story.js reads as children 0 and 1.
+export function crenellate(group, merlons, bid) {
+  const [stone] = group.children;
+  // Desktop: a slight chamfer along the cap's long edges reads as the rounded tops [est.]; phones keep a plain box.
+  const seg = matchMedia('(pointer: coarse)').matches ? 1 : 2;
+  const geo = new THREE.BoxGeometry(MERLON.wide, MERLON.tall, PARAPET, 1, seg, 1).translate(0, MERLON.tall / 2, 0);
+  const pos = geo.attributes.position;
+  if (seg === 2) for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y > MERLON.tall - 0.01) pos.setZ(i, pos.getZ(i) * 0.6);
+    else if (y > 0.01) pos.setY(i, MERLON.tall - 0.12);
+  }
+  geo.computeVertexNormals();
+  geo.deleteAttribute('uv');
+  for (const [name, v] of [['bid', bid], ['crowd', 0], ['mason', 1]]) {
+    geo.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(pos.count).fill(v), 1));
+  }
+  const mesh = new THREE.InstancedMesh(geo, stone.material, merlons.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+  const ground = new Float32Array(merlons.length);
+  merlons.forEach(([x, y, z, ry, foot], i) => {
+    mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, ry), one));
+    ground[i] = foot - y; // local, so the rise squashes each merlon to the wall's foot - 10 and grime counts from the foot
+  });
+  geo.setAttribute('ground', new THREE.InstancedBufferAttribute(ground, 1));
+  mesh.customDepthMaterial = stone.customDepthMaterial;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.name = 'merlons';
+  group.add(mesh);
 }

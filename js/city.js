@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { project, unproject } from './geo.js';
 import { dressFabric } from './fabric.js';
-import { buildWalls } from './walls.js';
+import { buildWalls, crenellate } from './walls.js';
 import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
@@ -321,6 +321,7 @@ export async function buildCity(scene) {
     group.add(mesh, new THREE.LineSegments(lines, ink));
   }
 
+  crenellate(groups.ottoman, walls.merlons, groups.ottoman.userData.buildings.findIndex(b => b.osm === 'hand/walls'));
   plaster = dressFabric(groups.later, roofs, footprints, heightAt, wallPoints);
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
