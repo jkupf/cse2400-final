@@ -41,7 +41,7 @@ const STONE_SAMPLE = /* glsl */ `
   vec3 sN = normalize(vStoneN);
   bool sRoof = sN.y > 0.7, sBlock = vMason > 0.5;
   vec3 sT = sRoof ? vec3(1, 0, 0) : normalize(vec3(sN.z, 0.0, -sN.x)), sB = sRoof ? vec3(0, 0, -1) : vec3(0, 1, 0);
-  vec2 sUV = vec2(dot(vec3(vStone.x, 0.0, vStone.y), sT), sRoof ? -vStone.y : vStone.z) / (sBlock && !sRoof ? 3.0 : 2.0); // real sizes: blocks 3 m, the rest 2 m
+  vec2 sUV = vec2(dot(vec3(vStone.x, 0.0, vStone.y), sT), sRoof ? -vStone.y : vStone.z) / (sBlock && !sRoof ? (vMason > 1.5 ? 4.4 : 3.0) : 2.0); // repeats: blocks 3 m (0.75 m courses), reused ashlar 4.4 m (1.1 m), the rest 2 m
   vec2 sDx = dFdx(sUV), sDy = dFdy(sUV); // taken before the branch, so the mip level stays right inside it
   vec3 sCol, sAvg, sArm, sNor = vec3(0.5, 0.5, 1);
   if (sRoof) { sCol = textureGrad(uTileCol, sUV, sDx, sDy).rgb; sAvg = textureLod(uTileCol, vec2(0.5), 20.0).rgb; sArm = textureGrad(uTileArm, sUV, sDx, sDy).rgb;
@@ -67,7 +67,7 @@ const STONE_SAMPLE = /* glsl */ `
 // Weathered limestone: the rise, plus per-building tone, ~40 m patches of bleaching and soot, a grime band at the
 // foot and ambient occlusion (darker at the foot and among crowded neighbours) on the indirect light only.
 // Optional attributes, read as 0 when absent: `bid` (building index, seeds the tone), `crowd` (0–1) and `mason`
-// (0 bricks, 1 large blocks), plus STONE_TEX / STONE_NOR once the textures in stoneMaps have loaded.
+// (0 bricks, 1 large blocks, 2 the larger reused ashlar of the Haram and the Citadel's walls), plus STONE_TEX / STONE_NOR once the textures in stoneMaps have loaded.
 export function stoneChunk(rise) {
   const risePatch = riseChunk(rise);
   return shader => {
@@ -76,7 +76,15 @@ export function stoneChunk(rise) {
     Object.assign(shader.uniforms, stoneMaps);
     patch('vertexShader', '#include <common>', '#include <common>\nattribute float bid, crowd, mason;\nvarying vec3 vStone, vStoneN;\nvarying float vBid, vCrowd, vMason;');
     // vStone: world x, z and the height above the base, taken before the rise squashes it.
-    patch('vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\nvBid = bid; vCrowd = crowd; vMason = mason; vStoneN = mat3(modelMatrix) * normal;\nvStone = vec3((modelMatrix * vec4(transformed, 1.0)).xz, transformed.y - ground);');
+    // An instanced prop (merlons, colonnades) maps through its own instance matrix, or every copy would share one patch.
+    patch('vertexShader', '#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  mat4 sModel = modelMatrix * instanceMatrix;
+#else
+  mat4 sModel = modelMatrix;
+#endif
+  vBid = bid; vCrowd = crowd; vMason = mason; vStoneN = mat3(sModel) * normal;
+  vStone = vec3((sModel * vec4(transformed, 1.0)).xz, transformed.y - ground);`);
     patch('fragmentShader', '#include <common>', '#include <common>\nvarying vec3 vStone, vStoneN;\nvarying float vBid, vCrowd, vMason;\n' + NOISE + Object.keys(stoneMaps).map(u => `uniform sampler2D ${u};`).join('\n'));
     patch('fragmentShader', '#include <color_fragment>', `#include <color_fragment>
   {
