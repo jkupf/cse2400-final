@@ -1,5 +1,5 @@
 // The background city's roofscape and windows (docs/research/ottoman.md §6), instanced on the `later` group:
-// whitewashed domes.
+// whitewashed domes, water tanks and south-facing solar panels.
 // One InstancedMesh per prop; each instance rises with the group through a per-instance `ground`.
 import * as THREE from 'three';
 import { project } from './geo.js';
@@ -48,7 +48,7 @@ function edgeDistance(pts, x, z) {
 // roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group.
 export function dressFabric(group, roofs) {
   const rise = group.userData.rise;
-  const lists = { dome: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
+  const lists = { dome: [], tank: [], panel: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
 
   for (const { pts, base, top, seed } of roofs) {
     const r = rng(seed);
@@ -75,14 +75,26 @@ export function dressFabric(group, roofs) {
         if (s) lists.dome.push([s[0], top, s[1], 0, radius, 0.8 + r() * 0.7, radius, base, 0.9 + r() * 0.1]); // 0.8–1.5 m rise
       }
     }
+    const tanks = Math.floor(r() * 3); // 0–2
+    for (let k = 0; k < tanks; k++) {
+      const s = spot(0.6);
+      if (s) lists.tank.push([s[0], top, s[1], 0, 1, 1, 1, base, r() < 0.5 ? 0.12 : 0.9]); // black or white
+    }
+    const s = spot(1.2);
+    if (s) lists.panel.push([s[0], top, s[1], 0, 1, 1, 1, base]);
+
   }
 
-  // Unit props: a hemisphere.
+  // Unit props: a hemisphere, a tank on a short stand, a panel tilted 32° south (+z) on a frame.
   const geos = {
     dome: new THREE.SphereGeometry(1, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2),
+    tank: new THREE.CylinderGeometry(0.5, 0.5, 1.2, 8).translate(0, 0.9, 0),
+    panel: new THREE.BoxGeometry(2, 0.05, 1).rotateX(32 * Math.PI / 180).translate(0, 0.6, 0),
   };
   const mats = {
     dome: new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.95 }),
+    tank: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }),
+    panel: new THREE.MeshStandardMaterial({ color: '#2c3440', roughness: 0.3, metalness: 0.4 }),
   };
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   for (const [name, list] of Object.entries(lists)) {
