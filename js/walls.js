@@ -3,10 +3,18 @@
 // swept profile: a slight batter, a level-ish top, a walkway behind a 0.6 m parapet. Figures marked [est.] are the
 // brief's estimates or chosen by eye.
 import * as THREE from 'three';
+import { project } from './geo.js';
 
 const HALF = 1.25; // half the 2.5 m thickness
 const PARAPET = 0.6, SILL = 0.9; // parapet thickness; its height above the walkway, between the merlons [est.]
 const STEP = 6; // metres between profile samples, so the foot follows the ground
+const TOWER = { every: 85, wide: 8, out: 4.5, above: 2 }; // brief: 80–100 m apart, 6–10 m wide, 3–6 m out, 1–3 m up [est.]
+
+// The city gates, from the brief's table (Wikipedia coordinates); Golden Gate stands on the Haram's east side.
+export const GATES = {
+  damascus: [35.2305, 31.781639], jaffa: [35.22755, 31.77661], zion: [35.229361, 31.772861], dung: [35.23389, 31.77472],
+  lions: [35.23694, 31.78083], herods: [35.23375, 31.783], new: [35.226278, 31.779306], golden: [35.23694, 31.77889],
+};
 
 // The wall: returns { chains, parts }. Each chain is the samples [{ x, z, nx, nz, g, t, haram }] (n points outward,
 // g is the foot, t the walkway); parts are [props, pieces] for city.js's add().
@@ -34,8 +42,35 @@ export function buildWalls(walls, ring, heightAt, platformTop, citadel) {
     // the interpolated value crosses 1.5 halfway up and the shader shows the large courses on the lower half only.
     const lowMason = p => citadel && Math.hypot(p.x - citadel[0], p.z - citadel[1]) < 120 ? 2 : 1;
     parts.push([{ osm: 'hand/walls', name: 'City walls', kind: 'wall' }, [[profile(s, lowMason), Math.min(...s.map(p => p.g)) - 3]]]);
+    const towers = towerSites(s).map(p => tower(p, heightAt));
+    if (towers.length) parts.push([{ osm: 'hand/towers', name: 'Wall towers', kind: 'wall' }, towers]);
   }
   return { chains, parts };
+}
+
+// Every TOWER.every metres along the land wall, clear of the gates (30 m) and of the chain's open ends (10 m).
+function towerSites(pts) {
+  const gates = Object.values(GATES).map(([lon, lat]) => project(lon, lat)), end = pts.at(-1).s, out = [];
+  let next = TOWER.every / 2;
+  for (const p of pts) {
+    if (p.s < next || p.haram) continue;
+    next = p.s + TOWER.every;
+    if (p.s > 10 && p.s < end - 10 && gates.every(([x, z]) => Math.hypot(x - p.x, z - p.z) > 30)) out.push(p);
+  }
+  return out;
+}
+
+// A square tower straddling the wall at p, from below its outer foot to TOWER.above over the parapet. Returns [geo, base].
+function tower(p, heightAt) {
+  const depth = 2 * HALF + TOWER.out;
+  const foot = Math.min(p.g, heightAt(p.x + p.nx * (HALF + TOWER.out), p.z + p.nz * (HALF + TOWER.out))) - 3;
+  const top = p.t + SILL + TOWER.above;
+  const geo = new THREE.BoxGeometry(TOWER.wide, top - foot, depth).toNonIndexed(); // non-indexed to merge with the wall
+  geo.rotateY(Math.atan2(p.nx, p.nz)); // local z → outward
+  geo.translate(p.x + p.nx * TOWER.out / 2, (foot + top) / 2, p.z + p.nz * TOWER.out / 2);
+  geo.setAttribute('mason', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(1), 1));
+  geo.setAttribute('ground', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(foot), 1));
+  return [geo, foot];
 }
 
 // Joins polylines that share an end (within 1 m) into as few chains as possible, starting from open ends.
