@@ -76,8 +76,8 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   const near = stops.map((s, i) => anchors[i].distanceTo(new THREE.Vector3(...s.cam)));
   const v = new THREE.Vector3();
 
-  // The strata (the closing chapter): the six era groups lift apart, layer i at i × gap × split, cut to a box over the Haram
-  // and the Holy Sepulchre; the later city sinks away, the lost buildings return in their own layers, each layer gets an ink
+  // The strata (the closing chapter): the six era groups lift apart, layer i at i × gap × split, the lower five cut to a box
+  // over the Haram and the Holy Sepulchre and the Ottoman one on top whole, with the full wall circuit; the later city sinks away, the lost buildings return in their own layers, each layer gets an ink
   // outline and its <li> as a label, and then all settle back to the city as it stands. Scrubbed over the chapter's scroll:
   // the camera lands at 0.15 (route.js `arrive`), split 0.1–0.5, hold, settle 0.75–1. The later city sinks as the camera
   // climbs (0–0.1) and returns last (0.9–1), after the lost buildings have gone, so the two never draw together (the phone's budget).
@@ -93,7 +93,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   // minaret fall outside the box.
   const BACK = phone ? new Set(['temple', 'holy-sepulchre']) : null;
   const HIDE = new Set(['nea', 'st-james', 'citadel', 'citadel-minaret', ...(phone ? ['st-mary-germans', 'christ-church'] : [])]);
-  // The box, x0 x1 z0 z1 in scene metres, as four planes every era and landmark material shares. Set up once and parked far
+  // The box, x0 x1 z0 z1 in scene metres, as four planes every era and landmark material below Ottoman shares. Set up once and parked far
   // out (a change in the number of planes would recompile every shader); tick() moves them in. The outlines aren't clipped:
   // they lie on the planes.
   const BOX = [-620, 250, -400, 320], edges = [-BOX[0], BOX[1], -BOX[2], BOX[3]];
@@ -102,7 +102,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   const clipTo = root => root.traverse(o => {
     for (const m of [].concat(o.material ?? [])) if (m.clippingPlanes !== planes) { m.clippingPlanes = planes; m.needsUpdate = true; }
   });
-  for (const era of eras) clipTo(groups[era]);
+  for (const era of eras) if (era !== 'ottoman') clipTo(groups[era]); // the top layer stands whole: the full wall circuit
   const [x0, x1, z0, z1] = BOX, ring = [];
   const edge = (ax, az, bx, bz) => {
     const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 15);
@@ -122,7 +122,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   story.tick = u => {
     const gap = (narrow.matches ? 120 : 90) * strata.split;
     strata.lost = Math.min(Math.max((gap - 60) / 15, 0), 1); // the lost buildings return once the layers are 60 m apart
-    eras.forEach((era, i) => { groups[era].position.y = i * gap; outlines[i].visible = !phone && strata.split > 0.02; });
+    eras.forEach((era, i) => { groups[era].position.y = i * gap; outlines[i].visible = !phone && strata.split > 0.02 && era !== 'ottoman'; });
     const k = Math.min(strata.split / 0.2, 1); // the box closes in from 1.5 km out as the split begins
     planes.forEach((p, j) => p.constant = strata.split > 0 ? edges[j] + (1 - k) * 1500 : 1e6);
     groups.later.userData.rise.value = laterRise.value * (1 - strata.sink);
@@ -142,7 +142,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
       if (HIDE.has(l.name)) l.group.visible = !split && (!l.until || l.sink.value > 0); // only these: herodian-street hides itself
       const state = strata.lost > 0 ? l.era : now; // as they start back, not halfway: two states at once would cost the phone 2 draw calls
       if (l.setEra && l.state !== state) { l.setEra(l.state = state); l.clipped = false; } // switches with setActive, as the recede does
-      if (!l.clipped) { clipTo(l.group); l.clipped = true; } // again after a switch, which may swap in a material not yet clipped
+      if (!l.clipped) { if (l.era !== 'ottoman') clipTo(l.group); l.clipped = true; } // again after a switch, which may swap in a material not yet clipped
     }
     // The opening card is off-centre, so the view is shifted to centre the camera's look in it, back to centred as it opens.
     const shift = 1 - (clip.tween?.progress() ?? 1);

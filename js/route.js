@@ -22,8 +22,9 @@ export const stops = [
   // The strata: the six layers split apart over the Haram and the Holy Sepulchre (story.js). No objects. The camera lands
   // 15 % into the chapter (`arrive`, read by main.js), as the split begins. Phones (`narrow`) arrive at and settle back to
   // a closer view from the south-east, which leaves the Citadel, Christ Church and St James out of frame (the phone's
-  // 100-call budget), and move out east to `split` as the layers part (main.js, by story.strata.split).
-  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], narrow: { cam: [400, 1150, 800], look: [-250, 850, -100], split: { cam: [1000, 1330, 300], look: [-180, 1150, -40] } }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6', elev: 7 } }, // Ottoman's sunset, kept
+  // 100-call budget). Both move out to their `split` as the layers part (main.js, by story.strata.split), high enough to
+  // see the whole Ottoman layer, wall circuit and all, from above.
+  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], split: { cam: [-220, 1400, 1000], look: [-220, 1010, -80] }, narrow: { cam: [400, 1150, 800], look: [-250, 850, -100], split: { cam: [1150, 2050, 1000], look: [-330, 1180, -120] } }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6', elev: 7 } }, // Ottoman's sunset, kept
 ];
 
 // The last stop (the strata) is a leg of its own: as a Catmull-Rom neighbour, its camera, high and far behind Ottoman's,

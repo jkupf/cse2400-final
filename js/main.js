@@ -37,10 +37,15 @@ if (!hasWebGL || reducedMotion) {
 
     // Phones take a stop's `narrow` camera where it has one (the strata's); rebuilt when the width crosses over.
     const narrow = matchMedia('(max-width: 40rem)');
-    let { path, look } = makeTour(stops, narrow.matches);
-    narrow.addEventListener('change', () => ({ path, look } = makeTour(stops, narrow.matches)));
-    // At the strata, phones move from their close view out to the split view as the layers part, and back as they settle.
-    const apart = stops.at(-1).narrow.split, apartCam = new THREE.Vector3(...apart.cam), apartLook = new THREE.Vector3(...apart.look);
+    // At the strata, the camera moves out to the split view as the layers part, and back as they settle.
+    let path, look, apartCam, apartLook;
+    const route = () => {
+      ({ path, look } = makeTour(stops, narrow.matches));
+      const last = stops.at(-1), apart = narrow.matches ? last.narrow.split : last.split;
+      apartCam = new THREE.Vector3(...apart.cam); apartLook = new THREE.Vector3(...apart.look);
+    };
+    route();
+    narrow.addEventListener('change', route);
     const tour = { t: 0 };
     const tween = gsap.to(tour, { t: 1, ease: 'none', scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 1 } });
 
@@ -67,7 +72,7 @@ if (!hasWebGL || reducedMotion) {
     renderer.setAnimationLoop(() => {
       const u = curveU(tour.t);
       if (!orbit?.enabled) {
-        const s = narrow.matches ? story.strata.split : 0;
+        const s = story.strata.split;
         camera.position.copy(path.getPoint(u)).lerp(apartCam, s);
         camera.lookAt(look.getPoint(u).lerp(apartLook, s));
       }
