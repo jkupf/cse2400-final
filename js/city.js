@@ -167,6 +167,24 @@ export async function buildCity(scene) {
     return geo;
   }
 
+  // The Haram ring spans about 710 to 755 m, so its platform is filled from the lowest corner up to the highest
+  // ground inside it (+1 m), or the hilltop pokes through. Buildings inside the ring start on that top.
+  // Sampled on a 5 m grid, tested against the ring.
+  const platform = (() => {
+    const f = osm.features.find((q) => q.properties.kind === 'haram');
+    const pts = f.geometry.coordinates[0].map(([lon, lat]) => project(lon, lat));
+    const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
+    const inside = (x, z) => pts.reduce((c, a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c;
+    }, false);
+    let top = -Infinity;
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 5) {
+      for (let z = Math.min(...zs); z <= Math.max(...zs); z += 5) if (inside(x, z)) top = Math.max(top, heightAt(x, z));
+    }
+    return { inside, top };
+  })();
+
   for (const { properties: p, geometry: g } of osm.features) {
     const era = eraOf.get(p.osm);
     if (p.kind === 'building') {
@@ -175,7 +193,10 @@ export async function buildCity(scene) {
       if (!fp) continue;
       const tagged = parseFloat(p.height), levels = parseFloat(p['building:levels']);
       const depth = heightOf.get(p.osm) ?? (tagged > 0 ? tagged : levels > 0 ? levels * 3.5 : 7 + hash(p.osm) % 6);
-      add(era || 'later', p, [[extrude(fp[0], fp[1], depth), fp[1]]]);
+      const cx = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[0], 0) / ring.length;
+      const cz = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[1], 0) / ring.length;
+      const base = platform.inside(cx, cz) ? Math.max(fp[1], platform.top + 1) : fp[1];
+      add(era || 'later', p, [[extrude(fp[0], base, depth), base]]);
     } else if (p.kind === 'gate') {
       if (g.type !== 'Polygon') continue; // shortcut: gate Points are skipped, they are hand-placed in Phase 4
       const fp = footprint(g.coordinates[0]);
@@ -197,21 +218,7 @@ export async function buildCity(scene) {
       if (boxes.length) add(era || 'ottoman', p, boxes);
     } else if (p.kind === 'haram') {
       const fp = footprint(g.coordinates[0]);
-      // The ring spans about 710 to 755 m, so fill from the lowest corner up to the highest ground inside it
-      // (+1 m), or the hilltop pokes through the platform. Sampled on a 5 m grid, tested against the ring.
-      if (fp) {
-        const pts = g.coordinates[0].map(([lon, lat]) => project(lon, lat));
-        const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
-        const inside = (x, z) => pts.reduce((c, a, i) => {
-          const b = pts[(i + 1) % pts.length];
-          return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c;
-        }, false);
-        let top = fp[1];
-        for (let x = Math.min(...xs); x <= Math.max(...xs); x += 5) {
-          for (let z = Math.min(...zs); z <= Math.max(...zs); z += 5) if (inside(x, z)) top = Math.max(top, heightAt(x, z));
-        }
-        add(era || 'herodian', p, [[extrude(fp[0], fp[1], top + 1 - fp[1]), fp[1]]]);
-      }
+      if (fp) add(era || 'herodian', p, [[extrude(fp[0], fp[1], platform.top + 1 - fp[1]), fp[1]]]);
     }
     // shortcut: streets are skipped, Phase 3 draws the route line instead
   }
