@@ -272,7 +272,9 @@
     "era": "ottoman",
     "name": "Christ Church",
     "note": "This Anglican church near Jaffa Gate was consecrated in 1849.",
-    "source": "https://en.wikipedia.org/wiki/Christ_Church,_Jerusalem"
+    "source": "https://en.wikipedia.org/wiki/Christ_Church,_Jerusalem",
+    "build": "hand",
+    "module": "christ-church"
   },
   {
     "osm": "way/29268902",
