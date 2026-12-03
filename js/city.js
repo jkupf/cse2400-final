@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { project, unproject } from './geo.js';
 import { dressFabric } from './fabric.js';
+import { buildWalls } from './walls.js';
 import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
@@ -191,9 +192,10 @@ export async function buildCity(scene) {
     record.pieces = pieces.map(([geo]) => geo);
     for (const [geo, base] of pieces) {
       geo.deleteAttribute('uv');
-      fill(geo, 'ground', base);
+      if (!geo.attributes.ground) fill(geo, 'ground', base);
       fill(geo, 'bid', bid);
-      fill(geo, 'mason', era === 'herodian' || props.kind !== 'building' ? 1 : 0); // large blocks for walls, gates and Herodian work
+      // Large blocks for walls, gates and Herodian work; the Haram's 1.1 m reused courses; or the piece's own (walls.js).
+      if (!geo.attributes.mason) fill(geo, 'mason', props.kind === 'haram' ? 2 : era === 'herodian' || props.kind !== 'building' ? 1 : 0);
       const edges = new THREE.EdgesGeometry(geo, 20);
       fill(edges, 'ground', base);
       parts[era].solids.push(geo);
@@ -236,7 +238,7 @@ export async function buildCity(scene) {
     return { inside, top };
   })();
 
-  const footprints = [], roofs = [], wallPoints = [];
+  const footprints = [], roofs = [], wallWays = [];
   for (const { properties: p, geometry: g } of osm.features) {
     const era = eraOf.get(p.osm);
     if (p.kind === 'building') {
@@ -263,27 +265,18 @@ export async function buildCity(scene) {
       const fp = footprint(g.coordinates[0]);
       if (fp) add(era || 'ottoman', p, [[extrude(fp[0], fp[1], 15), fp[1]]]);
     } else if (p.kind === 'wall') {
-      const pts = g.coordinates.map(([lon, lat]) => project(lon, lat));
-      wallPoints.push(...pts);
-      const boxes = [];
-      for (let i = 1; i < pts.length; i++) {
-        const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
-        const len = Math.hypot(bx - ax, bz - az);
-        if (len < 0.01) continue;
-        const mx = (ax + bx) / 2, mz = (az + bz) / 2, base = heightAt(mx, mz);
-        const box = new THREE.BoxGeometry(len, 12, 3).toNonIndexed(); // non-indexed to merge with the extrusions
-        box.translate(0, 6, 0);
-        box.rotateY(Math.atan2(-(bz - az), bx - ax));
-        box.translate(mx, base, mz);
-        boxes.push([box, base]);
-      }
-      if (boxes.length) add(era || 'ottoman', p, boxes);
+      wallWays.push(g.coordinates.map(([lon, lat]) => project(lon, lat)));
     } else if (p.kind === 'haram') {
       const fp = footprint(g.coordinates[0]);
       if (fp) add(era || 'herodian', p, [[extrude(fp[0], fp[1], platform.top + 1 - fp[1]), fp[1]]]);
     }
     // shortcut: streets are skipped, Phase 3 draws the route line instead
   }
+
+  const haramRing = osm.features.find(f => f.properties.kind === 'haram').geometry.coordinates[0].map(([lon, lat]) => project(lon, lat));
+  const walls = buildWalls(wallWays, haramRing, heightAt, platform.top + 1, project(35.22812, 31.77604)); // the Citadel, relation/136164
+  for (const [props, pieces] of walls.parts) add('ottoman', props, pieces);
+  const wallPoints = walls.chains.flat().map(p => [p.x, p.z]);
 
   // Ambient occlusion from crowding: count the building centres within 20 m (on a 20 m grid), baked per vertex.
   const records = Object.values(groups).flatMap(g => g.userData.buildings);
