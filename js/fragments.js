@@ -30,10 +30,11 @@ const MUSEUMS = {
   },
 };
 
-const dialog = document.getElementById('fragment');
-const picture = dialog.insertAdjacentElement('afterbegin', new Image()); // made here: valid HTML needs an <img> to have a src
+let dialog, picture; // found on first use: fragments.html has no dialog
 
 function show(f) {
+  dialog ??= document.getElementById('fragment');
+  picture ??= dialog.insertAdjacentElement('afterbegin', new Image()); // made here: valid HTML needs an <img> to have a src
   picture.src = f.image;
   picture.alt = f.title;
   dialog.querySelector('h2').textContent = f.title;
@@ -43,15 +44,21 @@ function show(f) {
   dialog.showModal();
 }
 
-export async function loadFragments() {
+// Every object in data/objects.json with its settled record, in the same order; shared with fragments.html.
+// allSettled: a museum that fails drops only its own cards.
+export async function fetchFragments() {
   const objects = await getJSON('data/objects.json');
-  // allSettled: a museum that fails drops only its own cards.
   const results = await Promise.allSettled(objects.map(async o => {
     const m = MUSEUMS[o.museum];
     const f = m.read(await getJSON(m.api(o.id)).catch(e => m.fallback ? m.fallback(o.id) : Promise.reject(e)));
     if (!f.image) throw new Error(`${o.museum} ${o.id}: no image`);
     return f;
   }));
+  return { objects, results };
+}
+
+export async function loadFragments() {
+  const { objects, results } = await fetchFragments();
   results.forEach((r, i) => {
     if (r.status === 'rejected') return console.warn(r.reason);
     const f = r.value;

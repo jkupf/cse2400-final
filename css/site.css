@@ -5,7 +5,28 @@ header, main, #map, footer { position: relative; z-index: 1; }
 [hidden] { display: none !important; }
 
 header, footer { padding: 3rem 1.5rem; text-align: center; }
-footer { padding-bottom: 12rem; } /* empty: a spacer that clears the fixed era timeline */
+footer { padding-bottom: 12rem; } /* clears the fixed era timeline */
+
+/* Links between the story, the fragments and the about page. */
+.pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; font-size: 0.95rem; }
+.pages a, .page main a { color: inherit; }
+html:not(.no-3d) footer .pages { width: fit-content; margin: 0 auto; padding: 0.5rem 1.25rem; background: rgb(233 225 208 / 0.88); border: 1px solid rgb(59 51 38 / 0.35); } /* over the city */
+
+/* fragments.html and about.html: the plain page (html.no-3d), with no timeline to clear. */
+.page header > p { max-width: 40rem; margin-inline: auto; }
+.page main { max-width: 60rem; margin: 0 auto; padding: 0 1.5rem; }
+.page main > section:not(.chapter) { max-width: 40rem; margin: 0 auto 2.5rem; }
+.page .chapter { padding: 2rem 0; }
+.page footer { padding-bottom: 3rem; }
+.status { font-size: 0.9rem; font-style: italic; }
+.objects { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.objects figure { box-sizing: border-box; height: 100%; margin: 0; padding: 0.75rem; border: 1px solid rgb(59 51 38 / 0.35); }
+.objects img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: rgb(59 51 38 / 0.08); } /* on a mat, never cropped, as in the story */
+.objects h3 { margin: 0.75rem 0 0.25rem; font-size: 1rem; line-height: 1.3; }
+@media (max-width: 40rem) { .objects { grid-template-columns: 1fr 1fr; gap: 0.75rem; } .objects figure { padding: 0.5rem; } }
+.objects p { margin: 0.25rem 0; font-size: 0.85rem; }
+.credits { padding-left: 1.2rem; font-size: 0.9rem; }
+.credits li { margin: 0.35rem 0; }
 
 .chapter { min-height: 150vh; padding: 2rem 1.5rem; }
 .card {
