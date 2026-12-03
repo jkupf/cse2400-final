@@ -26,7 +26,7 @@ function rng(seed) { // mulberry32
   };
 }
 
-function inside(pts, x, z) {
+export function inside(pts, x, z) {
   let c = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[j];
@@ -36,7 +36,7 @@ function inside(pts, x, z) {
 }
 
 // Convex hull (monotone chain), counter-clockwise in x, z, for the wall circuit.
-function hull(points) {
+export function hull(points) {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = list => list.reduce((h, q) => {
@@ -47,7 +47,7 @@ function hull(points) {
   return [...half(p).slice(0, -1), ...half(p.reverse()).slice(0, -1)];
 }
 
-function edgeDistance(pts, x, z) {
+export function edgeDistance(pts, x, z) {
   let d = Infinity;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [ax, az] = pts[j], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az;
@@ -57,14 +57,8 @@ function edgeDistance(pts, x, z) {
   return d;
 }
 
-// roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group; all: every building footprint (for party walls);
-// walls: the city wall's vertices, whose hull bounds the quarters.
-export function dressFabric(group, roofs, all, heightAt, walls) {
-  const circuit = hull(walls);
-  const rise = group.userData.rise;
-  const lists = { dome: [], tank: [], panel: [], window: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
-
-  // Footprints on a 40 m grid, to tell a street front from a party wall.
+// Whether a point is inside any of these footprints, through a 40 m grid.
+export function builtTest(all) {
   const cells = new Map(), key = (i, j) => i * 10007 + j;
   for (const pts of all) {
     const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
@@ -75,7 +69,17 @@ export function dressFabric(group, roofs, all, heightAt, walls) {
       }
     }
   }
-  const built = (x, z) => (cells.get(key(Math.floor(x / 40), Math.floor(z / 40))) ?? []).some(pts => inside(pts, x, z));
+  return (x, z) => (cells.get(key(Math.floor(x / 40), Math.floor(z / 40))) ?? []).some(pts => inside(pts, x, z));
+}
+
+// roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group; all: every building footprint (for party walls);
+// walls: the city wall's vertices, whose hull bounds the quarters.
+export function dressFabric(group, roofs, all, heightAt, walls) {
+  const circuit = hull(walls);
+  const rise = group.userData.rise;
+  const lists = { dome: [], tank: [], panel: [], window: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
+
+  const built = builtTest(all); // to tell a street front from a party wall
 
   for (const { pts, base, top, seed } of roofs) {
     const r = rng(seed);

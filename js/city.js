@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 import { project, unproject, UPPER_PLATFORM } from './geo.js';
 import { dressFabric } from './fabric.js';
+import { plantHills } from './flora.js';
 import { buildWalls, crenellate, darken, GATE_IDS } from './walls.js';
 import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps, stoneMaterials, stoneDefines } from './shading.js';
 
@@ -13,50 +15,70 @@ const ACCENT = { herodian: 'red', byzantine: 'gold', 'early-islamic': 'gold', cr
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
 
-// The bare Judean hills: terra rossa and dry grass on the flats, limestone on steep ground, scrub and olives in
-// patches, all procedural at the large scale. Close up, once loadStone has filled groundMaps, a CC0 dry-ground photo
-// texture (GROUND_TEX, plus GROUND_NOR on desktop) gives the grain, sampled at two scales so its repeat doesn't show.
-const groundMaps = { uGroundCol: { value: null }, uGroundNor: { value: null } };
+// The bare Judean hills: terra rossa and dry grass on the flats, cream limestone breaking through in hard-edged
+// pavements (more on steep ground), garrigue scrub in patches, all procedural at the large scale. Close up, once
+// loadStone has filled groundMaps, two CC0 photo textures give the grain: gravelly soil, and bedded rock on the
+// outcrops (GROUND_TEX, plus GROUND_NOR on desktop). Each is sampled through untile() so its repeat doesn't show.
+const groundMaps = { uGroundCol: { value: null }, uGroundNor: { value: null }, uRockCol: { value: null }, uRockNor: { value: null } };
 const TERRAIN_PARS = /* glsl */ `
 varying vec3 vWorld, vNormalW;
-uniform sampler2D uGroundCol, uGroundNor;
+uniform sampler2D uGroundCol, uGroundNor, uRockCol, uRockNor;
 ${NOISE}
 float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
   for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; }
   return s;
 }
+// Inigo Quilez's "texture repetition", technique 3: a slow noise index l picks two whole-texture offsets (xy, zw), and
+// the fetches blend between them by fract(l), sharing one set of derivatives so mip selection never seams.
+vec4 untile(float l) { float i = floor(l); return vec4(sin(vec2(3.0, 7.0) * i), sin(vec2(3.0, 7.0) * (i + 1.0))); }
 `;
 const TERRAIN_COLOR = /* glsl */ `
   vec2 q = vWorld.xz;
   float grade = sqrt(max(1.0 - vNormalW.y * vNormalW.y, 0.0)); // sine of the slope angle
   float fine = fbm(q / 9.0); // no smaller noise: it minifies into a blocky grid; the texture brings the grain
-  // Outcrops: pavements of bedrock, more of them the steeper the ground.
-  float rocky = smoothstep(0.48, 0.58, fbm(q / 14.0) + grade * 0.9 - 0.2);
-  vec3 c = mix(vec3(0.62, 0.50, 0.38), vec3(0.68, 0.62, 0.47), smoothstep(0.35, 0.65, fbm(q / 120.0))); // terra rossa to dry grass
-  c = mix(c, vec3(0.63, 0.61, 0.55) * (0.85 + 0.3 * fbm(q / 5.0)), rocky); // grey weathered limestone
-  float bush = smoothstep(0.6, 0.78, fbm(q / 2.0 + 5.0)) * smoothstep(0.35, 0.65, fbm(q / 90.0 + 9.0)) * (1.0 - rocky);
-  c = mix(c, vec3(0.40, 0.41, 0.30), bush * 0.6); // scrub and olive trees
+  // Outcrops: pavements of bedrock with hard edges, more of them the steeper the ground, in clusters of small ones.
+  float rockField = fbm(q / 14.0) * 0.7 + fbm(q / 4.0 + 7.0) * 0.3 + grade * 0.9 - 0.2;
+#ifdef GROUND_TEX
+  // Plan mapping, v running north as on the stone roofs, so the normal map keeps its handedness. Soil repeats every
+  // 4 m, rock every 3 m (turned); detail is taken around each texture's own average, so the tone stays ours.
+  vec2 pl = vec2(q.x, -q.y), sU = pl / 4.0, rU = mat2(0.8, 0.6, -0.6, 0.8) * pl / 3.0;
+  vec2 sDx = dFdx(sU), sDy = dFdy(sU), rDx = dFdx(rU), rDy = dFdy(rU);
+  float sL = vnoise(sU / 2.7) * 8.0, rL = vnoise(rU / 2.3 + 3.0) * 8.0;
+  vec4 sO = untile(sL), rO = untile(rL);
+  vec3 sA = textureGrad(uGroundCol, sU + sO.xy, sDx, sDy).rgb, sB = textureGrad(uGroundCol, sU + sO.zw, sDx, sDy).rgb;
+  vec3 rA = textureGrad(uRockCol, rU + rO.xy, rDx, rDy).rgb, rB = textureGrad(uRockCol, rU + rO.zw, rDx, rDy).rgb;
+  float sW = smoothstep(0.2, 0.8, fract(sL) - 0.1 * dot(sA - sB, vec3(1))), rW = smoothstep(0.2, 0.8, fract(rL) - 0.1 * dot(rA - rB, vec3(1)));
+  vec3 sAvg = textureLod(uGroundCol, vec2(0.5), 20.0).rgb, rAvg = textureLod(uRockCol, vec2(0.5), 20.0).rgb;
+  vec3 sDet = mix(sA, sB, sW) / max(sAvg, vec3(0.02)), rDet = mix(rA, rB, rW) / max(rAvg, vec3(0.02));
+  // Far off, each repeat shrinks to a few pixels, so the detail fades as it shrinks.
+  float gK = 1.0 - smoothstep(0.03, 0.15, max(length(rDx), length(rDy)));
+  rockField += (dot(rDet, vec3(1.0 / 3.0)) - 1.0) * 0.12 * gK; // outcrop edges break along the rock's own cracks
+#endif
+  float rocky = smoothstep(0.56, 0.58, rockField);
+  float north = smoothstep(-0.05, 0.25, -vNormalW.z); // north-facing slopes keep their moisture: greener, more scrub
+  vec3 grass = mix(vec3(0.72, 0.64, 0.46), vec3(0.58, 0.60, 0.40), 0.3 + 0.4 * north); // dry grass, greening north
+  vec3 c = mix(vec3(0.60, 0.44, 0.32), grass, smoothstep(0.35, 0.65, fbm(q / 120.0))); // terra rossa to grass
+  // Limestone, warmed toward cream: a neutral grey reads violet under the lavender dawn fill.
+  c = mix(c, vec3(0.72, 0.67, 0.56) * (0.85 + 0.3 * fbm(q / 5.0)), rocky);
+  float bush = smoothstep(0.6 - 0.12 * north, 0.78 - 0.12 * north, fbm(q / 2.0 + 5.0)) * smoothstep(0.3, 0.6, fbm(q / 90.0 + 9.0)) * (1.0 - rocky);
+  c = mix(c, vec3(0.30, 0.36, 0.22), bush * 0.7); // batha and garrigue scrub (the trees are flora.js's)
   c *= 0.85 + 0.3 * fine;
   diffuseColor.rgb = pow(c, vec3(2.2)); // the colours above are sRGB; lighting works in linear
   float relief = (fine - 0.5) * 0.6 + bush * 0.2; // height for the bump
 #ifdef GROUND_TEX
-  // Plan mapping, v running north as on the stone roofs, so the normal map keeps its handedness. Repeats 3.1 m and
-  // 11.3 m, the larger one turned, averaged; detail is taken around the texture's own average, so the tone stays ours.
-  vec2 gA = vec2(q.x, -q.y) / 3.1, gB = mat2(0.8, 0.6, -0.6, 0.8) * vec2(q.x, -q.y) / 11.3;
-  vec2 gAx = dFdx(gA), gAy = dFdy(gA), gBx = dFdx(gB), gBy = dFdy(gB);
-  vec3 gAvg = textureLod(uGroundCol, vec2(0.5), 20.0).rgb;
-  vec3 gCol = 0.5 * (textureGrad(uGroundCol, gA, gAx, gAy).rgb + textureGrad(uGroundCol, gB, gBx, gBy).rgb);
-  // Far off, the repeat shrinks to a few pixels and lines up into a grid, so the detail fades as it shrinks.
-  float gK = (1.0 - smoothstep(0.02, 0.12, max(length(gAx), length(gAy)))) * (1.0 - 0.4 * rocky);
-  diffuseColor.rgb *= mix(vec3(1), gCol / max(gAvg, vec3(0.02)), gK);
+  // The rock's detail at 1.5× contrast: pale limestone needs it to show its bedding and cracks.
+  diffuseColor.rgb *= mix(vec3(1), mix(sDet, pow(rDet, vec3(1.5)), rocky), gK);
 #endif
 `;
 const TERRAIN_BUMP = /* glsl */ `
 #ifdef GROUND_NOR
-  { // the texture's GL normal in the plan frame above (tangent east, bitangent north), bent onto the ground
+  { // the textures' GL normals in the plan frame above (tangent east, bitangent north), bent onto the ground
     vec3 gN = normalize(vNormalW), gT = normalize(vec3(1, 0, 0) - gN * gN.x), gB2 = normalize(vec3(0, 0, -1) + gN * gN.z);
-    vec3 gTex = 0.5 * (textureGrad(uGroundNor, gA, gAx, gAy).rgb + textureGrad(uGroundNor, gB, gBx, gBy).rgb) * 2.0 - 1.0;
+    vec3 sN = mix(textureGrad(uGroundNor, sU + sO.xy, sDx, sDy).rgb, textureGrad(uGroundNor, sU + sO.zw, sDx, sDy).rgb, sW);
+    vec3 rN = mix(textureGrad(uRockNor, rU + rO.xy, rDx, rDy).rgb, textureGrad(uRockNor, rU + rO.zw, rDx, rDy).rgb, rW);
+    vec2 rR = mat2(0.8, -0.6, 0.6, 0.8) * (rN.xy * 2.0 - 1.0); // undo the rock's turn, so its slopes point the right way
+    vec3 gTex = mix(sN * 2.0 - 1.0, vec3(rR, rN.z * 2.0 - 1.0), rocky);
     gTex.xy *= gK;
     normal = normalize(mat3(viewMatrix) * mat3(gT, gB2, gN) * normalize(gTex));
   }
@@ -125,11 +147,11 @@ let plaster, terrainMaterial; // the domes' and the ground's materials, for load
 export async function loadStone() {
   const phone = matchMedia('(pointer: coarse)').matches;
   const loader = new THREE.TextureLoader();
-  const sets = { Brick: 'bricks', Block: 'blocks', Tile: 'tiles', Plaster: 'plaster', Ground: 'ground' };
+  const sets = { Brick: 'bricks', Block: 'blocks', Tile: 'tiles', Plaster: 'plaster', Ground: 'ground', Rock: 'rock' };
   const maps = phone ? { Col: 'col', Arm: 'arm' } : { Col: 'col', Nor: 'nor', Arm: 'arm' };
-  // The plaster's colour map is a dark tan, so the whitewashed domes take only its relief; the ground is fully rough
-  // already, so it takes no arm map.
-  const skip = { Plaster: 'Col', Ground: 'Arm' };
+  // The plaster's colour map is a dark tan, so the whitewashed domes take only its relief; the ground and its rock are
+  // fully rough already, so they take no arm map.
+  const skip = { Plaster: 'Col', Ground: 'Arm', Rock: 'Arm' };
   const jobs = Object.entries(sets).flatMap(([set, file]) => Object.entries(maps).filter(([map]) => skip[set] !== map).map(async ([map, suffix]) => {
     const tex = await loader.loadAsync(`assets/tex/${file}_${suffix}_${phone ? '512' : '1k'}.jpg`);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -365,6 +387,7 @@ export async function buildCity(scene) {
   for (const [props, geo] of walls.openings) (dark[eraOf.get(props.osm) ?? 'ottoman'] ??= []).push(geo);
   for (const [era, geos] of Object.entries(dark)) darken(groups[era], geos);
   plaster = dressFabric(groups.later, roofs, footprints, heightAt, wallPoints);
+  plantHills(scene, heightAt, [x0, z0, x1, z1], wallPoints, footprints);
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
   scene.background = new THREE.Color(HAZE);
@@ -375,7 +398,23 @@ export async function buildCity(scene) {
   // Its two shadow cascades fit themselves to the camera's view.
   const sun = new SunLight(0xffe6c4, 2.6);
   sun.position.set(0.6, 0.6, 0.5);
-  scene.add(sky, sun);
+  // The sky: three's Preetham scattering with its own clouds, in dusty Levant air with sparse fair-weather cumulus.
+  // story.js sets its sun (the light's azimuth, at each stop's own sky elevation). Below about 12° it fades into the
+  // haze (a fifth of it everywhere, for a dusty pale sky), mixed where three mixes fog and in the fog's colour,
+  // converted to the output space as three converts it, so the horizon never shows a seam.
+  // scene.background stays as the colour behind it for the frame before it draws.
+  const dome = new Sky();
+  Object.assign(dome.material.uniforms, { uHaze: { value: scene.fog.color } });
+  for (const [k, v] of Object.entries({ turbidity: 8, rayleigh: 1.5, mieCoefficient: 0.005, mieDirectionalG: 0.8, cloudCoverage: 0.25 })) dome.material.uniforms[k].value = v;
+  const fs = dome.material.fragmentShader, end = '#include <colorspace_fragment>';
+  if (!fs.includes(end)) throw new Error('sky shader: no colorspace_fragment'); // a missed patch would leave a seam at the horizon
+  dome.material.fragmentShader = fs.replace('void main', 'uniform vec3 uHaze;\nvoid main')
+    .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * 2.0, 1.0 );') // tuned for ACES at 0.5; we're neutral at 1
+    .replace(end, `${end}\ngl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(uHaze, 1.0)).rgb, max(1.0 - smoothstep(0.0, 0.2, direction.y), 0.2));`);
+  dome.scale.setScalar(4000); // the shader puts it on the far plane anyway; this keeps the box round the camera
+  dome.frustumCulled = false;
+  dome.onBeforeRender = (r, s, camera) => { dome.position.copy(camera.position); dome.updateMatrixWorld(); };
+  scene.add(sky, sun, dome);
   if (matchMedia('(pointer: fine)').matches) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); // per cascade
@@ -426,5 +465,5 @@ export async function buildCity(scene) {
     }));
   }
 
-  return { groups, heightAt, sun, sky, landmarks: placed, loadLandmarks };
+  return { groups, heightAt, sun, sky, dome, landmarks: placed, loadLandmarks };
 }

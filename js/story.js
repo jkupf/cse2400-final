@@ -1,6 +1,6 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, landmarks, heightAt }) {
+export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, heightAt }) {
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id).filter(id => id !== 'strata'); // eras[j] is chapter j + 1; the strata closes, no era of its own
 
@@ -68,7 +68,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   // The light: the sun swings between the two stops around u, at a fixed distance so its shadow camera stays valid,
   // and the fill and haze shift with it so the whole scene changes tone.
   const C = c => new THREE.Color(c);
-  const suns = stops.map(({ sun: s }) => ({ dir: new THREE.Vector3(...s.dir).normalize(), color: C(s.color), intensity: s.intensity, sky: C(s.sky), ground: C(s.ground), fill: s.fill, haze: C(s.haze) }));
+  const suns = stops.map(({ sun: s }) => ({ dir: new THREE.Vector3(...s.dir).normalize(), color: C(s.color), intensity: s.intensity, sky: C(s.sky), ground: C(s.ground), fill: s.fill, haze: C(s.haze), elev: s.elev }));
   const dir = new THREE.Vector3();
   // The objects: each chapter's list hangs at its landmark, at full size when the camera is at its stop.
   const lists = chapters.map(el => el.querySelector('.fragments'));
@@ -181,6 +181,9 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     scene.environmentIntensity = fill * 0.45; // the noon image has its own sun, which would light the ground twice
     scene.environmentRotation.y = Math.atan2(dir.x, dir.z);
     scene.fog.color.copy(scene.background.lerpColors(a.haze, b.haze, f));
+    // The sky's sun: the light's azimuth, at the stop's sky elevation, so dawn and sunset skies read as such.
+    const elev = THREE.MathUtils.degToRad(a.elev + (b.elev - a.elev) * f);
+    dome.material.uniforms.sunPosition.value.set(dir.x, 0, dir.z).normalize().multiplyScalar(Math.cos(elev)).setY(Math.sin(elev));
   };
 
   return story;

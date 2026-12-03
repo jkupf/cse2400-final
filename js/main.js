@@ -28,8 +28,8 @@ if (!hasWebGL || reducedMotion) {
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
     const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
-    const { groups, sun, sky, landmarks, loadLandmarks, heightAt } = await buildCity(scene);
-    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, landmarks, heightAt });
+    const { groups, sun, sky, dome, landmarks, loadLandmarks, heightAt } = await buildCity(scene);
+    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, heightAt });
 
     const dialog = document.getElementById('fragment');
     dialog.addEventListener('toggle', e => e.newState === 'open' ? lenis.stop() : lenis.start());
@@ -63,7 +63,7 @@ if (!hasWebGL || reducedMotion) {
     };
 
     let orbit = null;
-    const debug = { renderer, camera, scene, tour, groups, lenis, sun, sky, story, landmarks };
+    const debug = { renderer, camera, scene, tour, groups, lenis, sun, sky, dome, story, landmarks };
     renderer.setAnimationLoop(() => {
       const u = curveU(tour.t);
       if (!orbit?.enabled) {

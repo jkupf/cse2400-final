@@ -8,20 +8,22 @@ import * as THREE from 'three';
 // sun: a day passing over the chapters, from violet pre-dawn through rose sunrise, white noon and amber afternoon, to an
 // orange sunset in the west. The opening and Herodian suns come from the south-west instead of the east, so the Western
 // Wall the caption names is lit. dir is where the light comes from (+x east, +z south); color and intensity are the sun,
-// sky, ground and fill the hemisphere light that tints the shadows, and haze the fog and sky (kept pale so captions read).
+// sky, ground and fill the hemisphere light that tints the shadows, and haze the fog and the sky's horizon (kept pale so
+// captions read). elev is the sky's own sun height in degrees (its azimuth is dir's): the light's suns sit higher than
+// a real dawn or sunset, so that the scene stays lit, and the sky would otherwise read as mid-morning.
 export const stops = [
-  { id: 'opening', cam: [-170, 762, 99], look: [-106, 752, 82], sun: { dir: [-0.6, 0.5, 0.4], color: '#ffb48c', intensity: 1.2, sky: '#c9cbe6', ground: '#a89070', fill: 1.1, haze: '#e9e1d0' } }, // the Western Wall from its street
-  { id: 'herodian', cam: [-330, 860, 330], look: [-85, 749, 155], card: [-206, 752, 241], sun: { dir: [-0.6, 0.45, 0.65], color: '#ff9f78', intensity: 2.3, sky: '#c4c4e4', ground: '#9a7a60', fill: 0.6, haze: '#eed9cc' } }, // Western Wall, from the plaza
-  { id: 'byzantine', cam: [-780, 890, 300], look: [-500, 772, 60], card: [-663, 804, 199], sun: { dir: [0.6, 0.8, 0.5], color: '#ffd9a8', intensity: 2.2, sky: '#d6e2f2', ground: '#b49a74', fill: 0.7, haze: '#ede2cc' } }, // Holy Sepulchre
-  { id: 'early-islamic', cam: [-180, 850, 200], look: [0, 757, 0], card: [-10, 759, 50], sun: { dir: [0.15, 1, 0.35], color: '#fff8ee', intensity: 2.3, sky: '#d8e8ff', ground: '#c4b08c', fill: 0.8, haze: '#e6e6e0' } }, // Dome of the Rock
-  { id: 'crusader', cam: [180, 880, -600], look: [-168, 768, -118], card: [35, 747, -412], sun: { dir: [-0.3, 0.9, 0.4], color: '#fff0dc', intensity: 2.2, sky: '#cfdcf0', ground: '#b8a080', fill: 0.7, haze: '#e8e3d6' } }, // the Haram, St Anne's in front, the Holy Sepulchre behind
-  { id: 'mamluk', cam: [-10, 800, 60], look: [-147, 762, 18], card: [-62, 764, 41], sun: { dir: [-0.3, 0.7, 0.8], color: '#ffc070', intensity: 2.4, sky: '#d8c8d8', ground: '#a88058', fill: 0.6, haze: '#efdcc0' } }, // the western riwaq, madrasas and Ghawanima minaret
-  { id: 'ottoman', cam: [-485, 800, -660], look: [-470, 786, -100], card: [-482, 767, -547], sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Damascus Gate at eye level, the walls to both sides
+  { id: 'opening', cam: [-170, 762, 99], look: [-106, 752, 82], sun: { dir: [-0.6, 0.5, 0.4], color: '#ffb48c', intensity: 1.2, sky: '#c9cbe6', ground: '#a89070', fill: 1.1, haze: '#e9e1d0', elev: 6 } }, // the Western Wall from its street
+  { id: 'herodian', cam: [-330, 860, 330], look: [-85, 749, 155], card: [-206, 752, 241], sun: { dir: [-0.6, 0.45, 0.65], color: '#ff9f78', intensity: 2.3, sky: '#c4c4e4', ground: '#9a7a60', fill: 0.6, haze: '#eed9cc', elev: 9 } }, // Western Wall, from the plaza
+  { id: 'byzantine', cam: [-780, 890, 300], look: [-500, 772, 60], card: [-663, 804, 199], sun: { dir: [0.6, 0.8, 0.5], color: '#ffd9a8', intensity: 2.2, sky: '#d6e2f2', ground: '#b49a74', fill: 0.7, haze: '#ede2cc', elev: 35 } }, // Holy Sepulchre
+  { id: 'early-islamic', cam: [-180, 850, 200], look: [0, 757, 0], card: [-10, 759, 50], sun: { dir: [0.15, 1, 0.35], color: '#fff8ee', intensity: 2.3, sky: '#d8e8ff', ground: '#c4b08c', fill: 0.8, haze: '#e6e6e0', elev: 65 } }, // Dome of the Rock
+  { id: 'crusader', cam: [180, 880, -600], look: [-168, 768, -118], card: [35, 747, -412], sun: { dir: [-0.3, 0.9, 0.4], color: '#fff0dc', intensity: 2.2, sky: '#cfdcf0', ground: '#b8a080', fill: 0.7, haze: '#e8e3d6', elev: 55 } }, // the Haram, St Anne's in front, the Holy Sepulchre behind
+  { id: 'mamluk', cam: [-10, 800, 60], look: [-147, 762, 18], card: [-62, 764, 41], sun: { dir: [-0.3, 0.7, 0.8], color: '#ffc070', intensity: 2.4, sky: '#d8c8d8', ground: '#a88058', fill: 0.6, haze: '#efdcc0', elev: 25 } }, // the western riwaq, madrasas and Ghawanima minaret
+  { id: 'ottoman', cam: [-485, 800, -660], look: [-470, 786, -100], card: [-482, 767, -547], sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6', elev: 7 } }, // Damascus Gate at eye level, the walls to both sides
   // The strata: the six layers split apart over the Haram and the Holy Sepulchre (story.js). No objects. The camera lands
   // 15 % into the chapter (`arrive`, read by main.js), as the split begins. Phones (`narrow`) arrive at and settle back to
   // a closer view from the south-east, which leaves the Citadel, Christ Church and St James out of frame (the phone's
   // 100-call budget), and move out east to `split` as the layers part (main.js, by story.strata.split).
-  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], narrow: { cam: [400, 1150, 800], look: [-250, 850, -100], split: { cam: [1000, 1330, 300], look: [-180, 1150, -40] } }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6' } }, // Ottoman's sunset, kept
+  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], narrow: { cam: [400, 1150, 800], look: [-250, 850, -100], split: { cam: [1000, 1330, 300], look: [-180, 1150, -40] } }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6', elev: 7 } }, // Ottoman's sunset, kept
 ];
 
 // The last stop (the strata) is a leg of its own: as a Catmull-Rom neighbour, its camera, high and far behind Ottoman's,
