@@ -21,7 +21,7 @@ if (!hasWebGL || reducedMotion) {
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.toneMapping = THREE.NeutralToneMapping; // keeps the era colours closest to their palette
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
-    const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 2, 6000);
+    const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
     const { groups, sun, sky } = await buildCity(scene);
     const story = initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky });
