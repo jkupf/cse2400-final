@@ -286,6 +286,14 @@
     "module": "redeemer"
   },
   {
+    "osm": "way/375040918",
+    "era": "ottoman",
+    "name": "Church of the Redeemer, bell tower",
+    "note": "The bell tower, mapped as a part inside the church's outline; the hand-built church's tower replaces it.",
+    "source": "https://www.openstreetmap.org/way/375040918",
+    "build": "hand"
+  },
+  {
     "osm": "way/616186088",
     "era": "ottoman",
     "name": "Damascus Gate / Bab al-Amud",
@@ -312,8 +320,10 @@
     "osm": "way/45081545",
     "era": "ottoman",
     "name": "Hurva Synagogue",
-    "note": "The domed synagogue begun in 1864 was destroyed in 1948; the standing building is a 2010 reconstruction of the 1864 design.",
-    "source": "https://en.wikipedia.org/wiki/Hurva_Synagogue"
+    "note": "The domed synagogue dedicated in 1864 was destroyed in 1948; the standing building is a 2010 reconstruction of the 1864 design.",
+    "source": "https://en.wikipedia.org/wiki/Hurva_Synagogue",
+    "build": "hand",
+    "module": "hurva"
   },
   {
     "osm": "node/561157424",
@@ -525,14 +535,6 @@
     "name": "Western portico (riwaq), OSM sliver",
     "note": "A thin 4-storey OSM outline along the riwaq's back wall; the hand-built western portico (riwaq.js) stands here instead.",
     "source": "https://www.openstreetmap.org/relation/3865714",
-    "build": "hand"
-  },
-  {
-    "osm": "way/375040918",
-    "era": "ottoman",
-    "name": "Church of the Redeemer, bell tower",
-    "note": "The bell tower, mapped as a part inside the church's outline; the hand-built church's tower replaces it.",
-    "source": "https://www.openstreetmap.org/way/375040918",
     "build": "hand"
   }
 ]
