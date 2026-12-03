@@ -316,8 +316,10 @@ export async function buildCity(scene) {
   for (const [name, group] of Object.entries(groups)) {
     const { solids, edges } = parts[name];
     scene.add(group);
-    if (!solids.length) continue; // an era with no landmarks yet keeps its empty group and rise holder
-    const geo = mergeGeometries(solids), lines = mergeGeometries(edges);
+    // An era whose landmarks are all hand-built still gets its stone mesh and lines, empty, so the modules land after
+    // children 0 and 1, which story.js reads.
+    const none = () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+    const geo = solids.length ? mergeGeometries(solids) : none(), lines = solids.length ? mergeGeometries(edges) : none();
     if (!geo || !lines) throw new Error(`could not merge the ${name} group`);
     const rise = group.userData.rise;
     const color = name === 'later' ? limestone.clone() : new THREE.Color('#d9c8b1').lerp(new THREE.Color(css(`--${name}-${ACCENT[name]}`)), 0.12);
@@ -332,7 +334,9 @@ export async function buildCity(scene) {
     mesh.castShadow = mesh.receiveShadow = true;
     const ink = new THREE.LineBasicMaterial({ color: css(`--${name}-ink`) || css('--herodian-ink'), transparent: true, opacity: 0.35 });
     ink.onBeforeCompile = riseChunk(rise);
-    group.add(mesh, new THREE.LineSegments(lines, ink));
+    const ruled = new THREE.LineSegments(lines, ink);
+    if (!solids.length) mesh.frustumCulled = ruled.frustumCulled = false; // nothing to bound; with no vertices nothing draws
+    group.add(mesh, ruled);
   }
 
   crenellate(groups.ottoman, walls.merlons, groups.ottoman.userData.buildings.findIndex(b => b.osm === 'hand/walls'));
@@ -378,8 +382,7 @@ export async function buildCity(scene) {
         const out = await build(makeKit({ rise, heightAt, platformTop: platform.top + 1, project }));
         const era = out.era ?? row.era, until = out.until ?? row.until, g = groups[era];
         if (!g) throw new Error(`unknown era ${era}`);
-        // shortcut: assumes the era group already has its stone mesh and lines (children 0 and 1, which story.js
-        // reads); true while every era keeps an OSM landmark. Otherwise this group would become children[0].
+        // After the era group's stone mesh and lines (children 0 and 1, which story.js reads; empty if it has no OSM ones).
         eraRise = g.userData.rise;
         const [x, z] = project(...out.anchor);
         out.group.position.set(x, out.base ?? (platform.inside(x, z) ? Math.max(heightAt(x, z), platform.floor(x, z)) : heightAt(x, z)), z); // on the Haram, its platform (or the upper one), as for the OSM buildings
