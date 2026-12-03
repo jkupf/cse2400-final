@@ -5,14 +5,20 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
   const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
 
   // The opening: the scene starts as a framed card beside the opening text and grows to fill the page.
+  // `clip` is where tick() centres the camera's look in that card (its visible part, above the era timeline), and its tween.
+  // On phones the header pushes the opening text over the card's top at first, so the look sits low in it.
+  const clip = { tween: null, x: 0.5, y: 0.5 };
   gsap.matchMedia().add({ narrow: '(max-width: 40rem)', wide: 'not (max-width: 40rem)' }, ({ conditions }) => {
-    gsap.fromTo('#scene', { clipPath: conditions.narrow ? 'inset(45% 6% 4% 6%)' : 'inset(30% 6% 6% 42%)' },
+    Object.assign(clip, conditions.narrow ? { x: 0.5, y: 0.76 } : { x: 0.68, y: 0.59 });
+    clip.tween = gsap.fromTo('#scene', { clipPath: conditions.narrow ? 'inset(45% 6% 4% 6%)' : 'inset(30% 6% 6% 42%)' },
       { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: { trigger: '#opening', start: 'top top', end: 'bottom bottom', scrub: 1 } });
   });
 
   // Each era rises as its chapter arrives and finishes as the camera lands. The later city fabric rises with Ottoman.
+  // Herodian is the base layer: it stands from the top of the page, since the opening looks at one of its stones.
   for (const g of Object.values(groups)) g.userData.rise.value = 0;
-  for (const era of eras) {
+  groups.herodian.userData.rise.value = 1;
+  for (const era of eras.filter(e => e !== 'herodian')) {
     const rises = era === 'ottoman' ? [groups.ottoman.userData.rise, groups.later.userData.rise] : groups[era].userData.rise;
     gsap.fromTo(rises, { value: 0 }, { value: 1, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
   }
@@ -64,7 +70,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
   const dir = new THREE.Vector3();
   // The objects: each chapter's list hangs at its landmark, at full size when the camera is at its stop.
   const lists = chapters.map(el => el.querySelector('.fragments'));
-  const anchors = stops.map(s => new THREE.Vector3(...s.look));
+  const anchors = stops.map(s => new THREE.Vector3(...(s.card ?? s.look)));
   const near = stops.map((s, i) => anchors[i].distanceTo(new THREE.Vector3(...s.cam)));
   const v = new THREE.Vector3();
 
@@ -82,6 +88,10 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, st
       if (l.until) l.group.visible = (l.sink.value = sinks[l.until]?.value ?? 1) > 0; // a sunk landmark isn't drawn at all
       if (l.setEra && l.state !== id) l.setEra(l.state = id); // switches with setActive, as the recede does
     }
+    // The opening card is off-centre, so the view is shifted to centre the camera's look in it, back to centred as it opens.
+    const shift = 1 - (clip.tween?.progress() ?? 1);
+    if (shift > 0) camera.setViewOffset(innerWidth, innerHeight, (0.5 - clip.x) * shift * innerWidth, (0.5 - clip.y) * shift * innerHeight, innerWidth, innerHeight);
+    else if (camera.view?.enabled) camera.clearViewOffset();
     camera.updateMatrixWorld(); // project with this frame's camera, not the last render's
     lists.forEach((ul, i) => {
       if (!ul) return; // the opening has no objects

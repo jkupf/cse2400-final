@@ -9,6 +9,11 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!hasWebGL || reducedMotion) {
   document.documentElement.classList.add('no-3d');
 } else {
+  // The opening looks at a stone of herodian-walls.js, which loads after the first frame, so the scene stays hidden until
+  // that module has arrived, or for 4 s after the first frame at most: a slow or failed module never leaves it blank.
+  const canvas = document.getElementById('scene');
+  canvas.style.opacity = 0;
+  const reveal = () => { canvas.style.opacity = ''; };
   try {
     const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity, loadStone }, { stops, makeTour }, { initStory }] = await Promise.all([
       import('lenis'), import('gsap'), import('gsap/ScrollTrigger'), import('three'), import('./city.js'), import('./route.js'), import('./story.js'),
@@ -16,7 +21,7 @@ if (!hasWebGL || reducedMotion) {
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis(); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
 
-    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2)); // fill rate is the phone's limit
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.toneMapping = THREE.NeutralToneMapping; // keeps the era colours closest to their palette
@@ -58,6 +63,7 @@ if (!hasWebGL || reducedMotion) {
       }
       story.tick(u);
       renderer.render(scene, camera);
+      if (canvas.style.opacity && landmarks.some(l => l.name === 'herodian-walls')) reveal();
       debug.firstFrame ??= performance.now();
     });
 
@@ -73,7 +79,8 @@ if (!hasWebGL || reducedMotion) {
       })
       .catch(console.error));
     requestAnimationFrame(() => loadStone().catch(console.error)); // the stone textures, the same way
-    requestAnimationFrame(() => loadLandmarks().catch(console.error)); // the hand-built landmarks; a failed one is skipped
+    requestAnimationFrame(() => loadLandmarks().catch(console.error).finally(reveal)); // the hand-built landmarks; a failed one is skipped
+    requestAnimationFrame(() => setTimeout(reveal, 4000));
 
     addEventListener('resize', () => {
       renderer.setSize(innerWidth, innerHeight, false);
