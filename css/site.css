@@ -4,7 +4,7 @@ body { margin: 0; background: #e9e1d0; color: #3b3326; font: 18px/1.5 Georgia, s
 header, main, footer { position: relative; z-index: 1; }
 
 header, footer { padding: 3rem 1.5rem; text-align: center; }
-footer { padding-bottom: 10rem; } /* clears the fixed era pill */
+footer { padding-bottom: 12rem; } /* clears the fixed era timeline */
 
 .chapter { min-height: 150vh; padding: 2rem 1.5rem; }
 .card {
@@ -48,16 +48,53 @@ html:not(.no-3d) .fragments { --at: 1rem, -50%; position: fixed; left: 0; top: 0
 #fragment a { color: inherit; }
 html:has(#fragment[open]) { overflow: hidden; } /* the backdrop would otherwise pass wheel scrolls to the page */
 
-/* The 01–06 timeline, fixed over the bottom of the scene. */
+/* The era timeline, fixed along the bottom of the scene: six stops on a rule, filled up to the active era.
+   Each era re-skins it from html[data-era] (set by story.js): its palette, its lettering and its border as a band.
+   Registered so the colours fade between eras instead of snapping. */
+@property --ground { syntax: '<color>'; inherits: true; initial-value: #e9e1d0; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #3b3326; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #3b3326; }
 .eras {
-  position: fixed; z-index: 2; left: 50%; bottom: 1.5rem; translate: -50% 0;
-  display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px;
-  background: rgb(233 225 208 / 0.92); border: 1px solid rgb(59 51 38 / 0.35);
+  --ground: #e9e1d0; --ink: #3b3326; --accent: #3b3326; --face: Georgia, serif; --case: none; --band: none;
+  position: fixed; z-index: 2; left: 0; right: 0; bottom: 0;
+  display: grid; grid-template-columns: repeat(6, 1fr); padding: 2.1rem 1rem 0.7rem;
+  background: var(--band) repeat-x 0 0 / auto 24px, color-mix(in srgb, var(--ground) 94%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  transition: --ground 0.6s, --ink 0.6s, --accent 0.6s;
 }
-.eras a { padding: 0.2rem 0.6rem; border-radius: 999px; color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
-.eras a:hover { text-decoration: underline; }
-.eras a[aria-current] { background: #3b3326; color: #e9e1d0; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eras a {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding-top: 1.5rem;
+  color: var(--ink); text-decoration: none; text-align: center; line-height: 1.2; white-space: nowrap;
+}
+.eras a::before, .eras a::after { content: ""; position: absolute; top: 0.55rem; translate: 0 -50%; }
+.eras a::before { /* the stop */
+  z-index: 1; left: 50%; width: 0.75rem; height: 0.75rem; margin-left: -0.375rem; box-sizing: border-box;
+  border: 2px solid var(--ink); border-radius: 50%; background: var(--ground); transition: scale 0.3s;
+}
+.eras a::after { left: 50%; width: 100%; height: 2px; background: color-mix(in srgb, var(--ink) 35%, transparent); } /* the rule to the next stop */
+.eras a:last-child::after { display: none; }
+.eras a:has(~ [aria-current])::before, .eras a[aria-current]::before { background: var(--accent); }
+.eras a:has(~ [aria-current])::after { height: 3px; background: var(--accent); }
+.eras a[aria-current]::before { scale: 1.6; }
+.eras .name { font: 0.9rem/1.2 var(--face); text-transform: var(--case); }
+.eras .dates { font-size: 0.7rem; opacity: 0.8; }
+.eras a[aria-current] .name { font-weight: 700; font-size: 1.05rem; }
+.eras a:hover .name { text-decoration: underline; }
+
+html[data-era="herodian"] .eras { --ground: var(--herodian-ground); --ink: var(--herodian-ink); --accent: var(--herodian-red); --face: "Herodian Scroll", Georgia, serif; --case: uppercase; --band: url(../ornament/border/herodian-border.svg); }
+html[data-era="byzantine"] .eras { --ground: var(--byzantine-ground); --ink: var(--byzantine-ink); --accent: var(--byzantine-gold); --face: Philosopher, Georgia, serif; --case: uppercase; --band: url(../ornament/border/byzantine-border.svg); }
+html[data-era="early-islamic"] .eras { --ground: var(--early-islamic-ground); --ink: var(--early-islamic-ink); --accent: var(--early-islamic-gold); --face: "Reem Kufi", Georgia, serif; --band: url(../ornament/border/early-islamic-border.svg); }
+html[data-era="crusader"] .eras { --ground: var(--crusader-ground); --ink: var(--crusader-ink); --accent: var(--crusader-red); --face: "Almendra SC", Georgia, serif; --band: url(../ornament/border/crusader-border.svg); }
+html[data-era="mamluk"] .eras { --ground: var(--mamluk-ground); --ink: var(--mamluk-ink); --accent: var(--mamluk-red); --face: "Aref Ruqaa", Georgia, serif; --band: url(../ornament/border/mamluk-border.svg); }
+html[data-era="ottoman"] .eras { --ground: var(--ottoman-ground); --ink: var(--ottoman-ink); --accent: var(--ottoman-turquoise); --face: Amiri, Georgia, serif; --band: url(../ornament/border/ottoman-border.svg); }
+
+/* Phones: six labels don't fit, so only the active era's shows (the others stay the links' names); without 3D, names only. */
+@media (max-width: 40rem) {
+  .eras { padding-inline: 0.5rem; }
+  .eras .dates, .story .eras a:not([aria-current]) .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .story .eras a[aria-current] .dates { position: static; width: auto; height: auto; clip-path: none; }
+  html.no-3d .eras .name { font-size: 0.7rem; white-space: normal; }
+}
 
 /* Without 3D, each chapter carries its era's border as a band. */
 html.no-3d .chapter:not(#opening)::before { content: ""; display: block; height: 48px; margin: 0 -1.5rem 2rem; background-repeat: repeat-x; }
