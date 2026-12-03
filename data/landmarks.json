@@ -194,7 +194,9 @@
     "era": "crusader",
     "name": "St James Cathedral (Armenian)",
     "note": "The Armenian cathedral of St James is a 12th-century church, described as complete by a pilgrim in 1162.",
-    "source": "https://en.wikipedia.org/wiki/Cathedral_of_St._James,_Jerusalem"
+    "source": "https://en.wikipedia.org/wiki/Cathedral_of_St._James,_Jerusalem",
+    "build": "hand",
+    "module": "st-james"
   },
   {
     "osm": "way/291836677",
