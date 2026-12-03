@@ -480,5 +480,45 @@
     "source": "https://en.wikipedia.org/wiki/Tower_of_David",
     "build": "hand",
     "module": "citadel-minaret"
+  },
+  {
+    "osm": "way/1393394551",
+    "era": "mamluk",
+    "name": "Cotton market, OSM block over the street",
+    "note": "An OSM building over the cotton market's line; the hand-built market vault (bab-al-qattanin.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/1393394551",
+    "build": "hand"
+  },
+  {
+    "osm": "way/1393394552",
+    "era": "mamluk",
+    "name": "Cotton market, OSM block over the street",
+    "note": "An OSM building over the cotton market's line; the hand-built market vault (bab-al-qattanin.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/1393394552",
+    "build": "hand"
+  },
+  {
+    "osm": "way/1393394558",
+    "era": "mamluk",
+    "name": "Cotton market, OSM block over the street",
+    "note": "An OSM building over the cotton market's line; the hand-built market vault (bab-al-qattanin.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/1393394558",
+    "build": "hand"
+  },
+  {
+    "osm": "way/1393395784",
+    "era": "mamluk",
+    "name": "Cotton market, OSM block over the street",
+    "note": "An OSM building over the cotton market's line; the hand-built market vault (bab-al-qattanin.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/way/1393395784",
+    "build": "hand"
+  },
+  {
+    "osm": "relation/3865714",
+    "era": "mamluk",
+    "name": "Western portico (riwaq), OSM sliver",
+    "note": "A thin 4-storey OSM outline along the riwaq's back wall; the hand-built western portico (riwaq.js) stands here instead.",
+    "source": "https://www.openstreetmap.org/relation/3865714",
+    "build": "hand"
   }
 ]
