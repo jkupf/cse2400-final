@@ -158,9 +158,14 @@ export function makeKit({ rise, heightAt, platformTop, project }) {
 let tileLoad;
 function tileTexture() {
   return tileLoad ??= (async () => {
+    const res = await fetch(new URL('../../ornament/texture/ottoman-texture.svg', import.meta.url));
+    if (!res.ok) throw new Error(`tile texture: ${res.status}`);
+    // The page texture fades its glaze to 4–9 % so text reads over it; on a wall the glaze shows at full strength.
+    const svg = (await res.text()).replace(/opacity="(0\.0\d+)"/g, (_, v) => `opacity="${Math.min(1, v * 10).toFixed(2)}"`);
     const img = new Image();
-    img.src = new URL('../../ornament/texture/ottoman-texture.svg', import.meta.url).href;
+    img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     await img.decode();
+    URL.revokeObjectURL(img.src);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 512;
     canvas.getContext('2d').drawImage(img, 0, 0, 512, 512);
