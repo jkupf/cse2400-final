@@ -247,15 +247,15 @@ export async function buildCity(scene) {
     group.add(mesh, new THREE.LineSegments(lines, ink));
   }
 
-  // Light: a sun (story.js moves it per stop, from route.js) and a sky/ground fill.
+  // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
   scene.background = new THREE.Color(HAZE);
   scene.fog = new THREE.Fog(HAZE, 600, 3500);
-  scene.add(new THREE.HemisphereLight(0xfff6e8, 0xb8a888, 1.6));
+  const sky = new THREE.HemisphereLight(0xc9cbe6, 0xa89070, 0.7); // kept low so the sun's direction and colour show
   const sun = new THREE.DirectionalLight(0xffe6c4, 2.6);
   const centre = heightAt(0, 0);
   sun.position.set(900, centre + 800, 700);
   sun.target.position.set(0, centre, 0);
-  scene.add(sun, sun.target);
+  scene.add(sky, sun, sun.target);
   if (matchMedia('(pointer: fine)').matches) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -263,5 +263,5 @@ export async function buildCity(scene) {
     sun.shadow.bias = -0.0005;
   }
 
-  return { groups, heightAt, sun };
+  return { groups, heightAt, sun, sky };
 }

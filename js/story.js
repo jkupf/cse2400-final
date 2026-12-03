@@ -1,6 +1,6 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, groups, sun }) {
+export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, scene, stops, groups, sun, sky }) {
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id); // eras[j] is chapter j + 1
 
@@ -53,8 +53,10 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, gr
   setActive(0); // the header can push the opening below the centre line at the top of the page
   chapters.forEach((el, i) => ScrollTrigger.create({ trigger: el, start: 'top center', end: 'bottom center', onToggle: self => self.isActive && setActive(i) }));
 
-  // The light: the sun swings between the two stops around u, at a fixed distance so its shadow camera stays valid.
-  const suns = stops.map(s => ({ dir: new THREE.Vector3(...s.sun.dir).normalize(), color: new THREE.Color(s.sun.color), intensity: s.sun.intensity }));
+  // The light: the sun swings between the two stops around u, at a fixed distance so its shadow camera stays valid,
+  // and the fill and haze shift with it so the whole scene changes tone.
+  const C = c => new THREE.Color(c);
+  const suns = stops.map(({ sun: s }) => ({ dir: new THREE.Vector3(...s.dir).normalize(), color: C(s.color), intensity: s.intensity, sky: C(s.sky), ground: C(s.ground), fill: s.fill, haze: C(s.haze) }));
   const dir = new THREE.Vector3();
   // The objects: each chapter's list hangs at its landmark, at full size when the camera is at its stop.
   const lists = chapters.map(el => el.querySelector('.fragments'));
@@ -80,6 +82,10 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, camera, stops, gr
     sun.position.copy(sun.target.position).addScaledVector(dir.lerpVectors(a.dir, b.dir, f).normalize(), 1200);
     sun.color.lerpColors(a.color, b.color, f);
     sun.intensity = a.intensity + (b.intensity - a.intensity) * f;
+    sky.color.lerpColors(a.sky, b.sky, f);
+    sky.groundColor.lerpColors(a.ground, b.ground, f);
+    sky.intensity = a.fill + (b.fill - a.fill) * f;
+    scene.fog.color.copy(scene.background.lerpColors(a.haze, b.haze, f));
   };
 
   return story;
