@@ -1,5 +1,5 @@
 // St Mary of the Germans, as the ruin it is, after docs/research/crusader.md §4: "a Romanesque church with a nave, two
-// aisles and apses" (Ordines Militares 2016), founded 1126–28, damaged in 1187, rebuilt in 1229 and ruined after 1244;
+// aisles and apses" (Ordines Militares 2016), founded 1126–28 and ruined after 1244;
 // found in 1872, excavated from 1968 and kept as an archaeological garden. The ruin (Commons "Old Jerusalem Remnants
 // of St. Mary's church"): roofless, three east apses standing about 6–8 m, the central one with one round-headed
 // window and a side one with two, one above the other; pier stumps about 1 m high on a paved floor; pointed arches in
