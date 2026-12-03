@@ -293,7 +293,9 @@
     "era": "ottoman",
     "name": "Dome of the Prophet / Qubbat al-Nabi",
     "note": "The Ottoman governor Muhammad Bey rebuilt this small domed pavilion on the Haram platform in 1538–1539, under Suleiman the Magnificent.",
-    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Prophet"
+    "source": "https://en.wikipedia.org/wiki/Dome_of_the_Prophet",
+    "build": "hand",
+    "module": "dome-of-the-prophet"
   },
   {
     "osm": "way/29265134",
