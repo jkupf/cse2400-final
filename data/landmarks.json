@@ -281,7 +281,9 @@
     "era": "ottoman",
     "name": "Church of the Redeemer (Lutheran)",
     "note": "Built on the Muristan between 1893 and 1898 to designs by Paul Ferdinand Groth, the church was dedicated in 1898.",
-    "source": "https://en.wikipedia.org/wiki/Church_of_the_Redeemer,_Jerusalem"
+    "source": "https://en.wikipedia.org/wiki/Church_of_the_Redeemer,_Jerusalem",
+    "build": "hand",
+    "module": "redeemer"
   },
   {
     "osm": "way/616186088",
@@ -523,6 +525,14 @@
     "name": "Western portico (riwaq), OSM sliver",
     "note": "A thin 4-storey OSM outline along the riwaq's back wall; the hand-built western portico (riwaq.js) stands here instead.",
     "source": "https://www.openstreetmap.org/relation/3865714",
+    "build": "hand"
+  },
+  {
+    "osm": "way/375040918",
+    "era": "ottoman",
+    "name": "Church of the Redeemer, bell tower",
+    "note": "The bell tower, mapped as a part inside the church's outline; the hand-built church's tower replaces it.",
+    "source": "https://www.openstreetmap.org/way/375040918",
     "build": "hand"
   }
 ]
