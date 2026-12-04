@@ -194,7 +194,7 @@ export function build(kit) {
     group.add(m);
   }
   function setEra(era) {
-    const today = era === 'ottoman';
+    const today = era === 'ottoman' || era === 'today';
     for (const n of ['dome', 'tiles', 'gold', 'ladder']) mesh[n].visible = today;
     for (const n of ['cone', 'old', 'oldDark']) mesh[n].visible = !today;
   }

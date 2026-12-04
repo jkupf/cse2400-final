@@ -8,7 +8,7 @@ let opener = null; // focus goes back here when the panel closes
 // "Herodian, 37 BCE to 70 CE", from the era timeline, so the dates live in one place.
 export function eraLabel(era) {
   const a = document.querySelector(`.eras a[href="#${era}"]`);
-  return a ? `${a.querySelector('.name').textContent}, ${a.querySelector('.dates').textContent}` : 'Later city';
+  return a ? `${a.querySelector('.name').textContent}, ${a.querySelector('.dates').textContent}` : 'The city today';
 }
 
 export function showSite({ name, era, note, source, osm, until }) {
@@ -39,20 +39,22 @@ panel.querySelector('.close').addEventListener('click', closeSite);
 // preventDefault tells the map (js/map.js) that this Escape was spent on the panel, not on leaving the map.
 addEventListener('keydown', e => { if (e.key === 'Escape' && closeSite()) e.preventDefault(); });
 
-// Fills .sites with one heading and list per era, in timeline order; returns every row, for the map's lookups.
-// Hand-built rows without a module are extra footprints of a building listed once already.
+// Fills .sites with one heading and list per era, in timeline order, then the city today's ("later" rows); returns every
+// row, for the map's lookups. Hand-built rows without a module are extra footprints of a building listed once already,
+// except in the city today, whose hand pieces (the Mughrabi Bridge) are built in js/city.js.
 export async function loadSites() {
   const res = await fetch('data/landmarks.json');
   if (!res.ok) throw new Error(`data/landmarks.json: ${res.status}`);
   const rows = await res.json();
   const nav = document.querySelector('.sites');
-  for (const a of document.querySelectorAll('.eras a')) {
-    const era = a.hash.slice(1), mine = rows.filter(r => r.era === era && !(r.build === 'hand' && !r.module));
+  const groups = [...document.querySelectorAll('.eras a')].map(a => [a.hash.slice(1), a.querySelector('.name').textContent]);
+  for (const [era, label] of [...groups, ['later', 'The city today']]) {
+    const mine = rows.filter(r => r.era === era && (era === 'later' || !(r.build === 'hand' && !r.module)));
     if (!mine.length) continue;
     const h = document.createElement('h3');
     h.className = era;
     h.innerHTML = '<span class="name"></span>';
-    h.firstChild.textContent = a.querySelector('.name').textContent;
+    h.firstChild.textContent = label;
     const ul = document.createElement('ul');
     for (const row of mine) {
       const button = document.createElement('button');

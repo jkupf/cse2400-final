@@ -74,7 +74,7 @@ export function build(kit) {
   }
   mesh.ruin.visible = false;
   function setEra(era) {
-    const ruined = era === 'ottoman';
+    const ruined = era === 'ottoman' || era === 'today'; // the 1496 ruin still stands over the restored ground floor
     mesh.upper.visible = !ruined;
     mesh.ruin.visible = ruined;
   }

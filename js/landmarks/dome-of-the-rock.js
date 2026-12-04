@@ -139,12 +139,14 @@ export function build(kit) {
   // gilded ball and cross on the dome (Theoderich, c. 1172: "a great ball with a gilded cross above it", Fordham
   // sourcebook; replaced by the crescent on 2 October 1187, Wikipedia; via docs/research/crusader.md §5; sizes [est.]).
   // Ottoman: Suleiman's tiles (1545–52) and the blackened lead that covered the
-  // dome until 1959, since this chapter ends in 1917. Any other id (the stops before it stands) keeps the default.
+  // dome until 1959, since this chapter ends in 1917. Today (the map): the tiles, with the dome gilded again, in
+  // aluminium-bronze in 1959–64 and in gold-plated copper in 1993–94 (rhc.jo, the Hashemite restorations; docs/research/today.md).
+  // Any other id (the stops before it stands) keeps the default.
   function setEra(era) {
-    const ottoman = era === 'ottoman';
+    const ottoman = era === 'ottoman' || era === 'today'; // today: the tiles (renewed 1960s) under a gilded dome again
     mesh.zone.material = ottoman ? glaze : mosaic;
     mesh.band.visible = mesh.frieze.visible = ottoman;
-    mesh.dome.material = ottoman ? blackLead : gold;
+    mesh.dome.material = era === 'ottoman' ? blackLead : gold;
     mesh.crescent.visible = era !== 'crusader';
     mesh.cross.visible = era === 'crusader';
   }

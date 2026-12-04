@@ -78,7 +78,7 @@ export function build(kit) {
   // The street lies under the Tyropoeon's fill and the later city: hidden from the Mamluk stop on [est. the cut-off].
   function setEra(era) {
     rubble.visible = era !== 'herodian' && era !== 'opening';
-    group.visible = !['mamluk', 'ottoman'].includes(era);
+    group.visible = !['mamluk', 'ottoman'].includes(era); // today: excavated, the Archaeological Park's
   }
   setEra('herodian');
 

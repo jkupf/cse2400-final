@@ -70,7 +70,7 @@ export function build(kit) {
 
   // Era states: Suleiman's tiles (1561) at Ottoman; before them the fascia and drum are plain stone [est.: the brief
   // gives the tiles' date, not the earlier finish].
-  function setEra(era) { mesh.fascia.material = era === 'ottoman' ? tiles : plainFascia; }
+  function setEra(era) { mesh.fascia.material = era === 'ottoman' || era === 'today' ? tiles : plainFascia; }
   setEra('early-islamic');
   return { group, anchor: [35.235736036882535, 31.77807919305229], heading: 351, base: kit.platformTop, setEra }; // scene (31.8, 2.3)
 }

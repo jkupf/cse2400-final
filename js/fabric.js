@@ -73,8 +73,8 @@ export function builtTest(all) {
 }
 
 // roofs: [{ pts: [[x, z]…], base, top, seed }] for the later group; all: every building footprint (for party walls);
-// walls: the city wall's vertices, whose hull bounds the quarters.
-export function dressFabric(group, roofs, all, heightAt, walls) {
+// walls: the city wall's vertices, whose hull bounds the quarters; today: the props of the city as it stands (city.js loadModern).
+export function dressFabric(group, roofs, all, heightAt, walls, today = false) {
   const circuit = hull(walls);
   const rise = group.userData.rise;
   const lists = { dome: [], tank: [], panel: [], window: [] }; // [x, y, z, rotY, sx, sy, sz, base, colour?]
@@ -159,6 +159,11 @@ export function dressFabric(group, roofs, all, heightAt, walls) {
       if (tone !== undefined) mesh.setColorAt(i, c.setScalar(tone));
     });
     mesh.geometry.setAttribute('ground', new THREE.InstancedBufferAttribute(ground, 1));
+    if (today) { // the city as it stands (city.js loadModern): rises with the today layer, drawn only while it's on
+      mesh.geometry.setAttribute('today', new THREE.InstancedBufferAttribute(new Float32Array(list.length).fill(1), 1));
+      mesh.userData.today = true;
+      mesh.visible = false;
+    }
     mats[name].onBeforeCompile = riseChunk(rise);
     mesh.castShadow = name !== 'window';
     mesh.receiveShadow = true;

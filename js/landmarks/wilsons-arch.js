@@ -54,6 +54,6 @@ export function build(kit) {
   causeway.name = 'causeway';
   const group = new THREE.Group();
   group.add(arch, causeway);
-  function setEra(era) { causeway.visible = !['mamluk', 'ottoman'].includes(era); }
+  function setEra(era) { causeway.visible = !['mamluk', 'ottoman', 'today'].includes(era); }
   return { group, anchor: HARAM_ANCHOR, heading: 351, base: kit.platformTop, setEra };
 }

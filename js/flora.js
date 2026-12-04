@@ -104,14 +104,10 @@ export function plantHills(scene, heightAt, [x0, z0, x1, z1], walls, footprints)
 
   const geos = { tree: tree(0), shrub: canopy(0, 2).translate(0, 0.5, 0).scale(0.5, 1, 0.5) };
   geos.shrub.computeVertexNormals();
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   for (const [name, list] of Object.entries(lists)) {
     if (!list.length) continue;
     const mesh = new THREE.InstancedMesh(geos[name], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), list.length);
-    list.forEach(([x, y, z, ry, w, h, col], i) => {
-      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, ry), new THREE.Vector3(w, h, w)));
-      mesh.setColorAt(i, col);
-    });
+    place(mesh, list);
     mesh.castShadow = name === 'tree'; // scrub is too small to throw a shadow worth drawing again per cascade
     mesh.receiveShadow = true;
     mesh.frustumCulled = false; // it spans the whole terrain anyway
@@ -119,4 +115,45 @@ export function plantHills(scene, heightAt, [x0, z0, x1, z1], walls, footprints)
     scene.add(mesh);
   }
   return lists;
+}
+
+const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+function place(mesh, list) {
+  list.forEach(([x, y, z, ry, w, h, col], i) => {
+    mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, ry), new THREE.Vector3(w, h, w)));
+    mesh.setColorAt(i, col);
+  });
+  mesh.count = list.length;
+  mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+}
+
+// The trees as they stand (docs/research/today.md), for the map: the hills' groves and scrub where today's city leaves
+// them room (clear), OSM's mapped trees, and Aleppo pines in the parks and woods (wooded), the 20th century's planting,
+// on a jittered 10 m grid [est. density]. Returns flip(on), which swaps the sets in the same meshes, so it costs no call.
+export function plantToday(scene, heightAt, hills, clear, mapped, wooded, [x0, z0, x1, z1]) {
+  const c = new THREE.Color(), tint = (hex, k) => c.set(hex).offsetHSL(0, 0, (k - 0.5) * 0.08).clone();
+  const keep = list => list.filter(([x, , z]) => clear(x, z));
+  const lists = { tree: keep(hills.tree), shrub: keep(hills.shrub) };
+  mapped.forEach(([x, z], i) => { // street and garden trees, of every kind: an olive's crown, 5–8 m [est.]
+    const k = hash(i, 0, 7), h = 5 + 3 * k;
+    lists.tree.push([x, heightAt(x, z) - 0.3, z, k * 40, h * 0.9, h, tint(k < 0.5 ? '#66764a' : '#76825a', k)]);
+  });
+  for (let i = Math.floor(x0 / 10); i <= x1 / 10; i++) {
+    for (let j = Math.floor(z0 / 10); j <= z1 / 10; j++) {
+      const x = (i + hash(i, j, 50)) * 10, z = (j + hash(i, j, 51)) * 10, k = hash(i, j, 52);
+      if (!wooded(x, z) || hash(i, j, 53) > 0.7) continue;
+      const h = 8 + 6 * k; // Aleppo pine: tall and open, a dark crown
+      lists.tree.push([x, heightAt(x, z) - 0.3, z, k * 40, h * 0.6, h, tint('#4a5a35', k)]);
+    }
+  }
+  const sets = [];
+  for (const [name, list] of Object.entries(lists)) {
+    const mesh = scene.getObjectByName(name);
+    if (!mesh?.isInstancedMesh) continue;
+    const story = hills[name], n = Math.max(story.length, list.length);
+    mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16);
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    sets.push(on => place(mesh, on ? list : story));
+  }
+  return on => sets.forEach(set => set(on));
 }

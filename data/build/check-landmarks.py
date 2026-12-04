@@ -1,9 +1,9 @@
 """Check data/landmarks.json, the landmark-era table.
 
 Asserts that the file parses; every row has non-empty osm, era, name, note
-and source; era is one of the six slugs; source is an https:// URL; no osm id
+and source; era is one of the six slugs, or "later" for the city as it stands (no minimum); source is an https:// URL; no osm id
 repeats; every era has at least 3 rows; and, if data/oldcity.geojson exists,
-every row's osm id matches a feature's properties.osm, except rows marked
+every row's osm id matches a feature's properties.osm (data/modern.json's too), except rows marked
 "build": "hand" (modelled by hand in Phase 4; city.js skips any OSM footprint
 of that id). An optional numeric "height" overrides the building's height in
 metres. A hand row may name its "module" (js/landmarks/<module>.js; lowercase
@@ -30,7 +30,7 @@ for i, row in enumerate(rows):
     for f in FIELDS:
         if not (isinstance(row.get(f), str) and row[f].strip()):
             errors.append(f"row {i}: missing or empty {f!r}")
-    if row.get("era") not in ERAS:
+    if row.get("era") not in ERAS + ["later"]:
         errors.append(f"row {i}: unknown era {row.get('era')!r}")
     if not str(row.get("source", "")).startswith("https://"):
         errors.append(f"row {i}: source is not https://")
@@ -54,13 +54,16 @@ errors += [f"era {e} has {counts[e]} rows, needs at least 3" for e in ERAS if co
 geojson = DATA / "oldcity.geojson"
 if geojson.exists():
     features = json.loads(geojson.read_text(encoding="utf-8"))["features"]
+    modern = DATA / "modern.json"
+    if modern.exists():
+        features += json.loads(modern.read_text(encoding="utf-8"))["features"]
     known = {f.get("properties", {}).get("osm") for f in features}
     errors += [f"{row.get('osm')} ({row.get('name')}) not in oldcity.geojson"
                for row in rows if row.get("build") != "hand" and row.get("osm") not in known]
 else:
     print("oldcity.geojson not found; skipped the OSM id check")
 
-for e in ERAS:
+for e in ERAS + ["later"]:
     print(f"{e:14} {counts[e]}")
 print(f"{'total':14} {len(rows)}")
 

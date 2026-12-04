@@ -536,5 +536,97 @@
     "note": "A thin 4-storey OSM outline along the riwaq's back wall; the hand-built western portico (riwaq.js) stands here instead.",
     "source": "https://www.openstreetmap.org/relation/3865714",
     "build": "hand"
+  },
+  {
+    "osm": "way/26492734",
+    "era": "later",
+    "name": "Western Wall Plaza",
+    "note": "Cleared on the night of 10–11 June 1967, days after Israel took the Old City, by demolishing the Mughrabi (Moroccan) Quarter, founded in the 12th century, whose 108 families were moved out. About 10,000 m²; its prayer area, by the wall, was dug about 2 m lower, exposing two more courses of Herod's ashlar, and a low stone wall divides it from the upper plaza.",
+    "source": "https://en.wikipedia.org/wiki/Western_Wall_Plaza"
+  },
+  {
+    "osm": "hand/mughrabi-bridge",
+    "era": "later",
+    "build": "hand",
+    "name": "Mughrabi Bridge",
+    "note": "The covered wooden ramp from the Western Wall Plaza up to the Mughrabi Gate, the Haram's entrance for non-Muslim visitors. It was put up as a temporary structure after the earthen ramp below it partly collapsed in 2004; sources date it between 2004 and 2007 (Wikipedia gives 2007). Its size here is an estimate.",
+    "source": "https://en.wikipedia.org/wiki/Mughrabi_Bridge"
+  },
+  {
+    "osm": "way/44169052",
+    "era": "later",
+    "name": "Jerusalem International YMCA",
+    "height": 15,
+    "note": "Designed by Arthur Loomis Harmon and dedicated in 1933, in Jerusalem stone with neo-Byzantine domes and arcades round a 46 m (152 ft) tower. The body's height and the tower's place on it are estimates.",
+    "source": "https://en.wikipedia.org/wiki/Jerusalem_International_YMCA"
+  },
+  {
+    "osm": "way/38548747",
+    "era": "later",
+    "name": "King David Hotel",
+    "note": "Opened in 1931, designed by the Swiss architect Emil Vogt in pink limestone, facing the Old City across the Hinnom Valley.",
+    "source": "https://en.wikipedia.org/wiki/King_David_Hotel"
+  },
+  {
+    "osm": "way/55496091",
+    "era": "ottoman",
+    "name": "Notre Dame of Jerusalem Center",
+    "note": "Built from 1884 to 1904 as a hostel for French pilgrims, across the road from the New Gate, with a statue of Mary and the Child on its roof.",
+    "source": "https://en.wikipedia.org/wiki/Notre_Dame_of_Jerusalem_Center"
+  },
+  {
+    "osm": "relation/3925223",
+    "era": "later",
+    "name": "Abbey of the Dormition",
+    "height": 25,
+    "note": "The Benedictine church on Mount Zion, designed by Heinrich Renard and finished in 1910: a round church under a conical roof, with a bell tower and corner turrets. Its height here is an estimate.",
+    "source": "https://en.wikipedia.org/wiki/Abbey_of_the_Dormition"
+  },
+  {
+    "osm": "way/1553979109",
+    "era": "later",
+    "name": "Abbey of the Dormition, bell tower",
+    "height": 34,
+    "note": "The abbey's bell tower, about 33–34 m high (sources differ by a metre), a landmark of the skyline south of the walls.",
+    "source": "https://www.biblewalks.com/dormition/"
+  },
+  {
+    "osm": "way/437683921",
+    "era": "later",
+    "name": "Russian Convent of the Ascension, bell tower",
+    "note": "The bell tower of the Russian convent on the top of the Mount of Olives, 64 m high, called the \"Russian candle\": the tallest structure on the mountain, built in the late 19th century.",
+    "source": "https://www.biblewalks.com/russianascensionchurch"
+  },
+  {
+    "osm": "relation/5377902",
+    "era": "later",
+    "name": "Augusta Victoria Hospital",
+    "height": 15,
+    "note": "Built for the German Empress's foundation from 1907 to 1914 on the Mount of Olives ridge, with the Lutheran Church of the Ascension. Its tower, about 60 m at first, was rebuilt about 10 m shorter after the 1927 earthquake; it isn't modelled here, and the body's height is an estimate.",
+    "source": "https://en.wikipedia.org/wiki/Augusta_Victoria_Hospital"
+  },
+  {
+    "osm": "relation/5582006",
+    "era": "later",
+    "name": "Rockefeller Museum",
+    "height": 12,
+    "note": "Designed by Austen St Barbe Harrison and opened in 1938 as the Palestine Archaeological Museum: white limestone wings round a cloister, under an octagonal tower (not modelled). Its height here is an estimate.",
+    "source": "https://en.wikipedia.org/wiki/Rockefeller_Archeological_Museum"
+  },
+  {
+    "osm": "way/137729554",
+    "era": "later",
+    "name": "Church of All Nations",
+    "height": 16,
+    "note": "Built in 1919–1924 to Antonio Barluzzi's design beside the Garden of Gethsemane, over the remains of Byzantine and Crusader churches, its façade a mosaic over an arcade. Its height here is an estimate.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_All_Nations"
+  },
+  {
+    "osm": "way/280347366",
+    "era": "later",
+    "name": "Church of Mary Magdalene",
+    "height": 20,
+    "note": "The Russian Orthodox church on the Mount of Olives, consecrated in 1888, with seven gilded onion domes in the Muscovite style. Its height here is an estimate.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_Mary_Magdalene"
   }
 ]

@@ -1,6 +1,6 @@
 // The scroll choreography over the city: eras rise and recede as their chapters pass.
 
-export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, heightAt }) {
+export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, modern, heightAt }) {
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id).filter(id => id !== 'strata'); // eras[j] is chapter j + 1; the strata closes, no era of its own
 
@@ -44,7 +44,8 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     lenis.scrollTo(a.hash);
   });
 
-  // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour.
+  // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour. In the
+  // city as it stands (the map), every era is that limestone: Jerusalem stone, required on every facade since 1918.
   const limestone = groups.later.userData.color;
   const story = { active: -1, shown: Object.fromEntries(Object.keys(groups).map(g => [g, { value: 1 }])) };
   document.documentElement.classList.add('story'); // only now may css/site.css hide the inactive captions
@@ -54,10 +55,14 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     document.documentElement.dataset.era = stops[i].id;
     chapters.forEach((el, j) => el.classList.toggle('active', j === i));
     pill.forEach((a, j) => j + 1 === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
+    paint();
+  }
+  function paint() {
+    const i = story.active;
     eras.forEach((era, j) => {
       const mesh = groups[era].children[0];
       if (!mesh) return; // an era with no buildings yet
-      const c = j + 1 < i && stops[i].id !== 'strata' ? limestone : groups[era].userData.color; // the strata shows each layer in its own stone
+      const c = modern.on || (j + 1 < i && stops[i].id !== 'strata') ? limestone : groups[era].userData.color; // the strata shows each layer in its own stone
       gsap.to(mesh.material.color, { r: c.r, g: c.g, b: c.b, duration: 1, overwrite: true });
     });
   }
@@ -89,6 +94,9 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     .fromTo(strata, { split: 0 }, { split: 1, duration: 0.27, ease: 'power1.inOut' }, 0.06)
     .fromTo(strata, { split: 1 }, { split: 0, duration: 0.25, ease: 'power1.inOut', immediateRender: false }, 0.52)
     .fromTo(strata, { sink: 1 }, { sink: 0, duration: 0.1, immediateRender: false }, 0.77)
+    // Then the city as it stands rises through the tilt's last stretch (city.js loadModern, shading.js `today`), so
+    // Explore, which waits for the tilt's end, always opens the map on it; scrolling back up takes it away again.
+    .fromTo(modern.rise, { value: 0 }, { value: 1, duration: 0.12, immediateRender: false }, 0.88)
     .set({}, {}, 1); // the timeline's length, so its fractions are of the whole scroll
   const narrow = matchMedia('(max-width: 40rem)'), phone = matchMedia('(pointer: coarse)').matches;
   // Phones keep under 100 draw calls at the widest split: only the Temple and Constantine's church return, and two
@@ -96,6 +104,9 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   // minaret fall outside the box.
   const BACK = phone ? new Set(['temple', 'holy-sepulchre']) : null;
   const HIDE = new Set(['nea', 'st-james', 'citadel', 'citadel-minaret', ...(phone ? ['st-mary-germans', 'christ-church'] : [])]);
+  // Today the Herodian street and the southern stairs lie excavated, but phones keep them in their Ottoman state (hidden):
+  // the map's whole city leaves no room for their 5 calls.
+  const BURIED = new Set(phone ? ['herodian-street', 'southern-stairs'] : []);
   // The box, x0 x1 z0 z1 in scene metres, as four planes every era and landmark material below Ottoman shares. Set up once and parked far
   // out (a change in the number of planes would recompile every shader); tick() moves them in. The outlines aren't clipped:
   // they lie on the planes.
@@ -138,14 +149,20 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
       // The survey lines show only while the group rises, then give way to the stone.
       if (lines) { lines.material.opacity = 0.35 * Math.min((1 - r) * 5, 1); lines.visible = r > 0 && r < 1; }
     }
+    // The city as it stands: past halfway through its rise, the landmarks take their 'today' state, the trees swap and
+    // every era turns to limestone.
+    const on = modern.rise.value > 0.5;
+    if (on !== modern.on) { modern.on = on; modern.flip(on); paint(); }
+    modern.show(modern.rise.value > 0); // squashed under the ground, the modern city isn't drawn at all (nor hit by the map's rays)
     // Landmarks arrive after the first frame, so their sink and era state are applied here rather than once.
-    // In the strata each shows its own era's state in its own layer (modules know the era ids, not 'strata': it stands as Ottoman).
-    const id = stops[story.active].id, now = id === 'strata' ? 'ottoman' : id, split = strata.split > 0;
+    // In the strata each shows its own era's state in its own layer (modules know the era ids and 'today', not 'strata':
+    // it stands as Ottoman).
+    const id = stops[story.active].id, now = on ? 'today' : id === 'strata' ? 'ottoman' : id, split = strata.split > 0;
     for (const l of landmarks) {
       if (l.until) l.sink.value = Math.max(sinks[l.until]?.value ?? 1, !BACK || BACK.has(l.name) ? strata.lost : 0);
       if (l.until) l.group.visible = l.sink.value > 0; // a sunk landmark isn't drawn at all
       if (HIDE.has(l.name)) l.group.visible = !split && (!l.until || l.sink.value > 0); // only these: herodian-street hides itself
-      const state = strata.lost > 0 ? l.era : now; // as they start back, not halfway: two states at once would cost the phone 2 draw calls
+      const state = strata.lost > 0 ? l.era : on && BURIED.has(l.name) ? 'ottoman' : now; // as they start back, not halfway: two states at once would cost the phone 2 draw calls
       if (l.setEra && l.state !== state) { l.setEra(l.state = state); l.clipped = false; } // switches with setActive, as the recede does
       if (!l.clipped) { if (l.era !== 'ottoman') clipTo(l.group); l.clipped = true; } // again after a switch, which may swap in a material not yet clipped
     }

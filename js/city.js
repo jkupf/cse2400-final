@@ -3,10 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { project, unproject, UPPER_PLATFORM } from './geo.js';
-import { dressFabric } from './fabric.js';
-import { plantHills } from './flora.js';
+import { dressFabric, inside } from './fabric.js';
+import { plantHills, plantToday } from './flora.js';
 import { buildWalls, crenellate, darken, GATE_IDS } from './walls.js';
-import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps, stoneMaterials, stoneDefines } from './shading.js';
+import { NOISE, riseChunk, stoneChunk, heightFog, stoneMaps, stoneMaterials, stoneDefines, today } from './shading.js';
 
 const ERAS = ['herodian', 'byzantine', 'early-islamic', 'crusader', 'mamluk', 'ottoman'];
 const HAZE = 0xe9e1d0; // the page background, so the city fades into the paper
@@ -20,9 +20,15 @@ const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}
 // loadStone has filled groundMaps, two CC0 photo textures give the grain: gravelly soil, and bedded rock on the
 // outcrops (GROUND_TEX, plus GROUND_NOR on desktop). Each is sampled through untile() so its repeat doesn't show.
 const groundMaps = { uGroundCol: { value: null }, uGroundNor: { value: null }, uRockCol: { value: null }, uRockNor: { value: null } };
+// Today's ground (loadModern): a canvas over the terrain's bbox (uPaintBox: x0, z0, width, depth) of paving, roads, parks and
+// cemeteries, laid over the hills as the today layer rises (shading.js `today`). Transparent until it's painted.
+const paintMaps = { uPaint: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uPaintBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uToday: today };
+paintMaps.uPaint.value.needsUpdate = true;
 const TERRAIN_PARS = /* glsl */ `
 varying vec3 vWorld, vNormalW;
-uniform sampler2D uGroundCol, uGroundNor, uRockCol, uRockNor;
+uniform sampler2D uGroundCol, uGroundNor, uRockCol, uRockNor, uPaint;
+uniform vec4 uPaintBox;
+uniform float uToday;
 ${NOISE}
 float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
@@ -64,6 +70,9 @@ const TERRAIN_COLOR = /* glsl */ `
   float bush = smoothstep(0.6 - 0.12 * north, 0.78 - 0.12 * north, fbm(q / 2.0 + 5.0)) * smoothstep(0.3, 0.6, fbm(q / 90.0 + 9.0)) * (1.0 - rocky);
   c = mix(c, vec3(0.30, 0.36, 0.22), bush * 0.7); // batha and garrigue scrub (the trees are flora.js's)
   c *= 0.85 + 0.3 * fine;
+  float pk = texture2D(uPaint, (q - uPaintBox.xy) / uPaintBox.zw).a * uToday; // today's ground, over the hills'
+  c = mix(c, texture2D(uPaint, (q - uPaintBox.xy) / uPaintBox.zw).rgb * (0.92 + 0.16 * fine), pk);
+  rocky *= 1.0 - pk; bush *= 1.0 - pk; // no outcrops or scrub under the paving
   diffuseColor.rgb = pow(c, vec3(2.2)); // the colours above are sRGB; lighting works in linear
   float relief = (fine - 0.5) * 0.6 + bush * 0.2; // height for the bump
 #ifdef GROUND_TEX
@@ -97,7 +106,7 @@ function terrainChunk(shader) {
     if (!shader[key].includes(include)) throw new Error(`terrain shader: no ${include}`); // a missed replace would silently leave flat clay
     shader[key] = shader[key].replace(include, code);
   };
-  Object.assign(shader.uniforms, groundMaps);
+  Object.assign(shader.uniforms, groundMaps, paintMaps);
   patch('vertexShader', '#include <common>', '#include <common>\nvarying vec3 vWorld, vNormalW;');
   patch('vertexShader', '#include <project_vertex>', '#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNormalW = normal;'); // the terrain sits untransformed, so its normal is world
   patch('fragmentShader', '#include <common>', '#include <common>\n' + TERRAIN_PARS);
@@ -226,7 +235,7 @@ export async function buildCity(scene) {
 
   // Every solid is baked into world space, so `ground` in the shader is a world height.
   // Each piece is [geometry, base]; edges are built per piece, since EdgesGeometry drops `ground`.
-  function add(era, props, pieces) {
+  function add(era, props, pieces, lines = true) { // lines: false for the today layer, which never shows them
     const g = groups[era], bid = g.userData.buildings.length;
     const record = { osm: props.osm, name: props['name:en'] || props.name || '', era };
     if (props.kind === 'haram') record.keep = true; // the platforms: the map's era toggles leave them standing (shading.js riseChunk)
@@ -243,6 +252,8 @@ export async function buildCity(scene) {
       fill(geo, 'bid', bid);
       // Large blocks for walls, gates and Herodian work; the Haram's 1.1 m reused courses; or the piece's own (walls.js).
       if (!geo.attributes.mason) fill(geo, 'mason', props.kind === 'haram' ? 2 : era === 'herodian' || props.kind !== 'building' ? 1 : 0);
+      parts[era].solids.push(geo);
+      if (!lines) continue;
       const edges = new THREE.EdgesGeometry(geo, 20);
       fill(edges, 'ground', base);
       fill(edges, 'bid', bid); // the ink reads it in the eras with a platform
@@ -250,7 +261,6 @@ export async function buildCity(scene) {
         const e = edges.attributes.position, gr = edges.attributes.ground;
         for (let i = 0; i < e.count; i++) gr.setX(i, heightAt(e.getX(i), e.getZ(i)) - 3);
       }
-      parts[era].solids.push(geo);
       parts[era].edges.push(edges);
     }
   }
@@ -293,29 +303,34 @@ export async function buildCity(scene) {
     return { inside, top, floor: (x, z) => top + 1 + (upper(x, z) ? UPPER_PLATFORM.height : 0) };
   })();
 
+  // An OSM building, from its lowest ground (or the Haram's platform) to its row's, tagged or counted height, or a seeded
+  // 7–12 m [est.]; its footprint and (in the later city) its roof go to the lists for the fabric and the trees.
+  function building(p, g, era, footprints, roofs, lines) {
+    const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0]; // the one MultiPolygon: first part's outer ring
+    const fp = footprint(ring);
+    if (!fp) return;
+    const tagged = parseFloat(p.height), levels = parseFloat(p['building:levels']);
+    const depth = heightOf.get(p.osm) ?? (tagged > 0 ? tagged : levels > 0 ? levels * 3.5 : 7 + hash(p.osm) % 6);
+    const cx = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[0], 0) / ring.length;
+    const cz = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[1], 0) / ring.length;
+    const base = platform.inside(cx, cz) ? Math.max(fp[1], platform.floor(cx, cz)) : fp[1];
+    const shape = fp[0].getPoints(), pts = shape.map(v => [v.x, -v.y]);
+    footprints.push(pts);
+    let geo = extrude(fp[0], base, depth);
+    if (!era && Math.abs(THREE.ShapeUtils.area(shape)) > 20) { // the later city: a parapet round the roof, then its props
+      const ring = new THREE.Shape(shape);
+      ring.holes.push(new THREE.Path(inset(shape, 0.35)));
+      geo = mergeGeometries([geo, extrude(ring, base + depth, 0.6 + (hash(p.osm) % 5) / 10)]); // 0.6–1 m
+      roofs.push({ pts, base, top: base + depth, seed: hash(p.osm) });
+    }
+    add(era || 'later', p, [[geo, base]], lines);
+  }
+
   const footprints = [], roofs = [], wallWays = [];
   for (const { properties: p, geometry: g } of osm.features) {
     const era = eraOf.get(p.osm);
     if (p.kind === 'building') {
-      if (skip.has(p.osm)) continue;
-      const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0]; // the one MultiPolygon: first part's outer ring
-      const fp = footprint(ring);
-      if (!fp) continue;
-      const tagged = parseFloat(p.height), levels = parseFloat(p['building:levels']);
-      const depth = heightOf.get(p.osm) ?? (tagged > 0 ? tagged : levels > 0 ? levels * 3.5 : 7 + hash(p.osm) % 6);
-      const cx = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[0], 0) / ring.length;
-      const cz = ring.reduce((t, [lon, lat]) => t + project(lon, lat)[1], 0) / ring.length;
-      const base = platform.inside(cx, cz) ? Math.max(fp[1], platform.floor(cx, cz)) : fp[1];
-      const shape = fp[0].getPoints(), pts = shape.map(v => [v.x, -v.y]);
-      footprints.push(pts);
-      let geo = extrude(fp[0], base, depth);
-      if (!era && Math.abs(THREE.ShapeUtils.area(shape)) > 20) { // the later city: a parapet round the roof, then its props
-        const ring = new THREE.Shape(shape);
-        ring.holes.push(new THREE.Path(inset(shape, 0.35)));
-        geo = mergeGeometries([geo, extrude(ring, base + depth, 0.6 + (hash(p.osm) % 5) / 10)]); // 0.6–1 m
-        roofs.push({ pts, base, top: base + depth, seed: hash(p.osm) });
-      }
-      add(era || 'later', p, [[geo, base]]);
+      if (!skip.has(p.osm)) building(p, g, era, footprints, roofs);
     } else if (p.kind === 'gate') {
       if (g.type !== 'Polygon' || skip.has(p.osm)) continue;
       const fp = footprint(g.coordinates[0]);
@@ -338,23 +353,27 @@ export async function buildCity(scene) {
   const wallPoints = walls.chains.flat().map(p => [p.x, p.z]);
 
   // Ambient occlusion from crowding: count the building centres within 20 m (on a 20 m grid), baked per vertex.
-  const records = Object.values(groups).flatMap(g => g.userData.buildings);
-  const cells = new Map(), key = (i, j) => i * 100003 + j;
-  for (const r of records) if (r.centre) {
-    const k = key(Math.floor(r.centre.x / 20), Math.floor(r.centre.z / 20));
-    cells.set(k, [...(cells.get(k) ?? []), r.centre]);
-  }
-  for (const r of records) {
-    let n = 0;
-    if (r.centre) {
-      const i = Math.floor(r.centre.x / 20), j = Math.floor(r.centre.z / 20);
-      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-        for (const c of cells.get(key(i + di, j + dj)) ?? []) if (c !== r.centre && c.distanceTo(r.centre) < 20) n++;
-      }
+  // A record's pieces get it once (loadModern's too, counted among all the centres), then go to the merge.
+  function crowd() {
+    const records = Object.values(groups).flatMap(g => g.userData.buildings);
+    const cells = new Map(), key = (i, j) => i * 100003 + j;
+    for (const r of records) if (r.centre) {
+      const k = key(Math.floor(r.centre.x / 20), Math.floor(r.centre.z / 20));
+      cells.set(k, [...(cells.get(k) ?? []), r.centre]);
     }
-    for (const geo of r.pieces) fill(geo, 'crowd', Math.min(n / 6, 1));
-    delete r.pieces; // userData.buildings is kept for raycasting; the geometry is merged below
+    for (const r of records) if (r.pieces) {
+      let n = 0;
+      if (r.centre) {
+        const i = Math.floor(r.centre.x / 20), j = Math.floor(r.centre.z / 20);
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+          for (const c of cells.get(key(i + di, j + dj)) ?? []) if (c !== r.centre && c.distanceTo(r.centre) < 20) n++;
+        }
+      }
+      for (const geo of r.pieces) fill(geo, 'crowd', Math.min(n / 6, 1));
+      delete r.pieces; // userData.buildings is kept for raycasting; the geometry is merged below
+    }
   }
+  crowd();
 
   // Limestone: the later city a clean cream, each era's stone leaning slightly toward its palette.
   const limestone = new THREE.Color('#e3d5be');
@@ -387,6 +406,7 @@ export async function buildCity(scene) {
     const ruled = new THREE.LineSegments(lines, ink);
     if (!solids.length) { mesh.layers.disableAll(); ruled.layers.disableAll(); } // empty: kept for the indices, never drawn (story.js resets lines.visible)
     group.add(mesh, ruled);
+    parts[name] = { solids: [], edges: [] }; // merged: loadModern adds its own
   }
 
   crenellate(groups.ottoman, walls.merlons, groups.ottoman.userData.buildings.findIndex(b => b.osm === 'hand/walls'));
@@ -394,7 +414,7 @@ export async function buildCity(scene) {
   for (const [props, geo] of walls.openings) (dark[eraOf.get(props.osm) ?? 'ottoman'] ??= []).push(geo);
   for (const [era, geos] of Object.entries(dark)) darken(groups[era], geos);
   plaster = dressFabric(groups.later, roofs, footprints, heightAt, wallPoints);
-  plantHills(scene, heightAt, [x0, z0, x1, z1], wallPoints, footprints);
+  const hills = plantHills(scene, heightAt, [x0, z0, x1, z1], wallPoints, footprints);
 
   // Light: a sun and a sky/ground fill, both moved per stop by story.js from route.js, which also tints the haze.
   scene.background = new THREE.Color(HAZE);
@@ -472,5 +492,134 @@ export async function buildCity(scene) {
     }));
   }
 
-  return { groups, heightAt, sun, sky, dome, terrain: terrainMesh, landmarks: placed, loadLandmarks };
+  // The city as it stands (docs/research/today.md), which story.js brings in during the map's tilt: data/modern.json's
+  // buildings round the walls and the Mughrabi Bridge, merged into the later city's mesh with `today` 1 (shading.js),
+  // so they cost no draw call; their roof props (desktop only); today's ground, painted for the terrain; and the trees
+  // as they stand (flora.js). `modern.flip(on)` swaps what isn't a rise: the trees and the props' visibility.
+  const modern = { on: false, rise: today, flip() {}, show() {} };
+  async function loadModern() {
+    const data = await getJSON('data/modern.json');
+    const later = groups.later, mesh = later.children[0], from = later.userData.buildings.length;
+    const prints = [], tops = [];
+    // In slices a frame apart, so the page keeps scrolling while it builds (about 2 s of work on a slow phone).
+    const frame = () => new Promise(r => requestAnimationFrame(r));
+    const houses = data.features.filter(f => f.properties.kind === 'building');
+    for (let i = 0; i < houses.length; i++) {
+      if (i % 300 === 0) await frame();
+      const { properties: p, geometry: g } = houses[i];
+      building(p, g, eraOf.get(p.osm) === 'later' ? 'later' : undefined, prints, tops, false);
+    }
+    add('later', { osm: 'hand/mughrabi-bridge', kind: 'building', 'name:en': 'Mughrabi Bridge' }, bridge(), false);
+    const plaza = data.features.find(f => f.properties.osm === 'way/26492734'); // the Western Wall Plaza, OSM's square
+    if (plaza) add('later', { osm: 'way/26492734', kind: 'building', 'name:en': 'Western Wall Plaza' }, [drape(plaza.geometry.coordinates[0].map(q => project(...q)))], false);
+    // The YMCA's 46 m tower (data/landmarks.json), on its row's footprint: 8 m square at the footprint's centre [est.].
+    const [tx, tz] = project(35.22151, 31.77435);
+    const tower = new THREE.BoxGeometry(8, 46, 8).toNonIndexed().translate(tx, heightAt(tx, tz) + 23, tz);
+    tower.deleteAttribute('uv');
+    add('later', { osm: 'way/44169052', kind: 'building', 'name:en': 'Jerusalem International YMCA' }, [[tower, heightAt(tx, tz)]], false);
+    for (const r of later.userData.buildings.slice(from)) for (const geo of r.pieces) fill(geo, 'today', 1);
+    await frame();
+    crowd();
+    await frame();
+    fill(mesh.geometry, 'today', 0);
+    const merged = mergeGeometries([mesh.geometry, ...parts.later.solids]);
+    if (!merged) throw new Error('could not merge the city as it stands');
+    const story = mesh.geometry.attributes.position.count; // the modern city follows, so the story can stop drawing short of it
+    mesh.geometry.dispose();
+    mesh.geometry = merged;
+    modern.show = on => merged.setDrawRange(0, on ? Infinity : story);
+    parts.later = { solids: [], edges: [] };
+    const phone = matchMedia('(pointer: coarse)').matches;
+    await frame();
+    if (!phone) dressFabric(later, tops, [...footprints, ...prints], heightAt, wallPoints, true); // phones have no calls to spare
+    await frame();
+    const { clear, wooded } = paintGround(data, [...footprints, ...prints], phone);
+    await frame();
+    const trees = data.features.filter(f => f.properties.kind === 'tree').map(f => project(...f.geometry.coordinates))
+      .filter(([x, z]) => !platform.inside(x, z)); // the Haram's are arcades.js's cypresses
+    const replant = plantToday(scene, heightAt, hills, clear, trees, wooded, [x0, z0, x1, z1]);
+    const props = later.children.filter(o => o.userData.today);
+    modern.flip = on => { replant(on); for (const o of props) o.visible = on; };
+    modern.flip(modern.on);
+  }
+
+  // The Mughrabi Bridge: the covered wooden ramp from the Western Wall Plaza up to the Mughrabi Gate, on OSM's
+  // way/277508271, put up in 2007 after the earthen ramp's 2004 collapse (Wikipedia). 4 m wide and 3 m tall [est.],
+  // climbing evenly from the plaza to the gate's sill on the platform.
+  // A paved area as a skin 0.3 m over the ground, on a 2 m grid (the ground under the Western Wall Plaza falls about
+  // 10 m), so it can be hovered, outlined and glided to like a building. mason 2: the large paving, not roof tiles.
+  function drape(pts) {
+    const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]), pos = [], at = (x, z) => [x, heightAt(x, z) + 0.3, z];
+    for (let x = Math.min(...xs); x < Math.max(...xs); x += 2) for (let z = Math.min(...zs); z < Math.max(...zs); z += 2) {
+      if (!inside(pts, x + 1, z + 1)) continue;
+      pos.push(...at(x, z), ...at(x, z + 2), ...at(x + 2, z), ...at(x + 2, z), ...at(x, z + 2), ...at(x + 2, z + 2));
+    }
+    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    fill(geo, 'mason', 2);
+    return [geo, Math.min(...pts.map(([x, z]) => heightAt(x, z)))];
+  }
+
+  function bridge() {
+    const path = [[35.234015, 31.776248], [35.234021, 31.776328], [35.234148, 31.776416], [35.234202, 31.776448],
+      [35.23431, 31.776466], [35.2344, 31.77648], [35.234423, 31.776383], [35.234479, 31.776386]].map(p => project(...p));
+    const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
+    const total = lengths.reduce((a, b) => a + b), y0 = heightAt(...path[0]), y1 = platform.top + 1;
+    let run = 0;
+    return lengths.map((len, i) => {
+      const [ax, az] = path[i], [bx, bz] = path[i + 1], ya = y0 + (y1 - y0) * run / total, yb = y0 + (y1 - y0) * (run += len) / total;
+      const geo = new THREE.BoxGeometry(4, 3, Math.hypot(len, yb - ya) + 0.6).toNonIndexed() // overlapped, so the turns close
+        .rotateX(Math.atan2(yb - ya, len)).rotateY(Math.atan2(ax - bx, az - bz)).translate((ax + bx) / 2, (ya + yb) / 2 + 1.5, (az + bz) / 2);
+      geo.deleteAttribute('uv');
+      return [geo, Math.min(ya, yb)];
+    });
+  }
+
+  // Today's ground on a canvas over the terrain: paving inside the walls and round every building, then the ground
+  // covers by OSM area, then the roads by class (colours [est.], from aerial views). A second, coarser canvas marks where
+  // trees can't stand (red: built, paved or road) and where pines are planted (green: parks and woods), for flora.js.
+  function paintGround(data, prints, phone) {
+    const W = phone ? 1024 : 2048, H = Math.round(W * (z1 - z0) / (x1 - x0)), k = W / (x1 - x0);
+    const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const mask = Object.assign(document.createElement('canvas'), { width: W / 4, height: H / 4 });
+    const ctx = canvas.getContext('2d'), mtx = mask.getContext('2d', { willReadFrequently: true });
+    for (const c of [ctx, mtx]) { c.scale(c === ctx ? k : k / 4, c === ctx ? k : k / 4); c.translate(-x0, -z0); c.lineCap = c.lineJoin = 'round'; }
+    const trace = (c, pts, close) => { c.beginPath(); pts.forEach(([x, z], i) => i ? c.lineTo(x, z) : c.moveTo(x, z)); if (close) c.closePath(); };
+    const lonlat = coords => coords.map(p => project(...p));
+    const both = (fn, style, maskStyle) => { ctx.fillStyle = ctx.strokeStyle = style; fn(ctx); if (maskStyle) { mtx.fillStyle = mtx.strokeStyle = maskStyle; fn(mtx); } };
+    // paving within the walls, and a yard of 5 m round each building
+    both(c => { trace(c, walls.chains.flat().map(q => [q.x, q.z]), true); c.fill(); }, '#cbbfa8', '#f00');
+    both(c => { c.lineWidth = 10; for (const pts of prints) { trace(c, pts, true); c.fill(); c.stroke(); } }, '#bcb19d', '#f00');
+    const COVER = { square: ['#d6cab4', '#f00'], parking: ['#7a746c', '#f00'], cemetery: ['#c9c2b2', '#f00'], pitch: ['#6d8648', '#f00'],
+      park: ['#7e8a52', '#0f0'], grass: ['#8a935c', null], wood: ['rgba(120, 112, 80, 0.6)', '#0f0'] }; // scrub stays the hills'
+    for (const { properties: p, geometry: g } of data.features) {
+      if (p.kind !== 'area' || !COVER[p.use]) continue;
+      both(c => { trace(c, lonlat(g.coordinates[0]), true); c.fill(); }, ...COVER[p.use]);
+      if (p.use === 'cemetery') { // the tombs: pale slabs in rows, by their own seed
+        let seed = hash(p.osm) + 1;
+        const r = () => (seed = seed * 16807 % 2147483647) / 2147483647, pts = lonlat(g.coordinates[0]), xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+        ctx.save(); trace(ctx, pts, true); ctx.clip(); ctx.fillStyle = '#ebe5d6';
+        for (let z = Math.min(...zs); z < Math.max(...zs); z += 2.2) for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.4) if (r() < 0.7) ctx.fillRect(x, z, 0.9, 1.8);
+        ctx.restore();
+      }
+    }
+    // roads: carriageways with their pavements, then footways; Old City streets (oldcity.geojson) are paved in stone
+    const WIDE = { motorway: 16, trunk: 14, primary: 13, secondary: 11, tertiary: 9, unclassified: 7, residential: 7, living_street: 6, service: 4.5 };
+    const roads = data.features.filter(f => f.properties.kind === 'road').concat(osm.features.filter(f => f.properties.kind === 'street'))
+      .filter(f => f.geometry.type === 'LineString').map(f => [f.properties.highway, lonlat(f.geometry.coordinates)]);
+    const draw = (style, width, test) => both(c => { for (const [hw, pts] of roads) if (test(hw)) { c.lineWidth = width(hw); trace(c, pts); c.stroke(); } }, style, '#f00');
+    draw('#bdb3a2', hw => WIDE[hw] + 3, hw => WIDE[hw]);
+    draw('#5f5c58', hw => WIDE[hw], hw => WIDE[hw]);
+    draw('#a8957a', () => 3, hw => hw === 'track');
+    draw('#c8bca6', hw => hw === 'pedestrian' ? 5 : 2.5, hw => !WIDE[hw] && hw !== 'track');
+    const tex = new THREE.CanvasTexture(canvas);
+    Object.assign(tex, { flipY: false, anisotropy: 4 }); // painted in sRGB, as the shader's own colours are
+    paintMaps.uPaint.value = tex;
+    paintMaps.uPaintBox.value.set(x0, z0, x1 - x0, z1 - z0);
+    const px = mtx.getImageData(0, 0, mask.width, mask.height).data;
+    const at = (x, z) => 4 * (Math.min(Math.max(Math.floor((z - z0) * k / 4), 0), mask.height - 1) * mask.width + Math.min(Math.max(Math.floor((x - x0) * k / 4), 0), mask.width - 1));
+    return { clear: (x, z) => px[at(x, z)] < 128, wooded: (x, z) => px[at(x, z) + 1] > 128 && px[at(x, z)] < 128 };
+  }
+
+  return { groups, heightAt, sun, sky, dome, terrain: terrainMesh, landmarks: placed, loadLandmarks, loadModern, modern };
 }

@@ -56,7 +56,7 @@ export function build(kit) {
   // annexes show at the Crusader stop only, as the brief asks (Saladin cleared their additions in 1187), though it also
   // says some vaulted rooms stood until 1938–42.
   function setEra(era) {
-    mesh.porch.visible = era === 'mamluk' || era === 'ottoman';
+    mesh.porch.visible = ['mamluk', 'ottoman', 'today'].includes(era);
     mesh.templar.visible = era === 'crusader';
   }
   setEra('early-islamic');

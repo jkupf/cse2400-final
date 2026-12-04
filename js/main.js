@@ -30,8 +30,8 @@ if (!hasWebGL || reducedMotion) {
     renderer.shadowMap.enabled = matchMedia('(pointer: fine)').matches;
     const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
-    const { groups, sun, sky, dome, terrain, landmarks, loadLandmarks, heightAt } = await buildCity(scene);
-    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, heightAt });
+    const { groups, sun, sky, dome, terrain, landmarks, loadLandmarks, loadModern, modern, heightAt } = await buildCity(scene);
+    const story = initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, modern, heightAt });
     const map = initMap({ renderer, camera, scene, groups, landmarks, terrain, story, lenis, sun, rows: sitesReady });
 
     const dialog = document.getElementById('fragment');
@@ -106,6 +106,7 @@ if (!hasWebGL || reducedMotion) {
       .catch(console.error));
     requestAnimationFrame(() => loadStone().catch(console.error)); // the stone textures, the same way
     requestAnimationFrame(() => loadLandmarks().catch(console.error).finally(reveal)); // the hand-built landmarks; a failed one is skipped
+    requestAnimationFrame(() => loadModern().catch(console.error)); // the city as it stands, for the map; without it the map shows the Ottoman city
 
     addEventListener('resize', () => {
       renderer.setSize(innerWidth, innerHeight, false);

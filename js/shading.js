@@ -21,13 +21,16 @@ function patcher(shader, what) {
 // Needs a `ground` attribute (the base height, in the mesh's own space).
 // keep (optional, city.js's era meshes): { bid, rise }, the building that takes its own rise, so the map's era toggles
 // (story.js) leave the Haram's platforms standing under the buildings on them. It declares `bid` itself.
+// Geometry with a `today` attribute of 1 (city.js's loadModern, today.js) rises only as `today.value` does too: the city
+// as it stands, which story.js brings in during the map's tilt. Without the attribute it reads 0, so the story's eras are untouched.
+export const today = { value: 0 };
 export function riseChunk(rise, keep) {
   return shader => {
     const patch = patcher(shader, 'rise');
-    shader.uniforms.uRise = rise;
-    patch('vertexShader', '#include <common>', '#include <common>\nuniform float uRise;\nattribute float ground;' + (keep ? '\nuniform float uKeepBid, uKeepRise;\nattribute float bid;' : ''));
+    Object.assign(shader.uniforms, { uRise: rise, uToday: today });
+    patch('vertexShader', '#include <common>', '#include <common>\nuniform float uRise, uToday;\nattribute float ground, today;' + (keep ? '\nuniform float uKeepBid, uKeepRise;\nattribute float bid;' : ''));
     if (keep) Object.assign(shader.uniforms, { uKeepBid: keep.bid, uKeepRise: keep.rise });
-    const r = keep ? '(abs(bid - uKeepBid) < 0.5 ? uKeepRise : uRise)' : 'uRise';
+    const r = `${keep ? '(abs(bid - uKeepBid) < 0.5 ? uKeepRise : uRise)' : 'uRise'} * (1.0 - today * (1.0 - uToday))`;
     // Squashed 10 m below the base, so a rising building comes up out of the ground rather than unfolding from a slab on it.
     patch('vertexShader', '#include <begin_vertex>', `#include <begin_vertex>\ntransformed.y = mix(ground - 10.0, transformed.y, ${r});`);
   };
