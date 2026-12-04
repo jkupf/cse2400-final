@@ -73,6 +73,9 @@ if (!hasWebGL || reducedMotion) {
     let orbit = null;
     const debug = { renderer, camera, scene, tour, groups, lenis, sun, sky, dome, story, landmarks, map };
     const pos = new THREE.Vector3(), at = new THREE.Vector3();
+    // Past the map, the fragments and about cover the whole canvas: drawing it then would only spend the phone's battery.
+    let covered = false;
+    ScrollTrigger.create({ trigger: '#fragments', start: 'top top', end: 'max', onToggle: self => { covered = self.isActive; } });
     renderer.setAnimationLoop(() => {
       const u = curveU(tour.t);
       if (!orbit?.enabled) {
@@ -85,7 +88,7 @@ if (!hasWebGL || reducedMotion) {
       }
       story.tick(u);
       map.update();
-      renderer.render(scene, map.camera);
+      if (!covered) renderer.render(scene, map.camera);
       debug.firstFrame ??= performance.now();
       // Checked per frame, not by a timer, which a slow device starves while it renders.
       if (canvas.style.opacity && (landmarks.some(l => l.name === 'herodian-walls') || performance.now() - debug.firstFrame > 4000)) reveal();

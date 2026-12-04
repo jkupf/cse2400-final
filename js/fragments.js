@@ -1,4 +1,5 @@
-// The museum objects behind each era, fetched live and shown as buttons that open one shared <dialog>.
+// The museum objects behind each era, fetched live: in each chapter as buttons that open one shared <dialog>, and in
+// #fragments, after the map, as cards with their full records.
 // No CDN imports here: this runs in the fallback too, even when the 3D libraries fail to load.
 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
@@ -30,7 +31,7 @@ const MUSEUMS = {
   },
 };
 
-let dialog, picture; // found on first use: fragments.html has no dialog
+let dialog, picture; // found on first use
 
 function show(f) {
   dialog ??= document.getElementById('fragment');
@@ -44,7 +45,7 @@ function show(f) {
   dialog.showModal();
 }
 
-// Every object in data/objects.json with its settled record, in the same order; shared with fragments.html.
+// Every object in data/objects.json with its settled record, in the same order.
 // allSettled: a museum that fails drops only its own cards.
 export async function fetchFragments() {
   const objects = await getJSON('data/objects.json');
@@ -58,10 +59,17 @@ export async function fetchFragments() {
 }
 
 export async function loadFragments() {
-  const { objects, results } = await fetchFragments();
+  const status = document.querySelector('#fragments .status');
+  let objects, results;
+  try {
+    ({ objects, results } = await fetchFragments());
+  } catch (e) {
+    status.textContent = "The objects couldn't be loaded just now.";
+    throw e;
+  }
   results.forEach((r, i) => {
     if (r.status === 'rejected') return console.warn(r.reason);
-    const f = r.value;
+    const f = r.value, era = objects[i].era;
     const img = new Image();
     img.src = f.image;
     img.alt = '';
@@ -73,6 +81,21 @@ export async function loadFragments() {
     button.addEventListener('click', () => show(f));
     const li = document.createElement('li');
     li.append(button);
-    document.querySelector(`#${objects[i].era} .fragments`).append(li);
+    document.querySelector(`#${era} .fragments`).append(li);
+
+    const card = document.createElement('li');
+    card.innerHTML = '<figure><img loading="lazy" alt=""><figcaption><h4></h4><p class="meta"></p><p class="credit"></p><p><a target="_blank" rel="noopener">See it at the museum</a></p></figcaption></figure>';
+    Object.assign(card.querySelector('img'), { src: f.image, alt: f.title });
+    card.querySelector('h4').textContent = f.title;
+    card.querySelector('.meta').textContent = [f.date, f.medium].filter(Boolean).join(' · ');
+    card.querySelector('.credit').textContent = f.credit;
+    card.querySelector('a').href = f.url;
+    document.querySelector(`.objects[data-era="${era}"]`).append(card);
   });
+  const failed = results.filter(r => r.status === 'rejected').length;
+  status.textContent = `${results.length - failed} objects, fetched live from the Met, the Art Institute of Chicago, the Cleveland Museum of Art and the V&A.`
+    + (failed ? ` ${failed} couldn't be loaded just now.` : '');
 }
+
+// The dialog's "All the fragments": close it first, or its backdrop stays over the page it jumps to.
+document.querySelector('#fragment .all').addEventListener('click', () => document.getElementById('fragment').close());

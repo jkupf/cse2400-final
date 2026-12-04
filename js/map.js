@@ -49,7 +49,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   resize();
 
   // Scrolling through #map tilts the camera from the strata's last view to the iso one.
-  gsap.fromTo(map, { t: 0 }, { t: 1, ease: 'none', scrollTrigger: { trigger: '#map', start: 'top bottom', end: 'bottom bottom', scrub: 1 } });
+  const tilt = gsap.fromTo(map, { t: 0 }, { t: 1, ease: 'none', scrollTrigger: { trigger: '#map', start: 'top bottom', end: 'bottom bottom', scrub: 1 } }).scrollTrigger;
   const iso = new THREE.Vector3();
   // Near and far hug the ground in view, so the sun's two shadow cascades (split between them) cover it all and nothing else.
   const span = halfH => [dist - halfH * DEPTH - RELIEF, dist + halfH * DEPTH + RELIEF];
@@ -211,14 +211,15 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     if (!input.checked) light(null); // its building may be sinking
   });
 
-  // Enter once the tilt has finished: the button first scrolls there if the reader hasn't. The orthographic camera takes
+  // Enter once the tilt has finished: the button first scrolls to its end (from above or, with the fragments below the map,
+  // from below), and the map opens when the scrubbed tilt catches up there. The orthographic camera takes
   // over at the perspective's framing (its distance too, so the haze doesn't jump).
   // Phones see the whole city here, a few calls over their 100-call budget (101, 102 with a highlight), so the later city's
   // roof tanks, solar panels and window recesses, under a pixel from this far, aren't drawn in the tilt or the map (98, 99).
   const fine = matchMedia('(pointer: coarse)').matches ? groups.later.children.filter(o => ['tank', 'panel', 'window'].includes(o.name)) : [];
   let pending = false;
-  explore.addEventListener('click', () => { pending = true; lenis.scrollTo(lenis.limit); });
-  lenis.on('scroll', () => { if (lenis.direction < 0) pending = false; }); // scrolled back up before the glide arrived: no map after all
+  explore.addEventListener('click', () => lenis.scrollTo(tilt.end, { onComplete: () => { pending = true; } }));
+  lenis.on('scroll', () => { if (pending && Math.abs(lenis.scroll - tilt.end) > 2) pending = false; }); // scrolled away before the tilt caught up: no map after all
   function enter() {
     pending = false;
     ortho.position.copy(dir).multiplyScalar(dist).add(TARGET);
