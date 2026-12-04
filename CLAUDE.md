@@ -40,7 +40,8 @@ Static snapshots, built by `data/build/*.py` (standard library only, run with `p
 
 - No build step and no package manager. Plain HTML, CSS and JS. Planned libraries (three.js, GSAP + ScrollTrigger, Lenis) load from a CDN through an import map; pinned versions are in `PROJECT.md`.
 - Serve locally over HTTP, not `file://` (fetches and fonts need it): `python3 -m http.server` from the repo root.
-- Deploys to GitHub Pages as plain files. Test on the live site, since API CORS behaviour and asset paths can differ from local. Keep all paths relative.
+- Deploys to GitHub Pages as plain files. Test on the live site, since API CORS behaviour and asset paths can differ from local. Keep all paths relative. The exceptions are the head's `og:url`, `og:image` and `twitter:image`, absolute on https://jkupf.github.io/cse2400-final/.
+- `assets/stills/<chapter id>-{640,1280}.webp`: each chapter's still (`img.still` in its card, shown only under `no-3d`; lazy and `display: none` otherwise, so 3D never fetches them), captured from `?debug` at 1440×900 at the chapter's start (the opening with its clip and view offset removed, the strata at split = 1) with the overlays hidden, then `cwebp -q 72`. Re-capture them when a stop or the scene changes. `strata-og.jpg` (from the same capture, since some scrapers skip WebP) is the social preview. `assets/icon/`: `icon.svg` (a flat drawing of the Herodian corner's boss, since the corner's lighting filter blurs at 16 px) and `apple-touch-icon.png`, rendered from it at 180 px.
 - There are no tests or linter.
 
 ## Textures (`assets/tex/`)

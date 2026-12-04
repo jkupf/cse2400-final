@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The Herodian corner's drafted-margin boss and rosette (ornament/corner/herodian-corner.svg), drawn flat for small sizes, in the Herodian palette (ornament/palette.css). -->
+  <rect width="32" height="32" rx="3" fill="#e4d3ac"/>
+  <rect x="1.5" y="1.5" width="29" height="29" rx="1.5" fill="none" stroke="#8c7b5a"/>
+  <rect x="4.5" y="4.5" width="23" height="23" fill="#efe2c2" stroke="#4a3834"/>
+  <circle cx="16" cy="16" r="8.5" fill="none" stroke="#4a3834" stroke-width="1.5"/>
+  <path fill="#4a3834" d="M16 16A7 7 0 0 1 16 9A7 7 0 0 1 16 16ZM16 16A7 7 0 0 1 22.06 12.5A7 7 0 0 1 16 16ZM16 16A7 7 0 0 1 22.06 19.5A7 7 0 0 1 16 16ZM16 16A7 7 0 0 1 16 23A7 7 0 0 1 16 16ZM16 16A7 7 0 0 1 9.94 19.5A7 7 0 0 1 16 16ZM16 16A7 7 0 0 1 9.94 12.5A7 7 0 0 1 16 16Z"/>
+</svg>

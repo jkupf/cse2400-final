@@ -151,6 +151,10 @@ html.no-3d #crusader::before { background-image: url(../ornament/border/crusader
 html.no-3d #mamluk::before { background-image: url(../ornament/border/mamluk-border.svg); }
 html.no-3d #ottoman::before { background-image: url(../ornament/border/ottoman-border.svg); }
 html.no-3d #scene { display: none; }
+/* Without 3D, each chapter's card also shows the scene at its stop as a still, edge to edge (lazy, so with 3D it is never fetched). */
+.still { display: none; }
+html.no-3d .still { display: block; width: calc(100% + 3rem); height: auto; margin: 0 -1.5rem 1rem; border-block: 1px solid rgb(59 51 38 / 0.35); }
+html.no-3d .still:first-child { margin-top: -1.25rem; border-top: 0; } /* the opening's: flush with the card's top */
 html.no-3d .chapter { min-height: auto; }
 
 /* The map: after the strata, #map's card stays while the camera tilts into the isometric view; "Explore the map" hands the
