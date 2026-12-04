@@ -1,7 +1,14 @@
-body { margin: 0; background: #e9e1d0; color: #3b3326; font: 18px/1.5 Georgia, serif; }
+body { margin: 0; background: #e9e1d0; color: #3b3326; font: 1.125rem/1.5 Georgia, serif; }
+/* One plain heading scale, beside the era headings' own sizes (ornament/type/type.css: 1.8–2rem): bare elements only, so the
+   .h-<era> classes still win. */
+h1, h2, h3 { line-height: 1.2; }
+h1 { margin: 0 0 0.75rem; font-size: 2.75rem; letter-spacing: 0.01em; }
+h2 { font-size: 1.9rem; }
+h3 { font-size: 1.3rem; }
 
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; transition: opacity 0.8s; } /* main.js holds it hidden until the opening's stone has loaded */
 header, main, #map, .more { position: relative; z-index: 1; }
+header { z-index: 3; } /* over main, for the sound switch pinned inside it */
 
 /* The loader (main.js's step()): each boot milestone turns the medallion, four of an era's corners, on to the next era and
    fills that era's tick. It sits where story.js centres the opening card's scene, under the text, and goes with the reveal. */
@@ -60,15 +67,25 @@ header { padding: 3rem 1.5rem; text-align: center; }
 .pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; font-size: 0.95rem; }
 .pages a, .more a { color: inherit; }
 
-/* The sound switch (js/sound.js), set beside the links and dressed like them; its state shows in the icon and is aria-pressed. */
-.pages { display: inline-flex; }
-.listen { display: inline-block; margin-left: 1.2rem; font-size: 0.95rem; }
-.sound { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
-.sound svg { width: 1em; height: 1em; margin-right: 0.3em; vertical-align: -0.12em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+/* The sound switch (js/sound.js): pinned top right, so it can be turned off anywhere down the page and in the map, as a
+   round icon button (its name, "Sound", visually hidden; its state is the icon and aria-pressed). The playing track's
+   credit, or the failure note, sits on one line to its left. */
+.listen { position: fixed; z-index: 3; top: 0.75rem; right: 0.75rem; display: flex; flex-direction: row-reverse; align-items: center; gap: 0.5rem; }
+html.map .listen { visibility: visible; } /* the map hides the header it sits in */
+.sound {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; cursor: pointer;
+  color: inherit; background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.5);
+}
+.sound:hover { border-color: currentColor; }
+.sound[aria-pressed="true"] { color: #e9e1d0; background: #3b3326; border-color: #3b3326; }
+.sound svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .sound[aria-pressed="true"] .mute, .sound[aria-pressed="false"] .waves { display: none; }
-/* The credit or the failure note, in the header's bottom padding: out of the flow, so neither moves the switch nor changes the header's height (which every trigger is measured below). */
-.now, .sound-status { position: absolute; left: 0; right: 0; bottom: 1.4rem; width: fit-content; max-width: min(18rem, 90%); margin: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; font-style: italic; }
-.now { color: inherit; }
+.sound .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.now, .sound-status {
+  max-width: min(18rem, calc(100vw - 5rem)); padding: 0.2rem 0.6rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 0.8rem; font-style: italic; color: inherit; background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.35);
+}
+.sound-status:empty { padding: 0; border: 0; } /* kept rendered, so the live region still announces */
 
 /* After the map, the page scrolls on into the fragments and about: opaque, so they slide up over the city. */
 .more { padding: 3rem max(1.5rem, calc(50% - 30rem)); background: #e9e1d0; border-top: 1px solid rgb(59 51 38 / 0.35); }
@@ -97,6 +114,7 @@ header { padding: 3rem 1.5rem; text-align: center; }
 
 /* Over the scene, the caption stays near the top while its chapter scrolls past. */
 html:not(.no-3d) .card { position: sticky; top: 1.5rem; }
+@media (max-width: 40rem) { html:not(.no-3d) .card { top: 3.75rem; } .listen { top: 0.5rem; right: 0.5rem; } } /* a band above the caption for the sound switch */
 /* One caption at a time: the old one fades out before the new one fades in. Opacity only, so screen readers and find still reach every chapter. */
 html.story:not(.no-3d) .card { opacity: 0; transition: opacity 0.3s; }
 html.story:not(.no-3d) .chapter.active .card { opacity: 1; transition: opacity 0.3s 0.3s; }
@@ -118,15 +136,17 @@ html:not(.no-3d) .fragments { --at: -50%, 1rem; position: fixed; left: 0; top: 0
 html:not(.no-3d) .fragments.shown { opacity: 1; visibility: visible; transition: opacity 0.3s; }
 @media not (max-width: 40rem) { html:not(.no-3d) #crusader .fragments { --at: 1rem, -50%; max-width: min(38rem, 44vw); } } /* beside its point: below it would cover St Anne's */
 @media (max-width: 40rem) {
-  html:not(.no-3d) .fragments { --at: -50%, 3rem; max-width: 20rem; gap: 0.4rem; }
-  html:not(.no-3d) .fragments button { width: 3.5rem; padding: 0.2rem; }
+  html:not(.no-3d) .fragments { --at: -50%, 3rem; max-width: 21.5rem; gap: 0.4rem; }
+  html:not(.no-3d) .fragments button { width: 3.2rem; padding: 0.2rem; }
   html:not(.no-3d) .fragments span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* thumbnails only; the title stays the button's name */
 }
 
-#fragment { max-width: min(32rem, 90vw); max-height: 90vh; overflow: auto; padding: 1.5rem; background: #e9e1d0; color: inherit; border: 1px solid rgb(59 51 38 / 0.5); }
+#fragment { max-width: min(32rem, 90vw); max-height: 90vh; max-height: 90svh; overflow: auto; padding: 1.5rem; background: #e9e1d0; color: inherit; border: 1px solid rgb(59 51 38 / 0.5); }
 #fragment::backdrop { background: rgb(59 51 38 / 0.5); }
-#fragment img { display: block; max-width: 100%; max-height: 50vh; margin: 0 auto 1rem; }
-#fragment h2 { margin: 0 0 0.25rem; font-size: 1.25rem; }
+#fragment img { display: block; max-width: 100%; max-height: 50vh; max-height: 50svh; margin: 0 auto 1rem; }
+#fragment h2 { margin: 0 0 0.25rem; font-size: 1.3rem; }
+#fragment p { margin: 0.5rem 0; }
+#fragment form { margin-top: 1.25rem; }
 #fragment .meta, #fragment .credit { font-size: 0.85rem; }
 #fragment a { color: inherit; }
 html:has(#fragment[open]) { overflow: hidden; } /* the backdrop would otherwise pass wheel scrolls to the page */
@@ -165,7 +185,7 @@ html.story:not(.no-3d) #strata .card > :not(.layers) { opacity: 0; } /* no capti
   --ground: #e9e1d0; --ink: #3b3326; --accent: #3b3326; --face: Georgia, serif; --case: none; --band: none;
   position: fixed; z-index: 2; left: 0; right: 0; bottom: 0;
   display: grid; grid-template-columns: repeat(6, 1fr); padding: 2.1rem 1rem 0.7rem;
-  background: var(--band) repeat-x 0 0 / auto 24px, color-mix(in srgb, var(--ground) 94%, transparent);
+  background: var(--band) repeat-x 0 0 / auto 24px, var(--ground); /* opaque: nothing reads through it */
   border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   transition: --ground 0.6s, --ink 0.6s, --accent 0.6s;
 }
@@ -204,8 +224,15 @@ html[data-era="strata"] .eras a::before { background: var(--accent); } /* the cl
   html.no-3d .eras .name { font-size: 0.7rem; white-space: normal; }
 }
 
+/* Short screens (a phone on its side): a slimmer timeline, names only, so the captions keep their room. */
+@media (max-height: 30rem) {
+  .eras { padding-block: 1.6rem 0.4rem; }
+  .eras a { padding-top: 1.2rem; }
+  .eras .dates { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 /* Without 3D, each chapter carries its era's border as a band. */
-html.no-3d .chapter:not(#opening, #strata)::before { content: ""; display: block; height: 48px; margin: 0 -1.5rem 2rem; background-repeat: repeat-x; }
+html.no-3d .chapter:not(#opening, #strata)::before { content: ""; display: block; max-width: calc(46rem + 2px); height: 48px; margin: 0 -1.5rem 2rem; background-repeat: repeat-x; }
 html.no-3d #herodian::before { background-image: url(../ornament/border/herodian-border.svg); }
 html.no-3d #byzantine::before { background-image: url(../ornament/border/byzantine-border.svg); }
 html.no-3d #early-islamic::before { background-image: url(../ornament/border/early-islamic-border.svg); }
@@ -218,17 +245,21 @@ html.no-3d #scene { display: none; }
 html.no-3d .still { display: block; width: calc(100% + 3rem); height: auto; margin: 0 -1.5rem 1rem; border-block: 1px solid rgb(59 51 38 / 0.35); }
 html.no-3d .still:first-child { margin-top: -1.25rem; border-top: 0; } /* the opening's: flush with the card's top */
 html.no-3d .chapter { min-height: auto; }
+html.no-3d :is(.chapter, #map) { padding-inline: max(1.5rem, calc(50% - 30rem)); } /* the column the fragments and about use */
+html.no-3d .card { max-width: 40rem; }
+html.no-3d .fragments { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); }
+html.no-3d .fragments button { width: auto; }
 
 /* The map: after the strata, #map's card stays while the camera tilts into the isometric view; "Explore the map" hands the
    view over (js/map.js). In the map, the story is hidden (and out of Tab's reach), the card becomes the landmark list,
    the toggles sit where the era timeline was, and the detail panel opens at the right. Without 3D it is the list alone. */
 #map { min-height: 150vh; padding: 2rem 1.5rem; }
 .story #map .card { opacity: 1; }
-#map .card { max-height: calc(100vh - 3rem); overflow: auto; }
+#map .card { box-sizing: border-box; max-height: calc(100vh - 9.5rem); max-height: calc(100svh - 9.5rem); overflow: auto; } /* clear of the era timeline */
 html.no-3d #map { min-height: auto; }
 html.no-3d #map .card { max-height: none; }
 html.no-3d .explore { display: none; }
-.explore button, .map-ui button, #site .close {
+.explore button, .map-ui button, #site .close, #fragment button {
   padding: 0.4rem 0.9rem; font: inherit; font-size: 0.9rem; color: inherit; cursor: pointer;
   background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.5);
 }
@@ -241,7 +272,7 @@ html.no-3d .explore { display: none; }
 html.map { overflow: hidden; }
 html.map :is(header, main, .more, .eras) { visibility: hidden; }
 html.map #map { pointer-events: none; }
-html.map #map .card { position: fixed; top: 1rem; left: 1rem; max-width: 18rem; max-height: calc(100vh - 9rem); padding: 0.75rem 1rem; pointer-events: auto; }
+html.map #map .card { position: fixed; top: 1rem; left: 1rem; max-width: 18rem; max-height: calc(100vh - 9rem); max-height: calc(100svh - 9rem); padding: 1rem 1.25rem; pointer-events: auto; }
 html.map #map .card > :not(.sites-box) { display: none; }
 
 .map-ui {
@@ -260,16 +291,18 @@ html.map #map .card > :not(.sites-box) { display: none; }
   position: fixed; z-index: 3; left: 0; top: 0; translate: 0.9rem 0.9rem; padding: 0.2rem 0.5rem; pointer-events: none; white-space: nowrap;
   font-size: 0.8rem; background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.35);
 }
+.tip.flip { translate: calc(-100% - 0.9rem) 0.9rem; }
 #site {
-  position: fixed; z-index: 3; top: 1rem; right: 1rem; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 9rem); overflow: auto; box-sizing: border-box;
-  padding: 1rem 1.25rem; background: rgb(233 225 208 / 0.96); border: 1px solid rgb(59 51 38 / 0.5);
+  position: fixed; z-index: 3; top: 4rem; right: 1rem; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 12rem); max-height: calc(100svh - 12rem); overflow: auto; box-sizing: border-box;
+  padding: 1rem 1.25rem; background: rgb(233 225 208 / 0.96); border: 1px solid rgb(59 51 38 / 0.5); box-shadow: 0 0.5rem 2rem rgb(59 51 38 / 0.2);
 }
-#site h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+#site h2 { margin: 0 0 0.25rem; font-size: 1.3rem; }
 #site .meta { margin-top: 0; font-size: 0.85rem; }
 #site a { color: inherit; }
 @media (max-width: 40rem) {
-  html.map #map .card { right: 1rem; max-width: none; }
-  #site { top: auto; bottom: 9rem; max-height: 45vh; }
+  html.map #map .card { top: 4rem; right: 1rem; max-width: none; max-height: calc(100vh - 15rem); max-height: calc(100svh - 15rem); } /* under the sound switch, over the toggles */
+  #site { max-height: calc(100vh - 15rem); max-height: calc(100svh - 15rem); background: #e9e1d0; }
+  html.map:has(#site:not([hidden])) #map .card { visibility: hidden; } /* one panel at a time: the landmark over the list that opened it */
   .toggles legend { float: none; width: 100%; text-align: center; }
   .toggles .name { font-size: 0.8rem; }
 }

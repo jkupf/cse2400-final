@@ -169,6 +169,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     if (!map.active || e.pointerType !== 'mouse') return;
     ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
     Object.assign(tip.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
+    tip.classList.toggle('flip', e.clientX > innerWidth / 2); // to the cursor's left on the right half, so a long name never runs off the edge
     dirty = e.buttons === 0;
     if (e.buttons) { tip.hidden = true; canvas.style.cursor = ''; }
   });

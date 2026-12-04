@@ -73,7 +73,8 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     });
   }
   setActive(0); // the header can push the opening below the centre line at the top of the page
-  chapters.forEach((el, i) => ScrollTrigger.create({ trigger: el, start: 'top center', end: 'bottom center', onToggle: self => self.isActive && setActive(i) }));
+  // The strata stays active to the page's end, as it does on the way down, so a jump past it (a scrollbar drag) still lands on it.
+  chapters.forEach((el, i) => ScrollTrigger.create({ trigger: el, start: 'top center', end: i === chapters.length - 1 ? 'max' : 'bottom center', onToggle: self => self.isActive && setActive(i) }));
 
   // The light: the sun swings between the two stops around u, at a fixed distance so its shadow camera stays valid,
   // and the fill and haze shift with it so the whole scene changes tone.
@@ -180,11 +181,14 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     lists.forEach((ul, i) => {
       if (!ul) return; // the opening has no objects
       v.copy(anchors[i]).project(camera);
-      const shown = i === story.active && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; // landmark in view, not behind the camera
+      let shown = i === story.active && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; // landmark in view, not behind the camera
+      if (shown) {
+        const k = Math.min(near[i] / camera.position.distanceTo(anchors[i]), 1.5);
+        ul.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px) scale(${k}) translate(var(--at))`;
+        const r = ul.getBoundingClientRect(); // and the whole list on screen: as the camera flies on, it fades rather than slides off an edge
+        shown = r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+      }
       ul.classList.toggle('shown', shown); // css/site.css fades it, then hides it from Tab
-      if (!shown) return;
-      const k = Math.min(near[i] / camera.position.distanceTo(anchors[i]), 1.5);
-      ul.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px) scale(${k}) translate(var(--at))`;
     });
     // The strata's labels, beside their layers (left on phones, at 80 % across on desktop), once the layers are far enough
     // apart for them not to overlap.
