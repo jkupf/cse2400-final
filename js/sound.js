@@ -11,6 +11,7 @@ export function initSound() {
   const status = document.querySelector('header .sound-status');
   let on = false, ctx, eras, tracks, lookup, active = null, seen = 'opening';
   const players = {}; // era → { audio, gain, timer }, made the first time that era plays
+  const pool = []; // audio elements made inside the first click, for iOS (see toggle)
 
   // The era that plays: html[data-era] where story.js sets it (3D), else the chapter or section on the centre line (also 3D
   // before the story has booted). The opening looks at Herod's Western Wall, so it plays Herodian; the strata and everything after
@@ -36,8 +37,7 @@ export function initSound() {
     if (players[era]) return players[era];
     const url = tracks[era]?.previewUrl;
     if (!url) { console.error(`sound: no preview for ${era}`); return null; } // this era stays silent, the others play
-    const audio = new Audio();
-    audio.crossOrigin = 'anonymous'; // before src, or Web Audio gets silence from the cross-origin preview
+    const audio = pool.pop() ?? new Audio();
     audio.loop = true;
     audio.preload = 'auto';
     audio.src = url;
@@ -86,6 +86,14 @@ export function initSound() {
     }
     status.textContent = '';
     ctx ??= new AudioContext(); // inside the click, so the context may start
+    // iOS lets an element play later only if it was touched in a gesture, and play() comes after the lookup's await:
+    // so the six elements are made and loaded here, inside the click (as howler.js unlocks its pool).
+    if (!Object.keys(players).length && !pool.length) for (let i = 0; i < 6; i++) {
+      const a = new Audio();
+      a.crossOrigin = 'anonymous'; // before src, or Web Audio gets silence from the cross-origin preview
+      a.load();
+      pool.push(a);
+    }
     ctx.resume();
     lookup ??= fetch('data/sound.json').then(r => r.json())
       .then(json => {
