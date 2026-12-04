@@ -52,14 +52,13 @@ if (!hasWebGL || reducedMotion) {
     const tour = { t: 0 };
     const tween = gsap.to(tour, { t: 1, ease: 'none', scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 1 } });
 
-    // Where each chapter starts in scroll progress, so every chapter's start lands exactly on its stop (or `arrive` of the
-    // way through its scroll, top to bottom, for the strata, whose camera lands as its split begins).
+    // Where each chapter starts in scroll progress, so every chapter's start lands exactly on its stop.
     let starts = [];
     const measure = () => {
       const st = tween.scrollTrigger;
       starts = stops.map(s => {
         const el = document.getElementById(s.id);
-        return (el.getBoundingClientRect().top + scrollY + (s.arrive ?? 0) * (el.offsetHeight - innerHeight) - st.start) / (st.end - st.start);
+        return (el.getBoundingClientRect().top + scrollY - st.start) / (st.end - st.start);
       });
     };
     ScrollTrigger.addEventListener('refresh', measure);

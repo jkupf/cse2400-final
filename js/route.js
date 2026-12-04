@@ -19,12 +19,12 @@ export const stops = [
   { id: 'crusader', cam: [180, 880, -600], look: [-168, 768, -118], card: [35, 747, -412], sun: { dir: [-0.3, 0.9, 0.4], color: '#fff0dc', intensity: 2.2, sky: '#cfdcf0', ground: '#b8a080', fill: 0.7, haze: '#e8e3d6', elev: 55 } }, // the Haram, St Anne's in front, the Holy Sepulchre behind
   { id: 'mamluk', cam: [-10, 800, 60], look: [-147, 762, 18], card: [-62, 764, 41], sun: { dir: [-0.3, 0.7, 0.8], color: '#ffc070', intensity: 2.4, sky: '#d8c8d8', ground: '#a88058', fill: 0.6, haze: '#efdcc0', elev: 25 } }, // the western riwaq, madrasas and Ghawanima minaret
   { id: 'ottoman', cam: [-485, 800, -660], look: [-470, 786, -100], card: [-482, 767, -547], sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6', elev: 7 } }, // Damascus Gate at eye level, the walls to both sides
-  // The strata: the six layers split apart over the Haram and the Holy Sepulchre (story.js). No objects. The camera lands
-  // 15 % into the chapter (`arrive`, read by main.js), as the split begins. Phones (`narrow`) arrive at and settle back to
+  // The strata: the six layers split apart over the Haram and the Holy Sepulchre (story.js). No objects and no caption. The
+  // camera lands as the chapter's top reaches the top, by when the split has nearly carried it to `split`. Phones (`narrow`) arrive at and settle back to
   // a closer view from the south-east, which leaves the Citadel, Christ Church and St James out of frame (the phone's
   // 100-call budget). Both move out to their `split` as the layers part (main.js, by story.strata.split), high enough to
   // see the whole Ottoman layer, wall circuit and all, from above.
-  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], split: { cam: [-220, 1400, 1000], look: [-220, 1010, -80] }, narrow: { cam: [400, 1150, 800], look: [-250, 850, -100], split: { cam: [1150, 2050, 1000], look: [-330, 1180, -120] } }, arrive: 0.15, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6', elev: 7 } }, // Ottoman's sunset, kept
+  { id: 'strata', cam: [-250, 1080, 800], look: [-180, 960, -40], split: { cam: [-220, 1400, 1000], look: [-220, 1010, -80] }, narrow: { cam: [400, 1150, 800], look: [-250, 850, -100], split: { cam: [1150, 2050, 1000], look: [-330, 1180, -120] } }, sun: { dir: [-1, 0.22, 0.15], color: '#ff8a40', intensity: 2.6, sky: '#a8a0d0', ground: '#8a6048', fill: 0.55, haze: '#eccdb6', elev: 7 } }, // Ottoman's sunset, kept
 ];
 
 // The last stop (the strata) is a leg of its own: as a Catmull-Rom neighbour, its camera, high and far behind Ottoman's,

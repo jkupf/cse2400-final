@@ -48,7 +48,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   }
   resize();
 
-  // Scrolling through #map tilts the camera from the strata's last view to the iso one.
+  // Scrolling through #map tilts the camera from the strata's split view to the iso one, as the layers settle (story.js).
   const tilt = gsap.fromTo(map, { t: 0 }, { t: 1, ease: 'none', scrollTrigger: { trigger: '#map', start: 'top bottom', end: 'bottom bottom', scrub: 1 } }).scrollTrigger;
   const iso = new THREE.Vector3();
   // Near and far hug the ground in view, so the sun's two shadow cascades (split between them) cover it all and nothing else.

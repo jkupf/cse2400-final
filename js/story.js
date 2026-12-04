@@ -77,15 +77,19 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
 
   // The strata (the closing chapter): the six era groups lift apart, layer i at i × gap × split, the lower five cut to a box
   // over the Haram and the Holy Sepulchre and the Ottoman one on top whole, with the full wall circuit; the later city sinks away, the lost buildings return in their own layers, each layer gets an ink
-  // outline and its <li> as a label, and then all settle back to the city as it stands. Scrubbed over the chapter's scroll:
-  // the camera lands at 0.15 (route.js `arrive`), split 0.1–0.5, hold, settle 0.75–1. The later city sinks as the camera
-  // climbs (0–0.1) and returns last (0.9–1), after the lost buildings have gone, so the two never draw together (the phone's budget).
+  // outline and its <li> as a label, and then all settle back to the city as it stands. The chapter has no caption of its own
+  // (css/site.css), so one scrubbed timeline runs from its top at the centre, as the Ottoman card leaves, to the end of
+  // #map's tilt (300vh: the 200vh chapter, then #map's 150vh less a screen): the later city sinks (0–0.06), the layers
+  // split as the camera climbs (0.06–0.33), hold, then settle as the map card comes up and the tilt begins (0.52–0.77).
+  // The later city returns last (0.77–0.87), after the lost buildings have gone, so the two never draw together (the
+  // phone's budget), and all is back well before the tilt ends, where Explore opens the map unclipped.
   const strata = story.strata = { split: 0, sink: 0, lost: 0 };
-  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#strata', start: 'top top', end: 'bottom bottom', scrub: 1 } })
-    .fromTo(strata, { sink: 0 }, { sink: 1, duration: 0.1 }, 0)
-    .fromTo(strata, { split: 0 }, { split: 1, duration: 0.4, ease: 'power1.inOut' }, 0.1)
-    .fromTo(strata, { split: 1 }, { split: 0, duration: 0.25, ease: 'power1.inOut', immediateRender: false }, 0.75)
-    .fromTo(strata, { sink: 1 }, { sink: 0, duration: 0.1, immediateRender: false }, 0.9);
+  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#strata', start: 'top center', endTrigger: '#map', end: 'bottom bottom', scrub: 1 } })
+    .fromTo(strata, { sink: 0 }, { sink: 1, duration: 0.06 }, 0)
+    .fromTo(strata, { split: 0 }, { split: 1, duration: 0.27, ease: 'power1.inOut' }, 0.06)
+    .fromTo(strata, { split: 1 }, { split: 0, duration: 0.25, ease: 'power1.inOut', immediateRender: false }, 0.52)
+    .fromTo(strata, { sink: 1 }, { sink: 0, duration: 0.1, immediateRender: false }, 0.77)
+    .set({}, {}, 1); // the timeline's length, so its fractions are of the whole scroll
   const narrow = matchMedia('(max-width: 40rem)'), phone = matchMedia('(pointer: coarse)').matches;
   // Phones keep under 100 draw calls at the widest split: only the Temple and Constantine's church return, and two
   // landmarks that sit apart from the rest are hidden, and the layers get no outlines. Nea, St James, the Citadel and its
@@ -162,7 +166,6 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     // The strata's labels, beside their layers (left on phones, at 80 % across on desktop), once the layers are far enough
     // apart for them not to overlap.
     const shown = Math.min(Math.max((strata.split - 0.75) / 0.2, 0), 1);
-    section.classList.toggle('split', shown > 0); // the card's text gives way to the labels (css/site.css)
     labels.forEach(li => li.style.opacity = shown);
     if (shown) {
       const at = labels.map((li, i) => (1 - v.copy(middle).setY(middle.y + i * gap).project(camera).y) / 2 * innerHeight);
