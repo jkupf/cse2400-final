@@ -49,6 +49,16 @@ header { padding: 3rem 1.5rem; text-align: center; }
 .pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; font-size: 0.95rem; }
 .pages a, .more a { color: inherit; }
 
+/* The sound switch (js/sound.js), set beside the links and dressed like them; its state shows in the icon and is aria-pressed. */
+.pages { display: inline-flex; }
+.listen { display: inline-block; margin-left: 1.2rem; font-size: 0.95rem; }
+.sound { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.sound svg { width: 1em; height: 1em; margin-right: 0.3em; vertical-align: -0.12em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.sound[aria-pressed="true"] .mute, .sound[aria-pressed="false"] .waves { display: none; }
+/* The credit or the failure note, in the header's bottom padding: out of the flow, so neither moves the switch nor changes the header's height (which every trigger is measured below). */
+.now, .sound-status { position: absolute; left: 0; right: 0; bottom: 1.4rem; width: fit-content; max-width: min(18rem, 90%); margin: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; font-style: italic; }
+.now { color: inherit; }
+
 /* After the map, the page scrolls on into the fragments and about: opaque, so they slide up over the city. */
 .more { padding: 3rem max(1.5rem, calc(50% - 30rem)); background: #e9e1d0; border-top: 1px solid rgb(59 51 38 / 0.35); }
 .more > p, #about > section { max-width: 40rem; }

@@ -1,0 +1,26 @@
+{
+  "herodian": {
+    "id": 438558054,
+    "note": "A modern composition by Michael Levy for a replica ancient lyre, built on a traditional Jewish sacred melody: no music of the Second Temple survives, so this evokes the period rather than reconstructs it."
+  },
+  "byzantine": {
+    "id": 290705332,
+    "note": "A kratima, a wordless piece from the Byzantine musical tradition here played instrumentally by Petros Tabouris: the melody is dated to the 13th century, some six centuries after Byzantine Jerusalem."
+  },
+  "early-islamic": {
+    "id": 300365196,
+    "note": "An oud prelude from Jordi Savall's album Jerusalem, played in the living Arab tradition: no music of the 7th to 11th centuries survives in notation, so it stands for the era's sound rather than any known piece."
+  },
+  "crusader": {
+    "id": 1106028716,
+    "note": "Kalenda Maya, an estampida by the troubadour Raimbaut de Vaqueiras (about 1200), played without voice by Hespèrion XXI: it was written a few years after Saladin took Jerusalem in 1187, so it is near contemporary with the Crusader kingdom."
+  },
+  "mamluk": {
+    "id": 401717624,
+    "note": "A modern qanun improvisation (taqsim) in maqam Saba by Mustafa Said's Asil Ensemble, in the living Arab classical tradition: no Mamluk-era performance survives, so it evokes the period rather than reconstructs it."
+  },
+  "ottoman": {
+    "id": 1226709342,
+    "note": "An improvised taksim for ney and kemençe by Kudsi Erguner's ensemble, in the Ottoman classical tradition that was still living when the era closed in 1917."
+  }
+}

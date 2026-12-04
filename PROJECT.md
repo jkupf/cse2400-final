@@ -125,7 +125,7 @@ All free. An API that needs a key is fine as long as the key is a public, read-o
 | [V&A Collections API](https://developers.vam.ac.uk/) | Object records with IIIF images, no key | Mamluk and Ottoman pieces from Jerusalem and Palestine. Images are licensed for non-commercial use, not public domain, so credit the V&A on each card. |
 | [OpenStreetMap Overpass API](https://overpass-api.de/) | Building footprints with names | The Old City's 2,125 buildings, extruded into the 3D city. Fetched once and shipped as `data/oldcity.geojson`, because Overpass is slow and rate-limited. Credit "© OpenStreetMap contributors" (ODbL) on the About page. |
 | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Terrarium) | Ground elevation as PNG tiles, no key | The real slopes of the Temple Mount, Kidron Valley and Mount Zion under the city. Stitched once into a heightmap. |
-| [iTunes Search API](https://performance-partners.apple.com/search-api) | 30-second music previews | A quiet ambient background layer: one preview per era (oud, Byzantine chant, and so on), off by default with a sound toggle. |
+| [iTunes Search API](https://performance-partners.apple.com/search-api) | 30-second music previews | A quiet ambient background layer: one preview per era (`data/sound.json`: lyre, Byzantine kratima, oud, a troubadour estampida, qanun, ney and kemençe), off by default with a sound toggle. Every pick is instrumental, so no community gets a voice the others lack. |
 
 The museum objects are picked by hand rather than letting a search fill the page. The curation is the originality, and it avoids search results that are broken or off-topic.
 

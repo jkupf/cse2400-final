@@ -1,8 +1,10 @@
 import { loadFragments } from './fragments.js';
 import { loadSites } from './sites.js';
+import { initSound } from './sound.js';
 
 const fragmentsReady = loadFragments().catch(console.error); // outside the 3D try, so a museum failure never drops to no-3d
 const sitesReady = loadSites().catch(e => { console.error(e); return []; }); // the map's landmark list, the plain page's map
+try { initSound(); } catch (e) { console.error(e); } // the header's sound switch, in both modes
 
 const probe = document.createElement('canvas');
 const hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
