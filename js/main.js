@@ -15,11 +15,37 @@ if (!hasWebGL || reducedMotion) {
   // that module has arrived, or for 4 s after the first frame at most: a slow or failed module never leaves it blank.
   const canvas = document.getElementById('scene');
   canvas.style.opacity = 0;
-  const reveal = () => { canvas.style.opacity = ''; };
+  // The loader steps through the six eras' corners as the boot passes each milestone, and fades out with the reveal, however it came.
+  const loader = document.querySelector('.loader');
+  loader.hidden = false;
+  // Keep it in the inset story.js clips the scene to, clear of the opening card, which the inset runs under on phones and on narrow desktops.
+  const card = document.querySelector('#opening .card').getBoundingClientRect();
+  if (matchMedia('(max-width: 40rem)').matches) { // phones: the inset runs from 45% down, so take its larger free band above or below the card
+    const top = innerHeight * 0.45, eras = document.querySelector('.eras').getBoundingClientRect().top;
+    const [a, b] = card.top - top > eras - card.bottom ? [top, card.top] : [Math.max(card.bottom, top), eras];
+    const scale = Math.min(0.85, Math.max(0, b - a - 8) / 150); // 150 px: the loader's 8rem box and the era name under it
+    loader.style.setProperty('--y', `${(a + b) / 2 - 11 * scale}px`);
+    loader.style.setProperty('--s', scale);
+  } else { // desktop: the inset runs from 42% to 94% across
+    const a = Math.max(card.right, innerWidth * 0.42), b = innerWidth * 0.94;
+    loader.style.left = `${(a + b) / 2}px`;
+    loader.style.scale = Math.min(1, Math.max(0, b - a - 8) / 128);
+  }
+  let stepped = 0;
+  const step = n => {
+    if (n <= stepped) return;
+    stepped = n;
+    loader.setAttribute('aria-valuenow', n);
+    loader.querySelectorAll('.era').forEach((e, i) => { e.classList.toggle('on', i === Math.min(n, 5)); e.classList.toggle('past', i < Math.min(n, 5)); });
+    loader.querySelectorAll('.ticks i').forEach((t, i) => t.classList.toggle('done', i < n));
+    if (n === 6) loader.animate({ opacity: 0 }, { duration: 800, delay: 300, fill: 'forwards' }).finished.then(() => loader.remove());
+  };
+  const reveal = () => { canvas.style.opacity = ''; step(6); };
   try {
     const [{ default: Lenis }, { gsap }, { ScrollTrigger }, THREE, { buildCity, loadStone }, { stops, makeTour }, { initStory }, { initMap }] = await Promise.all([
       import('lenis'), import('gsap'), import('gsap/ScrollTrigger'), import('three'), import('./city.js'), import('./route.js'), import('./story.js'), import('./map.js'),
     ]);
+    step(1);
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis(); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
 
@@ -31,6 +57,7 @@ if (!hasWebGL || reducedMotion) {
     const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 2, 6000);
     const scene = new THREE.Scene();
     const { groups, sun, sky, dome, terrain, landmarks, loadLandmarks, loadModern, modern, heightAt } = await buildCity(scene);
+    step(2);
     const story = initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera, scene, stops, groups, sun, sky, dome, landmarks, modern, heightAt });
     const map = initMap({ renderer, camera, scene, groups, landmarks, terrain, story, lenis, sun, rows: sitesReady });
 
@@ -88,9 +115,13 @@ if (!hasWebGL || reducedMotion) {
       story.tick(u);
       map.update();
       if (!covered) renderer.render(scene, map.camera);
-      debug.firstFrame ??= performance.now();
+      if (debug.firstFrame === undefined) { debug.firstFrame = performance.now(); step(3); }
       // Checked per frame, not by a timer, which a slow device starves while it renders.
-      if (canvas.style.opacity && (landmarks.some(l => l.name === 'herodian-walls') || performance.now() - debug.firstFrame > 4000)) reveal();
+      if (canvas.style.opacity) {
+        const walls = landmarks.some(l => l.name === 'herodian-walls');
+        if (walls) step(5);
+        if (walls || performance.now() - debug.firstFrame > 4000) reveal();
+      }
     });
 
     // The sky image that lights the stone loads after the first frame. Until it arrives, or if it fails,
@@ -104,7 +135,7 @@ if (!hasWebGL || reducedMotion) {
         pmrem.dispose();
       })
       .catch(console.error));
-    requestAnimationFrame(() => loadStone().catch(console.error)); // the stone textures, the same way
+    requestAnimationFrame(() => loadStone().catch(console.error).finally(() => step(4))); // the stone textures, the same way
     requestAnimationFrame(() => loadLandmarks().catch(console.error).finally(reveal)); // the hand-built landmarks; a failed one is skipped
     requestAnimationFrame(() => loadModern().catch(console.error)); // the city as it stands, for the map; without it the map shows the Ottoman city
 

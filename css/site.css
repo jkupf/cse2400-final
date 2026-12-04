@@ -2,6 +2,45 @@ body { margin: 0; background: #e9e1d0; color: #3b3326; font: 18px/1.5 Georgia, s
 
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; transition: opacity 0.8s; } /* main.js holds it hidden until the opening's stone has loaded */
 header, main, #map, .more { position: relative; z-index: 1; }
+
+/* The loader (main.js's step()): each boot milestone turns the medallion, four of an era's corners, on to the next era and
+   fills that era's tick. It sits where story.js centres the opening card's scene, under the text, and goes with the reveal. */
+.loader { position: fixed; z-index: 0; left: 68%; top: 59%; width: 8rem; height: 8rem; translate: -50% -50%; pointer-events: none; }
+@media (max-width: 40rem) { .loader { left: 50%; top: var(--y, 76%); scale: var(--s, 0.85); } } /* main.js sets --y and --s: the inset's free band beside the opening card */
+html.no-3d .loader { display: none; }
+.loader .era { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+.loader .era.on { opacity: 1; }
+.loader .medal {
+  position: absolute; left: 50%; top: 50%; width: 4.5rem; height: 4.5rem; margin: -2.25rem;
+  outline: 1px solid var(--ink); outline-offset: 3px; rotate: -90deg; scale: 0.8; will-change: transform; transition: rotate 0.8s, scale 0.8s;
+}
+.loader .on .medal { rotate: 0deg; scale: 1; }
+.loader .past .medal { rotate: 90deg; scale: 0.8; }
+/* the corner, turned (never mirrored) into the other three; will-change keeps Chrome from blacking out its lighting filter */
+.loader .medal i { position: absolute; width: 50%; height: 50%; background: var(--corner) 0 0 / 100% no-repeat; will-change: transform; }
+.loader .medal i:nth-child(2) { right: 0; rotate: 90deg; }
+.loader .medal i:nth-child(3) { right: 0; bottom: 0; rotate: 180deg; }
+.loader .medal i:nth-child(4) { bottom: 0; rotate: 270deg; }
+.loader .name { position: absolute; top: 100%; left: -2rem; right: -2rem; text-align: center; font: 0.85rem/1.2 var(--face); text-transform: var(--case); letter-spacing: 0.06em; color: var(--ink); }
+.loader .ticks { position: absolute; inset: 0.4rem; border: 1px solid rgb(59 51 38 / 0.2); border-radius: 50%; }
+.loader .ticks i {
+  position: absolute; left: 50%; top: 50%; width: 0.5rem; height: 0.5rem; margin: -0.25rem; box-sizing: border-box;
+  border: 1.5px solid rgb(59 51 38 / 0.35); background: #e9e1d0;
+  transform: rotate(var(--at)) translateY(-3.6rem) rotate(calc(45deg - var(--at))); transition: background 0.4s, border-color 0.4s;
+}
+.loader .ticks i.done { border-color: var(--tick); background: var(--tick); }
+.loader .herodian { --corner: url(../ornament/corner/herodian-corner.svg); --ink: var(--herodian-ink); --face: "Herodian Scroll", Georgia, serif; --case: uppercase; }
+.loader .byzantine { --corner: url(../ornament/corner/byzantine-corner.svg); --ink: var(--byzantine-ink); --face: Philosopher, Georgia, serif; --case: uppercase; }
+.loader .early-islamic { --corner: url(../ornament/corner/early-islamic-corner.svg); --ink: var(--early-islamic-ink); --face: "Reem Kufi", Georgia, serif; }
+.loader .crusader { --corner: url(../ornament/corner/crusader-corner.svg); --ink: var(--crusader-ink); --face: "Almendra SC", Georgia, serif; }
+.loader .mamluk { --corner: url(../ornament/corner/mamluk-corner.svg); --ink: var(--mamluk-ink); --face: "Aref Ruqaa", Georgia, serif; }
+.loader .ottoman { --corner: url(../ornament/corner/ottoman-corner.svg); --ink: var(--ottoman-ink); --face: Amiri, Georgia, serif; }
+.loader .ticks i:nth-child(1) { --at: 0deg; --tick: var(--herodian-red); }
+.loader .ticks i:nth-child(2) { --at: 60deg; --tick: var(--byzantine-gold); }
+.loader .ticks i:nth-child(3) { --at: 120deg; --tick: var(--early-islamic-ink); }
+.loader .ticks i:nth-child(4) { --at: 180deg; --tick: var(--crusader-red); }
+.loader .ticks i:nth-child(5) { --at: 240deg; --tick: var(--mamluk-ink); }
+.loader .ticks i:nth-child(6) { --at: 300deg; --tick: var(--ottoman-ink); }
 [hidden] { display: none !important; }
 
 header { padding: 3rem 1.5rem; text-align: center; }
