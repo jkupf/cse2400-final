@@ -34,14 +34,20 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     if (bar) gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top center', end: 'bottom center', scrub: true } });
   }
 
-  // The timeline: Lenis glides to the chapter, whose top lands on its camera stop. Its own anchors option
-  // would leave the browser's jump in place, since it never calls preventDefault.
+  // In-page links (the timeline, the header's, the fragment dialog's): Lenis glides to the target, so a chapter's top
+  // lands on its camera stop. Its own anchors option would leave the browser's jump in place, since it never calls
+  // preventDefault. Focus moves to the target's heading, so Tab and screen readers carry on from there.
   const pill = document.querySelectorAll('.eras a');
-  document.querySelector('.eras').addEventListener('click', e => {
-    const a = e.target.closest('a');
-    if (!a) return;
+  document.addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window stays the browser's
+    const a = e.target.closest('a[href^="#"]'), to = a && document.getElementById(a.hash.slice(1));
+    if (!to || document.documentElement.classList.contains('no-3d')) return; // a late boot error: the browser's jump
     e.preventDefault();
-    lenis.scrollTo(a.hash);
+    if (a.closest('dialog')) { a.closest('dialog').close(); lenis.start(); } // the dialog stopped Lenis; its toggle event restarts it too late
+    lenis.scrollTo(to);
+    const h = to.querySelector('h2, h3') ?? to;
+    if (!h.matches('a, button, input, [tabindex]')) h.tabIndex = -1;
+    h.focus({ preventScroll: true });
   });
 
   // The active chapter: earlier eras recede to the limestone of the later city, the rest keep their own colour. In the
@@ -175,7 +181,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
       if (!ul) return; // the opening has no objects
       v.copy(anchors[i]).project(camera);
       const shown = i === story.active && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; // landmark in view, not behind the camera
-      ul.style.visibility = shown ? 'visible' : 'hidden'; // hidden, not transparent, so Tab skips it
+      ul.classList.toggle('shown', shown); // css/site.css fades it, then hides it from Tab
       if (!shown) return;
       const k = Math.min(near[i] / camera.position.distanceTo(anchors[i]), 1.5);
       ul.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px) scale(${k}) translate(var(--at))`;

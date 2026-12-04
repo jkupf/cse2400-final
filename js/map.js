@@ -27,6 +27,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 10000);
   const controls = new MapControls(ortho, canvas);
   Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.12, zoomToCursor: true, minPolarAngle: Math.PI / 2 - ELEV, maxPolarAngle: Math.PI / 2 - ELEV });
+  controls.listenToKeyEvents(window); // arrows pan (Shift turns) in the map; while disabled, in the story, the controls ignore them
 
   // The story's own values, eased toward the map's by map.t.
   const FOV0 = camera.fov, NEAR0 = camera.near, FOG0 = scene.fog.density, SHADOW0 = sun.shadow.camera.far;

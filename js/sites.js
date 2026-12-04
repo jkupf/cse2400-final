@@ -23,7 +23,7 @@ export function showSite({ name, era, note, source, osm, until }) {
   link.target = '_blank'; // set here, not in the markup: target and rel are invalid on an <a> without href
   link.rel = 'noopener';
   link.textContent = source ? 'Read the source' : 'See it on OpenStreetMap';
-  opener = document.activeElement?.closest('.sites') ? document.activeElement : null;
+  if (!panel.contains(document.activeElement)) opener = document.activeElement;
   panel.hidden = false;
   panel.focus();
 }
@@ -31,7 +31,9 @@ export function showSite({ name, era, note, source, osm, until }) {
 export function closeSite() {
   if (panel.hidden) return false;
   panel.hidden = true;
-  opener?.focus();
+  // Back to what opened it, if it is still there to take focus; after a click on the map's canvas, the first era toggle.
+  if (opener?.checkVisibility?.({ visibilityProperty: true }) && opener !== document.body) opener.focus();
+  else document.querySelector('.map-ui:not([hidden]) input')?.focus();
   return true;
 }
 
