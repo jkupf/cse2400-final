@@ -159,7 +159,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     // The city as it stands: past halfway through its rise, the landmarks take their 'today' state, the trees swap and
     // every era turns to limestone.
     const on = modern.rise.value > 0.5;
-    if (on !== modern.on) { modern.on = on; modern.flip(on); paint(); }
+    if (on !== modern.on) { modern.on = on; modern.flip(on); paint(); document.documentElement.toggleAttribute('data-today', on); } // sound.js plays today's track
     modern.show(modern.rise.value > 0); // squashed under the ground, the modern city isn't drawn at all (nor hit by the map's rays)
     // Landmarks arrive after the first frame, so their sink and era state are applied here rather than once.
     // In the strata each shows its own era's state in its own layer (modules know the era ids and 'today', not 'strata':

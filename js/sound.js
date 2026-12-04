@@ -14,13 +14,15 @@ export function initSound() {
   const pool = []; // audio elements made inside the first click, for iOS (see toggle)
 
   // The era that plays: html[data-era] where story.js sets it (3D), else the chapter or section on the centre line (also 3D
-  // before the story has booted). The opening looks at Herod's Western Wall, so it plays Herodian; the strata and everything after
-  // (the map, the fragments, about) keep Ottoman, the layer left whole on top.
+  // before the story has booted). The opening looks at Herod's Western Wall, so it plays Herodian; the strata keeps Ottoman, the layer
+  // left whole on top, until the city as it stands rises (story.js sets html[data-today]) and today's track takes over.
   const current = () => {
-    const e = (!html.classList.contains('no-3d') && html.dataset.era) || seen;
-    return e === 'opening' ? 'herodian' : e in eras ? e : 'ottoman';
+    const d3 = !html.classList.contains('no-3d');
+    const e = d3 && html.hasAttribute('data-today') ? 'today' : (d3 && html.dataset.era) || seen;
+    // without 3D, the map and the sections after it play today's track
+    return e === 'opening' ? 'herodian' : e in eras ? e : e === 'strata' ? 'ottoman' : 'today';
   };
-  new MutationObserver(() => update()).observe(html, { attributes: true, attributeFilter: ['data-era'] });
+  new MutationObserver(() => update()).observe(html, { attributes: true, attributeFilter: ['data-era', 'data-today'] });
   const io = new IntersectionObserver(entries => {
     for (const en of entries) if (en.isIntersecting) seen = en.target.dataset.era || en.target.id;
     update();
@@ -87,8 +89,8 @@ export function initSound() {
     status.textContent = '';
     ctx ??= new AudioContext(); // inside the click, so the context may start
     // iOS lets an element play later only if it was touched in a gesture, and play() comes after the lookup's await:
-    // so the six elements are made and loaded here, inside the click (as howler.js unlocks its pool).
-    if (!Object.keys(players).length && !pool.length) for (let i = 0; i < 6; i++) {
+    // so the seven elements (one per entry in data/sound.json) are made and loaded here, inside the click (as howler.js unlocks its pool).
+    if (!Object.keys(players).length && !pool.length) for (let i = 0; i < 7; i++) {
       const a = new Audio();
       a.crossOrigin = 'anonymous'; // before src, or Web Audio gets silence from the cross-origin preview
       a.load();
