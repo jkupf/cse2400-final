@@ -35,11 +35,12 @@ function canopy(detail, seed) {
   return g;
 }
 // A tree about one unit tall and wide at the canopy: a trunk from y = -0.1 to 0.45 under a crown of three lobes, so
-// it reads as clumps of foliage, not a ball.
-function tree(detail) {
-  const crown = mergeGeometries([[0.3, 0.62, 0.05, 0.3], [-0.16, 0.6, 0.18, 0.28], [-0.05, 0.72, -0.2, 0.26]]
+// it reads as clumps of foliage, not a ball. Phones take the two larger lobes and a three-sided trunk: every olive
+// is drawn each frame, so its triangles are the scene's largest cost there.
+function tree(detail, phone) {
+  const crown = mergeGeometries([[0.3, 0.62, 0.05, 0.3], [-0.16, 0.6, 0.18, 0.28], [-0.05, 0.72, -0.2, 0.26]].slice(0, phone ? 2 : 3)
     .map(([x, y, z, r], i) => canopy(detail, i + 1).scale(r, r, r).translate(x * 0.6, y, z * 0.6)));
-  let trunk = new THREE.CylinderGeometry(0.05, 0.08, 0.55, 5, 1, true).translate(0, 0.17, 0);
+  let trunk = new THREE.CylinderGeometry(0.05, 0.08, 0.55, phone ? 3 : 5, 1, true).translate(0, 0.17, 0);
   trunk.deleteAttribute('uv'); trunk.deleteAttribute('normal');
   trunk = mergeVertices(trunk);
   trunk.setAttribute('color', new THREE.BufferAttribute(new Float32Array(trunk.attributes.position.count * 3).fill(0.45), 3));
@@ -67,12 +68,12 @@ export function plantHills(scene, heightAt, [x0, z0, x1, z1], walls, footprints)
 
   // Olive groves: an orchard lattice 9 m apart, turned 23°, wherever a slow field puts a grove and the slope allows.
   const turn = 0.4, cs = Math.cos(turn), sn = Math.sin(turn), half = Math.hypot(x1 - x0, z1 - z0) / 2;
-  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, step = phone ? 11 : 9;
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, step = phone ? 13 : 9, grove = phone ? 0.63 : 0.6;
   for (let i = -Math.ceil(half / step); i <= half / step; i++) {
     for (let j = -Math.ceil(half / step); j <= half / step; j++) {
       const u = i * step + (hash(i, j, 1) - 0.5) * 2, v = j * step + (hash(i, j, 2) - 0.5) * 2;
       const x = mx + u * cs - v * sn, z = mz + u * sn + v * cs;
-      if (x < x0 || x > x1 || z < z0 || z > z1 || fbm(x / 240, z / 240, 10) < 0.6 || hash(i, j, 3) > 0.85 || !open(x, z)) continue;
+      if (x < x0 || x > x1 || z < z0 || z > z1 || fbm(x / 240, z / 240, 10) < grove || hash(i, j, 3) > 0.85 || !open(x, z)) continue;
       const [slope] = lie(x, z);
       if (slope > 0.35) continue;
       const k = hash(i, j, 4), h = 4 + 2 * k;
@@ -92,7 +93,7 @@ export function plantHills(scene, heightAt, [x0, z0, x1, z1], walls, footprints)
     }
   };
   scatter(24, 30, 0.5, (x, z, r, k) => {
-    if (r > 0.45) return;
+    if (r > (phone ? 0.2 : 0.45)) return; // fewer on phones, so the groves keep their share of the trees
     const h = 5 + 4 * k;
     lists.tree.push([x, heightAt(x, z) - 0.3, z, r * 40, h * (1 + 0.3 * k), h, tint(k < 0.5 ? '#4e5d37' : '#5c6a40', r)]);
   });
@@ -102,7 +103,7 @@ export function plantHills(scene, heightAt, [x0, z0, x1, z1], walls, footprints)
     lists.shrub.push([x, heightAt(x, z) - 0.2 * h, z, r * 40, h * (1.6 + k), h, tint(r < 0.6 ? '#5f6a42' : '#7a7650', k)]);
   });
 
-  const geos = { tree: tree(0), shrub: canopy(0, 2).translate(0, 0.5, 0).scale(0.5, 1, 0.5) };
+  const geos = { tree: tree(0, phone), shrub: canopy(0, 2).translate(0, 0.5, 0).scale(0.5, 1, 0.5) };
   geos.shrub.computeVertexNormals();
   for (const [name, list] of Object.entries(lists)) {
     if (!list.length) continue;
