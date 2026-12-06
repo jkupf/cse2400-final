@@ -628,5 +628,14 @@
     "height": 20,
     "note": "The Russian Orthodox church on the Mount of Olives, consecrated in 1888, with seven gilded onion domes in the Muscovite style. Its height here is an estimate.",
     "source": "https://en.wikipedia.org/wiki/Church_of_Mary_Magdalene"
+  },
+  {
+    "osm": "way/1392386769",
+    "era": "later",
+    "name": "The Rova Coffee House",
+    "note": "A coffee house in the Jewish Quarter, a few steps south of the Hurva Synagogue. The maker of this site worked behind its counter.",
+    "source": "https://www.instagram.com/therovacoffeehouse/?hl=en",
+    "image": "assets/rova/rova-coffee-house.webp",
+    "alt": "The maker of this site behind the Rova Coffee House's counter, by the espresso machine, holding a cup."
   }
 ]

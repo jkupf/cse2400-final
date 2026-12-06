@@ -6,7 +6,8 @@ repeats; every era has at least 3 rows; and, if data/oldcity.geojson exists,
 every row's osm id matches a feature's properties.osm (data/modern.json's too), except rows marked
 "build": "hand" (modelled by hand in Phase 4; city.js skips any OSM footprint
 of that id). An optional numeric "height" overrides the building's height in
-metres. A hand row may name its "module" (js/landmarks/<module>.js; lowercase
+metres. An optional "image" (a path from the repo root, shown in the map's
+detail panel) must exist and come with a non-empty "alt". A hand row may name its "module" (js/landmarks/<module>.js; lowercase
 letters, digits and hyphens) and an "until" era, strictly later than its own,
 when it sinks. Prints counts per era.
 
@@ -37,6 +38,9 @@ for i, row in enumerate(rows):
 
 errors += [f"row {i}: height must be a positive number" for i, row in enumerate(rows)
            if "height" in row and not (isinstance(row["height"], (int, float)) and row["height"] > 0)]
+
+errors += [f"row {i}: image must be a file in the repo, with a non-empty alt" for i, row in enumerate(rows)
+           if "image" in row and not ((DATA.parent / str(row["image"])).is_file() and str(row.get("alt", "")).strip())]
 
 for i, row in enumerate(rows):
     if "module" in row and not (row.get("build") == "hand" and re.fullmatch(r"[a-z0-9-]+", str(row["module"]))):

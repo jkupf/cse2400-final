@@ -4,6 +4,9 @@
 
 const panel = document.getElementById('site');
 let opener = null; // focus goes back here when the panel closes
+// A row's optional photo. Made here, not in the markup: an <img> without src is invalid HTML.
+const photo = Object.assign(new Image(720, 540), { className: 'photo', decoding: 'async', hidden: true });
+panel.querySelector('.note').after(photo);
 
 // "Herodian, 37 BCE to 70 CE", from the era timeline, so the dates live in one place.
 export function eraLabel(era) {
@@ -11,7 +14,9 @@ export function eraLabel(era) {
   return a ? `${a.querySelector('.name').textContent}, ${a.querySelector('.dates').textContent}` : 'The city today';
 }
 
-export function showSite({ name, era, note, source, osm, until }) {
+export function showSite({ name, era, note, source, osm, until, image, alt }) {
+  photo.hidden = !image;
+  if (image) Object.assign(photo, { src: image, alt });
   panel.querySelector('h2').textContent = name || 'Unnamed building';
   panel.querySelector('.meta').textContent = eraLabel(era);
   const lost = until ? ' It no longer stands; the strata shows it in its own era\'s layer.' : ''; // `until`: the map shows the city as it stands

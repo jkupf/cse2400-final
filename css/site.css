@@ -305,6 +305,7 @@ html.map #map .card > :not(.sites-box) { display: none; }
 #site h2 { margin: 0 0 0.25rem; font-size: 1.3rem; }
 #site .meta { margin-top: 0; font-size: 0.85rem; }
 #site a { color: inherit; }
+#site .photo { width: 100%; height: auto; }
 @media (max-width: 40rem) {
   html.map #map .card { top: 4rem; right: 1rem; max-width: none; max-height: calc(100vh - 15rem); max-height: calc(100svh - 15rem); } /* under the sound switch, over the toggles */
   #site { max-height: calc(100vh - 15rem); max-height: calc(100svh - 15rem); background: #e9e1d0; }
