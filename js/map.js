@@ -20,7 +20,7 @@ const dir = new THREE.Vector3(Math.cos(ELEV) * Math.sin(BEARING), Math.sin(ELEV)
 export function initMap({ renderer, camera, scene, groups, landmarks, terrain, story, lenis, sun, rows }) {
   const html = document.documentElement, canvas = renderer.domElement;
   const ui = document.querySelector('.map-ui'), tip = document.querySelector('.tip'), explore = document.getElementById('explore');
-  const toggles = [...ui.querySelectorAll('input')], card = document.querySelector('#map .card');
+  const toggles = [...ui.querySelectorAll('input')];
   document.querySelector('.sites-box').open = false; // over the scene the list waits behind its summary; the plain page shows it
 
   const map = { t: 0, camera, active: false };
@@ -200,10 +200,15 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   const panel = document.getElementById('site'), panelOpen = () => !panel.hidden, phone = matchMedia('(max-width: 40rem)');
   new MutationObserver(() => { if (!panelOpen()) light(hover); }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
 
-  // The site list: in the map, picking one glides the view to it and outlines it too (sites.js opens the panel).
+  // The site list: picking one glides the view to it and outlines it too (sites.js opens the panel). Picked from the story,
+  // it enters the map first (start(), as Explore does), and enter() glides to it.
+  let queued = null;
   document.querySelector('.sites').addEventListener('click', e => {
     const row = all[e.target.closest('button')?.dataset.row];
-    if (!map.active || !row) return;
+    if (!row) return;
+    if (map.active) go(row); else { queued = row; start(); }
+  });
+  function go(row) {
     let hit = null, at = new THREE.Vector3();
     const land = row.module && landmarks.find(l => l.name === row.module);
     if (land) hit = { key: land.name, land }; else {
@@ -234,7 +239,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
       t.x += by.x - px; t.z += by.z - pz; ortho.position.x += by.x - px; ortho.position.z += by.z - pz;
       px = by.x; pz = by.z;
     } });
-  });
+  }
 
   // The era toggles: each sinks or raises its era, buildings and landmarks, as the story raised it (story.js tick).
   for (const input of toggles) input.addEventListener('change', () => {
@@ -249,8 +254,9 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   // roof tanks, solar panels and window recesses, under a pixel from this far, aren't drawn in the tilt or the map (98, 99).
   const fine = matchMedia('(pointer: coarse)').matches ? groups.later.children.filter(o => ['tank', 'panel', 'window'].includes(o.name)) : [];
   let pending = false;
-  explore.addEventListener('click', () => lenis.scrollTo(tilt.end, { onComplete: () => { pending = true; } }));
-  lenis.on('scroll', () => { if (pending && Math.abs(lenis.scroll - tilt.end) > 2) pending = false; }); // scrolled away before the tilt caught up: no map after all
+  const start = () => lenis.scrollTo(tilt.end, { onComplete: () => { pending = true; } });
+  explore.addEventListener('click', () => { queued = null; start(); }); // a list pick whose scroll was interrupted doesn't ride along
+  lenis.on('scroll', () => { if (pending && Math.abs(lenis.scroll - tilt.end) > 2) pending = false, queued = null; }); // scrolled away before the tilt caught up: no map after all
   function enter() {
     pending = false;
     ortho.position.copy(dir).multiplyScalar(dist).add(TARGET);
@@ -261,15 +267,14 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     Object.assign(map, { active: true, camera: ortho });
     controls.enabled = true;
     lenis.stop();
-    card.dataset.lenisPrevent = ''; // its list scrolls in the map; in the story the page scrolls over it
     html.classList.add('map');
     ui.hidden = false;
-    toggles[0].focus();
+    if (queued) { go(queued); queued = null; }
+    if (!panelOpen()) toggles[0].focus(); // else focus stays in the panel a list pick opened
   }
   // Leave: every era back, then the view glides home and the perspective camera, still at t = 1, takes over.
   function exit() {
     controls.enabled = false;
-    delete card.dataset.lenisPrevent;
     closeSite();
     light(null);
     tip.hidden = true;
