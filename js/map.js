@@ -322,8 +322,8 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     if (dirty && controls.enabled) {
       dirty = false;
       hover = pick(ndc);
-      tip.hidden = !hover;
-      if (hover) tip.textContent = `${hover.row.name || 'Unnamed building'} · ${eraLabel(hover.row.era)}`;
+      tip.hidden = !hover?.row.name; // only named buildings get a label
+      if (!tip.hidden) tip.textContent = `${hover.row.name} · ${eraLabel(hover.row.era)}`;
       canvas.style.cursor = hover ? 'pointer' : '';
       if (!panelOpen()) light(hover);
     }
