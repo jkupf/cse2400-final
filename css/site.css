@@ -291,6 +291,12 @@ html.map #map .card > :not(.sites-box) { display: none; }
   position: fixed; z-index: 3; left: 0; top: 0; translate: 0.9rem 0.9rem; padding: 0.2rem 0.5rem; pointer-events: none; white-space: nowrap;
   font-size: 0.8rem; background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.35);
 }
+/* The picked building's ring in the map (js/map.js update()), sized to it with a floor, so a small one is found at any zoom. */
+.mark {
+  position: fixed; z-index: 0; translate: -50% -50%; box-sizing: border-box; border: 3px solid #e4572e; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 2px rgb(233 225 208 / 0.9), inset 0 0 0 2px rgb(233 225 208 / 0.9); animation: mark 1.6s ease-in-out infinite;
+}
+@keyframes mark { 50% { scale: 1.15; opacity: 0.6; } }
 .tip.flip { translate: calc(-100% - 0.9rem) 0.9rem; }
 #site {
   position: fixed; z-index: 3; top: 4rem; right: 1rem; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 12rem); max-height: calc(100svh - 12rem); overflow: auto; box-sizing: border-box;

@@ -109,29 +109,45 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     return null;
   }
 
-  // The highlight: the picked building's edges in ink. An edge overlay, not OutlinePass: phones get no post-processing.
-  // Depth-tested, so a landmark's hidden inner edges (the Dome of the Rock's columns) stay hidden, and drawn 3 m toward the
-  // camera (update()), which in an orthographic view moves nothing on screen but keeps the lines off their own faces. Built
-  // once per building, in world space.
+  // The highlight: the picked building's edges in ink over a vermilion glow of its faces (two draw calls), plus a ring in
+  // the DOM (update()) while it's selected and small on screen, never under 48 px, so a small landmark shows at the widest zoom. Not
+  // OutlinePass: phones get no post-processing. Depth-tested, so a landmark's hidden inner parts (the Dome of the Rock's
+  // columns) stay hidden, and drawn 3 m toward the camera (update()), which in an orthographic view moves nothing on screen
+  // but keeps it off its own faces. Unfogged, so it reads at any zoom. Built once per building, in world space.
   const edgeCache = new Map();
-  const outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#3b3326' }));
-  outline.renderOrder = 10;
-  outline.visible = false;
-  scene.add(outline);
+  const highlight = new THREE.Group();
+  const outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#3b3326', fog: false, transparent: true }));
+  const glow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({
+    color: '#e4572e', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false, // one pass, not two: the phone budget
+  }));
+  glow.renderOrder = 10;
+  outline.renderOrder = 11; // both transparent, so the ink draws over the glow
+  highlight.add(glow, outline);
+  highlight.visible = false;
+  scene.add(highlight);
+  const mark = document.querySelector('.mark'), seen = new THREE.Vector3(), rim = new THREE.Vector3();
+  const concat = arrays => {
+    const all = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
+    arrays.reduce((at, a) => (all.set(a, at), at + a.length), 0);
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(all, 3));
+  };
   function edgesOf(hit) {
     if (edgeCache.has(hit.key)) return edgeCache.get(hit.key);
-    const arrays = [], m = new THREE.Matrix4();
+    const lines = [], faces = [], m = new THREE.Matrix4();
     const push = (geo, matrix) => {
       const e = new THREE.EdgesGeometry(geo, 20);
-      if (matrix) e.applyMatrix4(matrix);
-      arrays.push(e.attributes.position.array);
+      let f = new THREE.BufferGeometry().setAttribute('position', geo.attributes.position);
+      f = geo.index ? f.setIndex(geo.index).toNonIndexed() : f.clone(); // its own copy, to move into world space
+      if (matrix) { e.applyMatrix4(matrix); f.applyMatrix4(matrix); }
+      lines.push(e.attributes.position.array);
+      faces.push(f.attributes.position.array);
       e.dispose();
     };
     if (hit.record) push(own(hit)); // already in world space
     else hit.land.group.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh) push(o.geometry, m.copy(o.matrixWorld)); });
-    const all = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
-    arrays.reduce((at, a) => (all.set(a, at), at + a.length), 0);
-    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(all, 3));
+    const fill = concat(faces);
+    fill.computeBoundingSphere();
+    const geo = { edges: concat(lines), fill, sphere: fill.boundingSphere };
     edgeCache.set(hit.key, geo);
     return geo;
   }
@@ -153,13 +169,13 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     }
     return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
   }
-  let lit = null;
+  let lit = null, sphere = null;
   function light(hit) {
     if (hit && !drawn(hit)) hit = null;
     if (hit?.key === lit) return;
     lit = hit?.key ?? null;
-    outline.visible = !!hit;
-    if (hit) outline.geometry = edgesOf(hit);
+    highlight.visible = !!hit;
+    if (hit) ({ edges: outline.geometry, fill: glow.geometry, sphere } = edgesOf(hit));
   }
 
   // Hover: one raycast a frame at most, and only when the mouse has moved. A click (or a tap) that didn't drag opens the panel.
@@ -181,7 +197,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     light(hit);
     if (hit) showSite(hit.row); else closeSite();
   });
-  const panel = document.getElementById('site'), panelOpen = () => !panel.hidden;
+  const panel = document.getElementById('site'), panelOpen = () => !panel.hidden, phone = matchMedia('(max-width: 40rem)');
   new MutationObserver(() => { if (!panelOpen()) light(hover); }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
 
   // The site list: in the map, picking one glides the view to it and outlines it too (sites.js opens the panel).
@@ -190,15 +206,28 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     if (!map.active || !row) return;
     let hit = null, at = new THREE.Vector3();
     const land = row.module && landmarks.find(l => l.name === row.module);
-    if (land) { hit = { key: land.name, land }; land.group.getWorldPosition(at); } else {
+    if (land) hit = { key: land.name, land }; else {
       for (const [era, g] of Object.entries(groups)) {
         const record = g.userData.buildings.find(b => b.osm === row.osm);
         if (record) { hit = { key: record.osm, record, era }; break; }
       }
       if (!hit) return;
-      at.copy(hit.record.centre ?? new THREE.Box3().setFromBufferAttribute(own(hit).attributes.position).getCenter(at));
     }
     light(hit);
+    // To the building itself, not its anchor: the Haram's modules all share one, the Dome of the Rock's centre.
+    if (drawn(hit)) at.copy(edgesOf(hit).sphere.center);
+    else if (land) land.group.getWorldPosition(at);
+    else at.copy(hit.record.centre ?? new THREE.Box3().setFromBufferAttribute(own(hit).attributes.position).getCenter(at));
+    // On phones the panel (opened by the button's own listener, before this one) covers the middle: land the building in
+    // the band between it and the toggles instead. The view is orthographic, so that's one fixed shift on the ground.
+    if (phone.matches && panelOpen()) {
+      const top = panel.getBoundingClientRect().bottom, bottom = ui.getBoundingClientRect().top;
+      const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -at.y), ray = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3();
+      ortho.updateMatrixWorld();
+      ray.setFromCamera({ x: 0, y: 1 - (top + bottom) / innerHeight }, ortho); ray.ray.intersectPlane(ground, a);
+      ray.setFromCamera({ x: 0, y: 0 }, ortho); ray.ray.intersectPlane(ground, b);
+      at.sub(a.sub(b));
+    }
     const t = controls.target, by = { x: 0, z: 0 };
     let px = 0, pz = 0; // moved so far, so the camera moves with the target and clamp() can still push both back
     gsap.to(by, { x: at.x - t.x, z: at.z - t.z, duration: 1, ease: 'power2.inOut', onUpdate: () => {
@@ -269,13 +298,22 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   function update() {
     for (const o of fine) o.visible = map.t === 0;
     if (pending && map.t > 0.999) enter();
+    mark.hidden = !(map.active && highlight.visible && panelOpen());
     if (!map.active) return;
     if (controls.enabled) { controls.update(); clamp(); }
     const [near, far] = span(HB / ortho.zoom);
     ortho.near = near; ortho.far = far;
     ortho.updateProjectionMatrix();
     sun.shadow.camera.far = Math.max(far, SHADOW0);
-    outline.position.subVectors(ortho.position, controls.target).setLength(3);
+    highlight.position.subVectors(ortho.position, controls.target).setLength(3);
+    if (!mark.hidden) {
+      ortho.updateMatrixWorld(); // this frame's pan, not last frame's
+      seen.copy(sphere.center).project(ortho);
+      rim.setFromMatrixColumn(ortho.matrixWorld, 0).multiplyScalar(sphere.radius).add(sphere.center).project(ortho);
+      const size = Math.max((rim.x - seen.x) * innerWidth + 16, 48); // the sphere's diameter in pixels, never under 48
+      mark.hidden = size > 240; // a building that big on screen is found by its glow alone
+      Object.assign(mark.style, { left: `${(seen.x + 1) / 2 * innerWidth}px`, top: `${(1 - seen.y) / 2 * innerHeight}px`, width: `${size}px`, height: `${size}px` });
+    }
     if (dirty && controls.enabled) {
       dirty = false;
       hover = pick(ndc);
