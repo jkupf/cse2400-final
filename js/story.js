@@ -4,16 +4,6 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   const chapters = stops.map(s => document.getElementById(s.id));
   const eras = stops.slice(1).map(s => s.id).filter(id => id !== 'strata'); // eras[j] is chapter j + 1; the strata closes, no era of its own
 
-  // The opening: the scene starts as a framed card beside the opening text and grows to fill the page.
-  // `clip` is where tick() centres the camera's look in that card (its visible part, above the era timeline), and its tween.
-  // On phones the header pushes the opening text over the card's top at first, so the look sits low in it.
-  const clip = { tween: null, x: 0.5, y: 0.5 };
-  gsap.matchMedia().add({ narrow: '(max-width: 40rem)', wide: 'not (max-width: 40rem)' }, ({ conditions }) => {
-    Object.assign(clip, conditions.narrow ? { x: 0.5, y: 0.76 } : { x: 0.68, y: 0.59 });
-    clip.tween = gsap.fromTo('#scene', { clipPath: conditions.narrow ? 'inset(45% 6% 4% 6%)' : 'inset(30% 6% 6% 42%)' },
-      { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: { trigger: '#opening', start: 'top top', end: 'bottom bottom', scrub: 1 } });
-  });
-
   // Each era rises as its chapter arrives and finishes as the camera lands. The later city fabric rises with Ottoman.
   // Herodian is the base layer: it stands from the top of the page, since the opening looks at one of its stones.
   // The tweens drive proxies (riseOf); tick() hands them on, times the map's era toggles (story.shown, js/map.js), and the
@@ -173,10 +163,6 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
       if (l.setEra && l.state !== state) { l.setEra(l.state = state); l.clipped = false; } // switches with setActive, as the recede does
       if (!l.clipped) { if (l.era !== 'ottoman') clipTo(l.group); l.clipped = true; } // again after a switch, which may swap in a material not yet clipped
     }
-    // The opening card is off-centre, so the view is shifted to centre the camera's look in it, back to centred as it opens.
-    const shift = 1 - (clip.tween?.progress() ?? 1);
-    if (shift > 0) camera.setViewOffset(innerWidth, innerHeight, (0.5 - clip.x) * shift * innerWidth, (0.5 - clip.y) * shift * innerHeight, innerWidth, innerHeight);
-    else if (camera.view?.enabled) camera.clearViewOffset();
     camera.updateMatrixWorld(); // project with this frame's camera, not the last render's
     lists.forEach((ul, i) => {
       if (!ul) return; // the opening has no objects

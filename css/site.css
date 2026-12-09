@@ -11,9 +11,10 @@ header, main, #map, .more { position: relative; z-index: 1; }
 header { z-index: 3; } /* over main, for the sound switch pinned inside it */
 
 /* The loader (main.js's step()): each boot milestone turns the medallion, four of an era's corners, on to the next era and
-   fills that era's tick. It sits where story.js centres the opening card's scene, under the text, and goes with the reveal. */
-.loader { position: fixed; z-index: 0; left: 68%; top: 59%; width: 8rem; height: 8rem; translate: -50% -50%; pointer-events: none; }
-@media (max-width: 40rem) { .loader { left: 50%; top: var(--y, 76%); scale: var(--s, 0.85); } } /* main.js sets --y and --s: the inset's free band beside the opening card */
+   fills that era's tick. It sits mid-screen, under the hero (so it shows only if the reader scrolls before the boot ends)
+   and clear of the opening caption, and goes with the reveal. */
+.loader { position: fixed; z-index: 0; left: 50%; top: 55%; width: 8rem; height: 8rem; translate: -50% -50%; pointer-events: none; }
+@media (max-width: 40rem) { .loader { top: 72%; scale: 0.85; } } /* below the caption, which phones pin near the top */
 html.no-3d .loader { display: none; }
 .loader .era { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
 .loader .era.on { opacity: 1; }
@@ -61,16 +62,32 @@ html[data-era="crusader"] { --focus: var(--crusader-ink); }
 html[data-era="mamluk"] { --focus: var(--mamluk-ink); }
 html[data-era="ottoman"] { --focus: var(--ottoman-ink); }
 
-header { padding: 3rem 1.5rem; text-align: center; }
+/* The hero: the header fills the first screen with a photograph of the city today, the title low on its left over a dark
+   scrim; scrolling it away uncovers the scene. 100svh, not 100dvh, so its height (which every trigger is measured below)
+   never changes as a phone's address bar comes and goes. */
+header { box-sizing: border-box; height: 100vh; height: 100svh; display: grid; align-content: end; padding: 3rem clamp(1.5rem, 6vw, 6rem) 6rem; overflow: hidden; color: #e9e1d0; background: #3b3326; }
+header::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 16 10 / 0.85), rgb(20 16 10 / 0.45) 40%, rgb(20 16 10 / 0) 70%); }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 45%; z-index: -1; } /* under the scrim (::before) */
+.hero-text { position: relative; max-width: 40rem; }
+header h1 { margin: 0 0 1rem; font-size: clamp(3.5rem, 10vw, 8rem); font-weight: 400; line-height: 1; letter-spacing: 0.02em; text-shadow: 0 2px 24px rgb(20 16 10 / 0.5); }
+header .hero-text p { margin: 0 0 1.5rem; max-width: 32rem; font-size: clamp(1.05rem, 1.6vw, 1.3rem); font-style: italic; }
+.photo-credit { position: absolute; right: 1rem; bottom: 0.75rem; margin: 0; font-size: 0.75rem; opacity: 0.85; }
+:is(.hero-text, .photo-credit) a { color: inherit; }
+:is(.hero-text, .photo-credit) a:focus-visible { outline-color: #e9e1d0; box-shadow: 0 0 0 6px rgb(20 16 10 / 0.6); }
+.cue { position: absolute; left: 50%; bottom: 2.5rem; translate: -50% 0; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; text-align: center; }
+.cue::after { content: ""; display: block; width: 0.6rem; height: 0.6rem; margin: 0.6rem auto 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+@media (prefers-reduced-motion: no-preference) { .cue::after { animation: cue 2s ease-in-out infinite; } }
+@keyframes cue { 50% { translate: 0 0.4rem; } }
+@media (max-width: 40rem) { header { padding-bottom: 7rem; } .cue { bottom: 2rem; white-space: nowrap; } .photo-credit { right: 0.5rem; bottom: 0.5rem; } }
 
 /* The header's links down to the fragments and about. */
-.pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; font-size: 0.95rem; }
-.pages a, .more a { color: inherit; }
+.pages { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.95rem; }
+.more a { color: inherit; }
 
 /* The sound switch (js/sound.js): pinned top right, so it can be turned off anywhere down the page and in the map, as a
    round icon button (its name, "Sound", visually hidden; its state is the icon and aria-pressed). The playing track's
    credit, or the failure note, sits on one line to its left. */
-.listen { position: fixed; z-index: 3; top: 0.75rem; right: 0.75rem; display: flex; flex-direction: row-reverse; align-items: center; gap: 0.5rem; }
+.listen { position: fixed; z-index: 3; color: #3b3326; top: 0.75rem; right: 0.75rem; display: flex; flex-direction: row-reverse; align-items: center; gap: 0.5rem; }
 html.map .listen { visibility: visible; } /* the map hides the header it sits in */
 .sound {
   display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; cursor: pointer;
@@ -187,8 +204,9 @@ html.story:not(.no-3d) #strata .card > :not(.layers) { opacity: 0; } /* no capti
   display: grid; grid-template-columns: repeat(6, 1fr); padding: 2.1rem 1rem 0.7rem;
   background: var(--band) repeat-x 0 0 / auto 24px, var(--ground); /* opaque: nothing reads through it */
   border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
-  transition: --ground 0.6s, --ink 0.6s, --accent 0.6s;
+  transition: --ground 0.6s, --ink 0.6s, --accent 0.6s, translate 0.5s;
 }
+html.hero .eras:not(:focus-within) { translate: 0 100%; } /* main.js: tucked away while the hero fills the screen, back for the keyboard */
 .eras a {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding-top: 1.5rem;
   color: var(--ink); text-decoration: none; text-align: center; line-height: 1.2; white-space: nowrap;

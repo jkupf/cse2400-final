@@ -5,6 +5,8 @@ import { initSound } from './sound.js';
 const fragmentsReady = loadFragments().catch(console.error); // outside the 3D try, so a museum failure never drops to no-3d
 const sitesReady = loadSites().catch(e => { console.error(e); return []; }); // the map's landmark list, the plain page's map
 try { initSound(); } catch (e) { console.error(e); } // the header's sound switch, in both modes
+// The hero: while it holds most of the screen, the era timeline is tucked away (css/site.css).
+new IntersectionObserver(([e]) => document.documentElement.classList.toggle('hero', e.intersectionRatio >= 0.5), { threshold: 0.5 }).observe(document.querySelector('header'));
 
 const probe = document.createElement('canvas');
 const hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
@@ -20,19 +22,6 @@ if (!hasWebGL || reducedMotion) {
   // The loader steps through the six eras' corners as the boot passes each milestone, and fades out with the reveal, however it came.
   const loader = document.querySelector('.loader');
   loader.hidden = false;
-  // Keep it in the inset story.js clips the scene to, clear of the opening card, which the inset runs under on phones and on narrow desktops.
-  const card = document.querySelector('#opening .card').getBoundingClientRect();
-  if (matchMedia('(max-width: 40rem)').matches) { // phones: the inset runs from 45% down, so take its larger free band above or below the card
-    const top = innerHeight * 0.45, eras = document.querySelector('.eras').getBoundingClientRect().top;
-    const [a, b] = card.top - top > eras - card.bottom ? [top, card.top] : [Math.max(card.bottom, top), eras];
-    const scale = Math.min(0.85, Math.max(0, b - a - 8) / 150); // 150 px: the loader's 8rem box and the era name under it
-    loader.style.setProperty('--y', `${(a + b) / 2 - 11 * scale}px`);
-    loader.style.setProperty('--s', scale);
-  } else { // desktop: the inset runs from 42% to 94% across
-    const a = Math.max(card.right, innerWidth * 0.42), b = innerWidth * 0.94;
-    loader.style.left = `${(a + b) / 2}px`;
-    loader.style.scale = Math.min(1, Math.max(0, b - a - 8) / 128);
-  }
   let stepped = 0;
   const step = n => {
     if (n <= stepped) return;
