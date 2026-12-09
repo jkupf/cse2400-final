@@ -21,7 +21,20 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   const html = document.documentElement, canvas = renderer.domElement;
   const ui = document.querySelector('.map-ui'), tip = document.querySelector('.tip'), explore = document.getElementById('explore');
   const toggles = [...ui.querySelectorAll('input')];
-  document.querySelector('.sites-box').open = false; // over the scene the list waits behind its summary; the plain page shows it
+  const sitesBox = document.querySelector('.sites-box'), list = sitesBox.querySelector('.sites');
+  sitesBox.open = false; // over the scene the list waits behind its summary; the plain page shows it
+  let drop; // the list drops down from its summary and folds back up (the Web Animations API: CSS can't yet tween to auto height everywhere)
+  sitesBox.querySelector('summary').addEventListener('click', e => {
+    e.preventDefault();
+    const from = sitesBox.open ? list.getBoundingClientRect().height : 0, fade = from && +getComputedStyle(list).opacity, open = !(drop ? drop.open : sitesBox.open);
+    drop?.cancel();
+    sitesBox.open = true;
+    const to = open ? list.scrollHeight : 0;
+    drop = list.animate({ height: [`${from}px`, `${to}px`], opacity: [fade, +open], overflow: ['hidden', 'hidden'] },
+      { duration: 350, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+    drop.open = open;
+    drop.onfinish = () => { sitesBox.open = open; drop = null; };
+  });
 
   const map = { t: 0, camera, active: false };
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 10000);
