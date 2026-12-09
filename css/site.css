@@ -128,6 +128,14 @@ html.map .listen { visibility: visible; } /* the map hides the header it sits in
   border: 1px solid rgb(59 51 38 / 0.35);
 }
 .card h2 { margin-top: 0; }
+/* Each era title on one line: never above its type.css size, shrunk with the card. The cqi caps are 100 / the title's width in em (padding and all), less 2 %. */
+.chapter .card { container-type: inline-size; }
+.chapter .h-herodian { font-size: min(2rem, 6cqi); }
+.chapter .h-byzantine { font-size: min(2rem, 6.4cqi); }
+.chapter .h-early-islamic { font-size: min(1.9rem, 6.5cqi); }
+.chapter .h-crusader { font-size: min(2rem, 8.6cqi); }
+.chapter .h-mamluk { font-size: min(1.9rem, 8.1cqi); }
+.chapter .h-ottoman { font-size: min(1.8rem, 9cqi); }
 .progress { height: 3px; margin-top: 1rem; background: currentColor; opacity: 0.5; transform-origin: left; }
 
 /* Over the scene, the caption stays near the top while its chapter scrolls past. */
