@@ -136,7 +136,6 @@ html.map .listen { visibility: visible; } /* the map hides the header it sits in
 .chapter .h-crusader { font-size: min(2rem, 8.6cqi); }
 .chapter .h-mamluk { font-size: min(1.9rem, 8.1cqi); }
 .chapter .h-ottoman { font-size: min(1.8rem, 9cqi); }
-.progress { height: 3px; margin-top: 1rem; background: currentColor; opacity: 0.5; transform-origin: left; }
 
 /* Over the scene, the caption stays near the top while its chapter scrolls past. */
 html:not(.no-3d) .card { position: sticky; top: 1.5rem; }
@@ -210,7 +209,7 @@ html.story:not(.no-3d) #strata .card > :not(.layers) { opacity: 0; } /* no capti
 .eras {
   --ground: #e9e1d0; --ink: #3b3326; --accent: #3b3326; --face: Georgia, serif; --case: none; --band: none;
   position: fixed; z-index: 2; left: 0; right: 0; bottom: 0;
-  display: grid; grid-template-columns: repeat(6, 1fr); padding: 2.1rem 1rem 0.7rem;
+  display: grid; grid-template-columns: repeat(7, 1fr); padding: 2.1rem 1rem 0.7rem;
   background: var(--band) repeat-x 0 0 / auto 24px, var(--ground); /* opaque: nothing reads through it */
   border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   transition: --ground 0.6s, --ink 0.6s, --accent 0.6s, translate 0.5s;
@@ -225,9 +224,13 @@ html.hero .eras:not(:focus-within) { translate: 0 100%; } /* main.js: tucked awa
   z-index: 1; left: 50%; width: 0.75rem; height: 0.75rem; margin-left: -0.375rem; box-sizing: border-box;
   border: 2px solid var(--ink); border-radius: 50%; background: var(--ground); transition: scale 0.3s;
 }
-.eras a::after { left: 50%; width: 100%; height: 2px; background: color-mix(in srgb, var(--ink) 35%, transparent); } /* the rule to the next stop */
+.eras a::after { /* the rule to the next stop, filled to --p, the active chapter's scroll (story.js) */
+  left: 50%; width: 100%; height: 2px;
+  background: linear-gradient(to right, var(--accent) calc(var(--p, 0) * 100%), color-mix(in srgb, var(--ink) 35%, transparent) 0);
+}
 .eras a:last-child::after { display: none; }
 .eras a:has(~ [aria-current])::before, .eras a[aria-current]::before { background: var(--accent); }
+.eras a[aria-current]::after { height: 3px; }
 .eras a:has(~ [aria-current])::after { height: 3px; background: var(--accent); }
 .eras a[aria-current]::before { scale: 1.6; }
 .eras .name { font: 0.9rem/1.2 var(--face); text-transform: var(--case); }
@@ -241,9 +244,8 @@ html[data-era="early-islamic"] .eras { --ground: var(--early-islamic-ground); --
 html[data-era="crusader"] .eras { --ground: var(--crusader-ground); --ink: var(--crusader-ink); --accent: var(--crusader-red); --face: "Almendra SC", Georgia, serif; --band: url(../ornament/border/crusader-border.svg); }
 html[data-era="mamluk"] .eras { --ground: var(--mamluk-ground); --ink: var(--mamluk-ink); --accent: var(--mamluk-red); --face: "Aref Ruqaa", Georgia, serif; --band: url(../ornament/border/mamluk-border.svg); }
 html[data-era="ottoman"] .eras { --ground: var(--ottoman-ground); --ink: var(--ottoman-ink); --accent: var(--ottoman-turquoise); --face: Amiri, Georgia, serif; --band: url(../ornament/border/ottoman-border.svg); }
-html[data-era="strata"] .eras a::before { background: var(--accent); } /* the closing strata: no current stop, every era filled */
 
-/* Phones: six labels don't fit, so only the active era's shows (the others stay the links' names); without 3D, names only. */
+/* Phones: seven labels don't fit, so only the active era's shows (the others stay the links' names); without 3D, names only. */
 @media (max-width: 40rem) {
   .eras { padding-inline: 0.5rem; }
   .eras .dates, .story .eras a:not([aria-current]) .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

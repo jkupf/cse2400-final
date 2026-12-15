@@ -18,23 +18,30 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   const sinks = Object.fromEntries(eras.map(era => [era, { value: 1 }]));
   for (const era of eras) gsap.fromTo(sinks[era], { value: 1 }, { value: 0, ease: 'none', scrollTrigger: { trigger: '#' + era, start: 'top 70%', end: 'top top', scrub: 1 } });
 
-  // Each caption's progress bar runs across its chapter's time as the active one.
-  for (const el of chapters) {
-    const bar = el.querySelector('.progress');
-    if (bar) gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top center', end: 'bottom center', scrub: true } });
+  // The era timeline's stops (pill[j] is eras[j], then Today). While a chapter is the active one, the rule from its stop
+  // to the next fills with the scroll (--p, css/site.css), full as the next stop lights up. Ottoman's runs on through the
+  // strata to Today, full at the map's tilt's end, where the city as it stands has risen.
+  const pill = document.querySelectorAll('.eras a');
+  eras.forEach((era, j) => gsap.fromTo(pill[j], { '--p': 0 }, { '--p': 1, ease: 'none', scrollTrigger: {
+    trigger: '#' + era, start: 'top center', scrub: true,
+    ...(j === eras.length - 1 ? { endTrigger: '#map', end: 'bottom bottom' } : { end: 'bottom center' }) } }));
+  // The current stop: the active chapter's era, Ottoman through the strata, Today once the city as it stands is up.
+  function mark() {
+    const k = modern.on ? eras.length : Math.min(story.active, eras.length) - 1;
+    pill.forEach((a, j) => j === k ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
   }
 
   // In-page links (the timeline, the header's, the fragment dialog's): Lenis glides to the target, so a chapter's top
   // lands on its camera stop. Its own anchors option would leave the browser's jump in place, since it never calls
   // preventDefault. Focus moves to the target's heading, so Tab and screen readers carry on from there.
-  const pill = document.querySelectorAll('.eras a');
   document.addEventListener('click', e => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window stays the browser's
     const a = e.target.closest('a[href^="#"]'), to = a && document.getElementById(a.hash.slice(1));
     if (!to || document.documentElement.classList.contains('no-3d')) return; // a late boot error: the browser's jump
     e.preventDefault();
     if (a.closest('dialog')) { a.closest('dialog').close(); lenis.start(); } // the dialog stopped Lenis; its toggle event restarts it too late
-    lenis.scrollTo(to);
+    // The timeline's Today lands where it lights up: #map's end, the city as it stands risen
+    lenis.scrollTo(to.id === 'map' && a.closest('.eras') ? scrollY + to.getBoundingClientRect().bottom - innerHeight : to);
     const h = to.querySelector('h2, h3') ?? to;
     if (!h.matches('a, button, input, [tabindex]')) h.tabIndex = -1;
     h.focus({ preventScroll: true });
@@ -50,7 +57,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     story.active = i;
     document.documentElement.dataset.era = stops[i].id;
     chapters.forEach((el, j) => el.classList.toggle('active', j === i));
-    pill.forEach((a, j) => j + 1 === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
+    mark();
     paint();
   }
   function paint() {
@@ -149,7 +156,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     // The city as it stands: past halfway through its rise, the landmarks take their 'today' state, the trees swap and
     // every era turns to limestone.
     const on = modern.rise.value > 0.5;
-    if (on !== modern.on) { modern.on = on; modern.flip(on); paint(); document.documentElement.toggleAttribute('data-today', on); } // sound.js plays today's track
+    if (on !== modern.on) { modern.on = on; modern.flip(on); paint(); mark(); document.documentElement.toggleAttribute('data-today', on); } // sound.js plays today's track
     modern.show(modern.rise.value > 0); // squashed under the ground, the modern city isn't drawn at all (nor hit by the map's rays)
     // Landmarks arrive after the first frame, so their sink and era state are applied here rather than once.
     // In the strata each shows its own era's state in its own layer (modules know the era ids and 'today', not 'strata':
