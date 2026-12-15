@@ -1,5 +1,5 @@
 // The map (3D only): after the strata, scrolling through #map tilts the camera into an isometric view of the whole Old City,
-// and "Explore the map" hands it to the visitor on an orthographic camera with MapControls: pan, zoom and turn, era toggles,
+// and reaching its end hands it to the visitor on an orthographic camera with MapControls: pan, zoom and turn, era toggles,
 // a tooltip on hover and the detail panel (js/sites.js) on click. "Back to the story" (or Escape) glides back and lets the
 // page scroll again. The toggles go through story.shown, which story.js's tick multiplies into each era's rise.
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ const dir = new THREE.Vector3(Math.cos(ELEV) * Math.sin(BEARING), Math.sin(ELEV)
 
 export function initMap({ renderer, camera, scene, groups, landmarks, terrain, story, lenis, sun, rows }) {
   const html = document.documentElement, canvas = renderer.domElement;
-  const ui = document.querySelector('.map-ui'), tip = document.querySelector('.tip'), explore = document.getElementById('explore');
+  const ui = document.querySelector('.map-ui'), tip = document.querySelector('.tip');
   const toggles = [...ui.querySelectorAll('input')];
   const sitesBox = document.querySelector('.sites-box'), list = sitesBox.querySelector('.sites');
   sitesBox.open = false; // over the scene the list waits behind its summary; the plain page shows it
@@ -39,7 +39,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   const map = { t: 0, camera, active: false };
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 10000);
   const controls = new MapControls(ortho, canvas);
-  Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.12, zoomToCursor: true, minPolarAngle: Math.PI / 2 - ELEV, maxPolarAngle: Math.PI / 2 - ELEV });
+  Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.12, zoomToCursor: true, keyPanSpeed: 40, keyRotateSpeed: 6, minPolarAngle: Math.PI / 2 - ELEV, maxPolarAngle: Math.PI / 2 - ELEV });
   controls.listenToKeyEvents(window); // arrows pan (Shift turns) in the map; while disabled, in the story, the controls ignore them
 
   // The story's own values, eased toward the map's by map.t.
@@ -64,7 +64,8 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
 
   // Scrolling through #map tilts the camera from the strata's split view to the iso one, as the layers settle (story.js).
   const tilt = gsap.fromTo(map, { t: 0 }, { t: 1, ease: 'none', scrollTrigger: { trigger: '#map', start: 'top bottom', end: 'bottom bottom', scrub: 1 } }).scrollTrigger;
-  const iso = new THREE.Vector3();
+  const iso = new THREE.Vector3(), flat = new THREE.Matrix4();
+  let bent = false;
   // Near and far hug the ground in view, so the sun's two shadow cascades (split between them) cover it all and nothing else.
   const span = halfH => [dist - halfH * DEPTH - RELIEF, dist + halfH * DEPTH + RELIEF];
   function pose(pos, at) {
@@ -72,7 +73,18 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     if (e > 0) { pos.lerp(iso.copy(dir).multiplyScalar(dist).add(TARGET), e); at.lerp(TARGET, e); }
     const [near, far] = span(h0);
     const fov = FOV0 + (FOV - FOV0) * e, n = NEAR0 + (Math.max(near, NEAR0) - NEAR0) * e;
-    if (camera.fov !== fov || camera.near !== n) { camera.fov = fov; camera.near = n; camera.updateProjectionMatrix(); }
+    // The tilt's last stretch flattens the perspective into the map's own orthographic projection (the target plane holds
+    // still), so the map takes over on the very same image. Rebuilt each frame while it lasts: a resize would undo it.
+    const w = THREE.MathUtils.smoothstep(e, 0.7, 1);
+    if (camera.fov !== fov || camera.near !== n || w > 0 || bent) {
+      camera.fov = fov; camera.near = n; camera.updateProjectionMatrix();
+      bent = w > 0;
+      if (bent) {
+        const m = camera.projectionMatrix.elements, o = flat.makeOrthographic(-aspect * h0, aspect * h0, h0, -h0, n, camera.far).elements;
+        for (let i = 0; i < 16; i++) m[i] += (o[i] - m[i]) * w;
+        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      }
+    }
     scene.fog.density = FOG0 + (fog - FOG0) * e;
     if (!map.active) sun.shadow.camera.far = SHADOW0 + (Math.max(far, SHADOW0) - SHADOW0) * e;
   }
@@ -214,7 +226,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
   new MutationObserver(() => { if (!panelOpen()) light(hover); }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
 
   // The site list: picking one glides the view to it and outlines it too (sites.js opens the panel). Picked from the story,
-  // it enters the map first (start(), as Explore does), and enter() glides to it.
+  // it enters the map first (start(), scrolling to the tilt's end), and enter() glides to it.
   let queued = null;
   document.querySelector('.sites').addEventListener('click', e => {
     const row = all[e.target.closest('button')?.dataset.row];
@@ -260,18 +272,29 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     if (!input.checked) light(null); // its building may be sinking
   });
 
-  // Enter once the tilt has finished: the button first scrolls to its end (from above or, with the fragments below the map,
-  // from below), and the map opens when the scrubbed tilt catches up there. The orthographic camera takes
-  // over at the perspective's framing (its distance too, so the haze doesn't jump).
+  // Enter once the tilt has finished: the scroll reaches its end (a list pick from the story scrolls there, from above or
+  // below), and the map opens when the scrubbed tilt catches up. The orthographic camera takes over at the perspective's
+  // framing (its distance too, so the haze doesn't jump), which pose() has flattened to the same projection by then.
   // Phones see the whole city here, a few calls over their 100-call budget (101, 102 with a highlight), so the later city's
   // roof tanks, solar panels and window recesses, under a pixel from this far, aren't drawn in the tilt or the map (98, 99).
   const fine = matchMedia('(pointer: coarse)').matches ? groups.later.children.filter(o => ['tank', 'panel', 'window'].includes(o.name)) : [];
   let pending = false;
   const start = () => lenis.scrollTo(tilt.end, { onComplete: () => { pending = true; } });
-  explore.addEventListener('click', () => { queued = null; start(); }); // a list pick whose scroll was interrupted doesn't ride along
-  lenis.on('scroll', () => { if (pending && Math.abs(lenis.scroll - tilt.end) > 2) pending = false, queued = null; }); // scrolled away before the tilt caught up: no map after all
+  // Scrolling down to the tilt's end opens the map by itself: the page holds there (Lenis stopped) until the tilt catches up.
+  // Armed only once the scroll has been a little above the end, so leaving the map there and scrolling on reaches the
+  // sections below, and a reload restored among them stays put. Header links to those sections pass straight through.
+  let armed = false;
+  lenis.on('scroll', () => {
+    if (lenis.scroll < tilt.end - 40) armed = true;
+    else if (armed && lenis.scroll >= tilt.end - 1) {
+      armed = false; // disarmed by a jump through too, or the next scroll down there would pull the page back up
+      if (!lenis.userData.to?.classList.contains('more')) { lenis.scrollTo(tilt.end, { immediate: true, force: true }); lenis.stop(); pending = true; }
+    }
+    if (pending && !lenis.isStopped && Math.abs(lenis.scroll - tilt.end) > 2) pending = false, queued = null; // a list pick's scroll, interrupted: no map after all
+  });
   function enter() {
     pending = false;
+    lenis.scrollTo(tilt.end, { immediate: true, force: true }); // a native touch fling may have carried on past the stop
     ortho.position.copy(dir).multiplyScalar(dist).add(TARGET);
     ortho.zoom = HB / h0;
     ortho.updateProjectionMatrix();
@@ -306,7 +329,9 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
       html.classList.remove('map');
       ui.hidden = true;
       lenis.start();
-      explore.focus();
+      const h = document.getElementById('map-title');
+      h.tabIndex = -1;
+      h.focus();
     } });
   }
   document.getElementById('back').addEventListener('click', exit);

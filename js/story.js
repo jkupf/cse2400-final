@@ -41,7 +41,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     e.preventDefault();
     if (a.closest('dialog')) { a.closest('dialog').close(); lenis.start(); } // the dialog stopped Lenis; its toggle event restarts it too late
     // The timeline's Today lands where it lights up: #map's end, the city as it stands risen
-    lenis.scrollTo(to.id === 'map' && a.closest('.eras') ? scrollY + to.getBoundingClientRect().bottom - innerHeight : to);
+    lenis.scrollTo(to.id === 'map' && a.closest('.eras') ? scrollY + to.getBoundingClientRect().bottom - innerHeight : to, { userData: { to } }); // map.js lets jumps to the sections below pass the map
     const h = to.querySelector('h2, h3') ?? to;
     if (!h.matches('a, button, input, [tabindex]')) h.tabIndex = -1;
     h.focus({ preventScroll: true });
@@ -91,7 +91,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
   // #map's tilt (300vh: the 200vh chapter, then #map's 150vh less a screen): the later city sinks (0–0.06), the layers
   // split as the camera climbs (0.06–0.33), hold, then settle as the map card comes up and the tilt begins (0.52–0.77).
   // The later city returns last (0.77–0.87), after the lost buildings have gone, so the two never draw together (the
-  // phone's budget), and all is back well before the tilt ends, where Explore opens the map unclipped.
+  // phone's budget), and all is back well before the tilt ends, where the map opens unclipped.
   const strata = story.strata = { split: 0, sink: 0, lost: 0 };
   gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#strata', start: 'top center', endTrigger: '#map', end: 'bottom bottom', scrub: 1 } })
     .fromTo(strata, { sink: 0 }, { sink: 1, duration: 0.06 }, 0)
@@ -99,7 +99,7 @@ export function initStory({ gsap, ScrollTrigger, THREE, lenis, renderer, camera,
     .fromTo(strata, { split: 1 }, { split: 0, duration: 0.25, ease: 'power1.inOut', immediateRender: false }, 0.52)
     .fromTo(strata, { sink: 1 }, { sink: 0, duration: 0.1, immediateRender: false }, 0.77)
     // Then the city as it stands rises through the tilt's last stretch (city.js loadModern, shading.js `today`), so
-    // Explore, which waits for the tilt's end, always opens the map on it; scrolling back up takes it away again.
+    // the map, which opens at the tilt's end, always opens on it; scrolling back up takes it away again.
     .fromTo(modern.rise, { value: 0 }, { value: 1, duration: 0.12, immediateRender: false }, 0.88)
     .set({}, {}, 1); // the timeline's length, so its fractions are of the whole scroll
   const narrow = matchMedia('(max-width: 40rem)'), phone = matchMedia('(pointer: coarse)').matches;

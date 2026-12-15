@@ -279,7 +279,7 @@ html.no-3d .card { max-width: 40rem; }
 html.no-3d .fragments { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); }
 html.no-3d .fragments button { width: auto; }
 
-/* The map: after the strata, #map's card stays while the camera tilts into the isometric view; "Explore the map" hands the
+/* The map: after the strata, #map's card stays while the camera tilts into the isometric view; reaching its end hands the
    view over (js/map.js). In the map, the story is hidden (and out of Tab's reach), the card becomes the landmark list,
    the toggles sit where the era timeline was, and the detail panel opens at the right. Without 3D it is the list alone. */
 #map { min-height: 150vh; padding: 2rem 1.5rem; }
@@ -287,8 +287,7 @@ html.no-3d .fragments button { width: auto; }
 #map .card { box-sizing: border-box; max-height: calc(100vh - 9.5rem); max-height: calc(100svh - 9.5rem); overflow: auto; } /* clear of the era timeline */
 html.no-3d #map { min-height: auto; }
 html.no-3d #map .card { max-height: none; }
-html.no-3d .explore { display: none; }
-.explore button, .map-ui button, #site .close, #fragment button {
+.map-ui button, #site .close, #fragment button {
   padding: 0.4rem 0.9rem; font: inherit; font-size: 0.9rem; color: inherit; cursor: pointer;
   background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.5);
 }
