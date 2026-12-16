@@ -1,5 +1,6 @@
 // The header's sound switch: one 30-second iTunes preview per era (data/sound.json), looped, crossfading as the story moves on.
-// Off by default. Nothing is fetched and no AudioContext exists until the first click, the user gesture that lets it play.
+// On by default, but browsers let sound start only from a user gesture: nothing is fetched and no AudioContext exists until the
+// reader's first click, tap or key press anywhere on the page, which starts it (a click on the switch itself turns it off instead).
 // No CDN imports here: this runs in the fallback too. A failure is logged, turns the switch back off and says so; it never adds no-3d.
 
 const LEVEL = 0.35, FADE = 2; // quiet, under the reading; seconds of crossfade
@@ -9,9 +10,9 @@ export function initSound() {
   const button = document.querySelector('header .sound');
   const now = document.querySelector('header .now'); // the playing track, linked to its store page as Apple's terms ask
   const status = document.querySelector('header .sound-status');
-  let on = false, ctx, eras, tracks, lookup, active = null, seen = 'opening';
+  let on = true, ctx, eras, tracks, lookup, active = null, seen = 'opening';
   const players = {}; // era → { audio, gain, timer }, made the first time that era plays
-  const pool = []; // audio elements made inside the first click, for iOS (see toggle)
+  const pool = []; // audio elements made inside the first gesture, for iOS (see start)
 
   // The era that plays: html[data-era] where story.js sets it (3D), else the chapter or section on the centre line (also 3D
   // before the story has booted). The opening looks at Herod's Western Wall, so it plays Herodian; the strata keeps Ottoman, the layer
@@ -86,10 +87,14 @@ export function initSound() {
       Object.values(players).forEach(p => fade(p, 0));
       return;
     }
+    start();
+  }
+
+  function start() {
     status.textContent = '';
-    ctx ??= new AudioContext(); // inside the click, so the context may start
+    ctx ??= new AudioContext(); // inside the gesture, so the context may start
     // iOS lets an element play later only if it was touched in a gesture, and play() comes after the lookup's await:
-    // so the seven elements (one per entry in data/sound.json) are made and loaded here, inside the click (as howler.js unlocks its pool).
+    // so the seven elements (one per entry in data/sound.json) are made and loaded here, inside the gesture (as howler.js unlocks its pool).
     if (!Object.keys(players).length && !pool.length) for (let i = 0; i < 7; i++) {
       const a = new Audio();
       a.crossOrigin = 'anonymous'; // before src, or Web Audio gets silence from the cross-origin preview
@@ -109,6 +114,16 @@ export function initSound() {
     lookup.then(t => { tracks = t; update(); }, fail);
   }
   button.addEventListener('click', toggle);
+
+  // The first gesture starts the sound that is on by default. A swipe's touchend or a scroll isn't a gesture the browser
+  // counts (navigator.userActivation says so where supported), so those keep waiting for one that is.
+  const gestures = ['pointerup', 'touchend', 'keydown'];
+  function unlock(e) {
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    gestures.forEach(g => removeEventListener(g, unlock, true));
+    if (on && !button.contains(e.target)) start();
+  }
+  gestures.forEach(g => addEventListener(g, unlock, true));
 
   // Silent in a hidden tab; back on return, only the era playing (anything mid-fade stays paused).
   document.addEventListener('visibilitychange', () => {

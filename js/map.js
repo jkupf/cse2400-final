@@ -1,6 +1,6 @@
 // The map (3D only): after the strata, scrolling through #map tilts the camera into an isometric view of the whole Old City,
 // and reaching its end hands it to the visitor on an orthographic camera with MapControls: pan, zoom and turn, era toggles,
-// a tooltip on hover and the detail panel (js/sites.js) on click. "Back to the story" (or Escape) glides back and lets the
+// a tooltip on hover and the detail panel (js/sites.js) on click. "Continue the story" (or Escape) glides back and lets the
 // page scroll again. The toggles go through story.shown, which story.js's tick multiplies into each era's rise.
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';

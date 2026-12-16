@@ -51,12 +51,12 @@
   <div class="hero-text">
     <h1><span>The Jerusalem</span> Palimpsest</h1>
     <p>A palimpsest is a page scraped clean and written over, where the older text still shows through.</p>
-    <nav class="pages" aria-label="Pages"><a href="#fragments">The fragments</a> <a href="#about">About</a></nav>
+    <nav class="pages" aria-label="Pages"><a href="#fragments">The Fragments</a> <a href="#about">About</a></nav>
   </div>
   <p class="photo-credit">Photo by <a href="https://unsplash.com/@raimondklavins?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Raimond Klavins</a> on <a href="https://unsplash.com/photos/dome-of-the-rock-in-jerusalem-030ZIU1Rook?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a></p>
   <span class="cue" aria-hidden="true">Scroll to enter the city</span>
   <div class="listen">
-    <button type="button" class="sound" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path class="waves" d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13.5 3.5a6.5 6.5 0 0 1 0 9"/><path class="mute" d="M11 6l4 4M15 6l-4 4"/></svg><span class="label">Sound</span></button>
+    <button type="button" class="sound" aria-pressed="true"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path class="waves" d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13.5 3.5a6.5 6.5 0 0 1 0 9"/><path class="mute" d="M11 6l4 4M15 6l-4 4"/></svg><span class="label">Sound</span></button>
     <a class="now" href="#music" target="_blank" rel="noopener" hidden></a>
     <span class="sound-status" role="status"></span>
   </div>
@@ -76,7 +76,7 @@
   <section class="chapter" id="opening" data-era="opening">
     <div class="card">
       <img class="still" src="assets/stills/opening-640.webp" srcset="assets/stills/opening-640.webp 640w, assets/stills/opening-1280.webp 1280w" sizes="(max-width: 40rem) 100vw, 43rem" width="1280" height="800" alt="Herod's western retaining wall of the Temple Mount seen from the street below it: its long courses of drafted ashlars, the Temple's sanctuary rising behind, and the arched causeway of Wilson's Arch on the right leading up to a gate in the wall." loading="lazy" decoding="async">
-      <p>The Old City of Jerusalem has been built over again and again. Scroll to move through six of its eras, from the Herodian temple platform to the Ottoman walls, and watch each layer of stone and ornament written over the last.</p>
+      <p>The Old City of Jerusalem has been built over again and again. Scroll through six of its eras, from the Herodian temple platform to the Ottoman walls, and watch each layer of stone and ornament written over the last.</p>
     </div>
   </section>
 
@@ -163,35 +163,68 @@
 </section>
 
 <section id="fragments" class="more" aria-labelledby="fragments-title">
-  <h2 id="fragments-title">The fragments</h2>
+  <h2 id="fragments-title">The Fragments</h2>
   <p>Objects made or found in and around Jerusalem, era by era, from four museum collections. Each record is fetched live from its museum's open API; follow any one back to its museum's page.</p>
   <p class="status" role="status">Asking the museums…</p>
-  <h3 class="h-herodian">Herodian, 37 BCE to 70 CE</h3>
-  <ul class="objects" data-era="herodian"></ul>
-  <h3 class="h-byzantine">Byzantine, 4th to 7th c.</h3>
-  <ul class="objects" data-era="byzantine"></ul>
-  <h3 class="h-early-islamic">Early Islamic, 7th to 11th c.</h3>
-  <ul class="objects" data-era="early-islamic"></ul>
-  <h3 class="h-crusader">Crusader, 1099 to 1187</h3>
-  <ul class="objects" data-era="crusader"></ul>
-  <h3 class="h-mamluk">Mamluk, 13th to 16th c.</h3>
-  <ul class="objects" data-era="mamluk"></ul>
-  <h3 class="h-ottoman">Ottoman, 1517 to 1917</h3>
-  <ul class="objects" data-era="ottoman"></ul>
+  <nav class="rooms" aria-label="Galleries">
+    <a href="#room-herodian"><span>I</span> Herodian</a>
+    <a href="#room-byzantine"><span>II</span> Byzantine</a>
+    <a href="#room-early-islamic"><span>III</span> Early Islamic</a>
+    <a href="#room-crusader"><span>IV</span> Crusader</a>
+    <a href="#room-mamluk"><span>V</span> Mamluk</a>
+    <a href="#room-ottoman"><span>VI</span> Ottoman</a>
+  </nav>
+  <section class="room" id="room-herodian" data-era="herodian" aria-labelledby="room-herodian-title">
+    <p class="gallery">Gallery I</p>
+    <h3 class="h-herodian" id="room-herodian-title">Herodian</h3>
+    <p class="span">37 BCE to 70 CE</p>
+    <ul class="objects"></ul>
+  </section>
+  <section class="room" id="room-byzantine" data-era="byzantine" aria-labelledby="room-byzantine-title">
+    <p class="gallery">Gallery II</p>
+    <h3 class="h-byzantine" id="room-byzantine-title">Byzantine</h3>
+    <p class="span">4th to 7th c.</p>
+    <ul class="objects"></ul>
+  </section>
+  <section class="room" id="room-early-islamic" data-era="early-islamic" aria-labelledby="room-early-islamic-title">
+    <p class="gallery">Gallery III</p>
+    <h3 class="h-early-islamic" id="room-early-islamic-title">Early Islamic</h3>
+    <p class="span">7th to 11th c.</p>
+    <ul class="objects"></ul>
+  </section>
+  <section class="room" id="room-crusader" data-era="crusader" aria-labelledby="room-crusader-title">
+    <p class="gallery">Gallery IV</p>
+    <h3 class="h-crusader" id="room-crusader-title">Crusader</h3>
+    <p class="span">1099 to 1187</p>
+    <ul class="objects"></ul>
+  </section>
+  <section class="room" id="room-mamluk" data-era="mamluk" aria-labelledby="room-mamluk-title">
+    <p class="gallery">Gallery V</p>
+    <h3 class="h-mamluk" id="room-mamluk-title">Mamluk</h3>
+    <p class="span">13th to 16th c.</p>
+    <ul class="objects"></ul>
+  </section>
+  <section class="room" id="room-ottoman" data-era="ottoman" aria-labelledby="room-ottoman-title">
+    <p class="gallery">Gallery VI</p>
+    <h3 class="h-ottoman" id="room-ottoman-title">Ottoman</h3>
+    <p class="span">1517 to 1917</p>
+    <ul class="objects"></ul>
+  </section>
 </section>
 
 <section id="about" class="more" aria-labelledby="about-title">
   <h2 id="about-title">About</h2>
-  <p>Palimpsest is an era by era tour through the Old City of Jerusalem.</p>
-    <section aria-labelledby="process">
+  <p class="lead">Palimpsest is an era by era tour through the Old City of Jerusalem.</p>
+    <section aria-labelledby="process" class="process">
       <h3 id="process">Process</h3>
       <p>The 3D map of the city was built on real-life data. The street plan and about 7,400 building footprints come from OpenStreetMap, and the terrain comes from an elevation model, each fetched once by a small Python script and shipped as a static file. Notable buildings and landmarks are modelled after published plans and measurements: Herod's platform and Temple (Leen Ritmeyer's reconstruction, one of several), Constantine's Holy Sepulchre, the Dome of the Rock, the Crusader churches, the Mamluk portals, Suleiman's walls. Where exact measurements, couldn't be derived from sources, estimates were used.</p>
       <p>Each era's border, corner, texture and vignette is generated by a Python script that traces a photographed artefact or building (credited below), drawn as a height map and lit by an SVG filter. The museum objects on each chapter, and in <a href="#fragments">the fragments above</a>, are fetched live from four collections whenever the page loads.</p>
       <p>Jerusalem's history is contested, so the text keeps to architecture and craft and gives each community's buildings the same care.</p>
     </section>
 
+    <div class="colophon">
     <section aria-labelledby="museums">
-      <h3 id="museums">Museum collections</h3>
+      <h3 id="museums">Museum Collections</h3>
       <ul class="credits">
         <li><a href="https://metmuseum.github.io/">The Metropolitan Museum of Art Collection API</a>: object records and images, public domain (Open Access).</li>
         <li><a href="https://api.artic.edu/docs/">Art Institute of Chicago API</a>: object records, CC0. Its images are served from this site, and a saved copy of its records stands in when the API is unreachable.</li>
@@ -201,7 +234,7 @@
     </section>
 
     <section aria-labelledby="city">
-      <h3 id="city">The city</h3>
+      <h3 id="city">The City</h3>
       <ul class="credits">
         <li>Streets, walls and building footprints: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, under the Open Database License, fetched once through the <a href="https://overpass-api.de/">Overpass API</a>.</li>
         <li>Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> on the Registry of Open Data on AWS (Mapzen and its sources, including SRTM).</li>
@@ -232,7 +265,7 @@
 
     <section aria-labelledby="music">
       <h3 id="music">Music</h3>
-      <p>The Sound switch at the top of the page plays a 30-second preview for each era, looped, from the <a href="https://performance-partners.apple.com/search-api">iTunes Search API</a>, courtesy of Apple. Every piece is instrumental, so no community is given a voice the others lack. The eras' pieces evoke them rather than record their own music; once the city as it stands rises, a modern song of Jerusalem takes over.</p>
+      <p>The Sound switch at the top of the page plays a 30-second preview for each era, looped, from the <a href="https://performance-partners.apple.com/search-api">iTunes Search API</a>, courtesy of Apple. Every piece is instrumental.</p>
       <ul class="credits">
         <li>Herodian: <a href="https://music.apple.com/us/album/the-temple-of-jerusalem-composition-for-replica/438558025?i=438558054&amp;uo=4">The Temple of Jerusalem</a>, Michael Levy, from <i>Ancient Landscapes</i>. A modern composition by Michael Levy for a replica ancient lyre, built on a traditional Jewish sacred melody: no music of the Second Temple survives, so this evokes the period rather than reconstructs it.</li>
         <li>Byzantine: <a href="https://music.apple.com/us/album/kratima-is-tin-isodon-anonimou-kratema-at-the-entrance/290705272?i=290705332&amp;uo=4">Kratima “Is Tin Isodon”</a>, Petros Tabouris, from <i>Thyraden: Post-Byzantine Secular Music (13th to 17th Century)</i>. A kratima, a wordless piece from the Byzantine musical tradition here played instrumentally by Petros Tabouris: the melody is dated to the 13th century, some six centuries after Byzantine Jerusalem.</li>
@@ -345,6 +378,7 @@
           <li><a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_Jerusalem_from_the_southwest_LOC_matpc.13643.jpg">Aerial view from the south-west, 1930s</a>, American Colony Photo Department, Matson Collection, public domain.</li>
         </ul>
     </section>
+    </div>
 </section>
 
 <div class="map-ui" hidden>
@@ -359,7 +393,7 @@
     <label class="later"><input type="checkbox" value="later" checked> <span class="name">The city today</span></label>
   </fieldset>
   <p class="hint">Arrow keys pan, Shift and arrows turn.</p>
-  <button type="button" id="back">Back to the story</button>
+  <button type="button" id="back">Continue the story</button>
 </div>
 <div class="tip" aria-hidden="true" hidden></div>
 <div class="mark" aria-hidden="true" hidden></div>

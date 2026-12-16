@@ -84,13 +84,16 @@ export async function loadFragments() {
     document.querySelector(`#${era} .fragments`).append(li);
 
     const card = document.createElement('li');
-    card.innerHTML = '<figure><img loading="lazy" alt=""><figcaption><h4></h4><p class="meta"></p><p class="credit"></p><p><a target="_blank" rel="noopener">See it at the museum</a></p></figcaption></figure>';
+    // A wall label under the object; the object itself opens the dialog, as the chapter's list does.
+    card.innerHTML = '<figure><button type="button" class="hang"><img loading="lazy" alt=""></button><figcaption><h4></h4><p class="date"></p><p class="medium"></p><p class="credit"></p><a target="_blank" rel="noopener">See it at the museum</a></figcaption></figure>';
     Object.assign(card.querySelector('img'), { src: f.image, alt: f.title });
+    card.querySelector('.hang').addEventListener('click', () => show(f));
     card.querySelector('h4').textContent = f.title;
-    card.querySelector('.meta').textContent = [f.date, f.medium].filter(Boolean).join(' · ');
+    card.querySelector('.date').textContent = f.date;
+    card.querySelector('.medium').textContent = f.medium;
     card.querySelector('.credit').textContent = f.credit;
     card.querySelector('a').href = f.url;
-    document.querySelector(`.objects[data-era="${era}"]`).append(card);
+    document.querySelector(`.room[data-era="${era}"] .objects`).append(card);
   });
   const failed = results.filter(r => r.status === 'rejected').length;
   status.textContent = `${results.length - failed} objects, fetched live from the Met, the Art Institute of Chicago, the Cleveland Museum of Art and the V&A.`
@@ -99,3 +102,8 @@ export async function loadFragments() {
 
 // The dialog's "All the fragments": close it first, or its backdrop stays over the page it jumps to.
 document.querySelector('#fragment .all').addEventListener('click', () => document.getElementById('fragment').close());
+
+// The room index marks the room that holds the middle of the screen.
+const here = new IntersectionObserver(entries => entries.forEach(e =>
+  document.querySelector(`.rooms a[href="#${e.target.id}"]`).classList.toggle('here', e.isIntersecting)), { rootMargin: '-50% 0px' });
+document.querySelectorAll('.room').forEach(r => here.observe(r));
