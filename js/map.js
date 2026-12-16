@@ -31,10 +31,27 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     sitesBox.open = true;
     const to = open ? list.scrollHeight : 0;
     drop = list.animate({ height: [`${from}px`, `${to}px`], opacity: [fade, +open], overflow: ['hidden', 'hidden'] },
-      { duration: 350, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+      { duration: 550, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     drop.open = open;
+    sitesBox.classList.toggle('dropped', open);
     drop.onfinish = () => { sitesBox.open = open; drop = null; };
   });
+  // The card's handover between the story and the map: measure, switch html.map, measure, then tween from the old box to
+  // the new (FLIP), the title and text folding away; read before cancelling, so an interrupted run reverses from where it is.
+  const card = sitesBox.parentElement, intro = [...card.children].filter(el => el !== sitesBox);
+  const EASE = { duration: 550, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
+  let docking = [];
+  const fold = (el, h) => { const s = getComputedStyle(el); return { height: `${h}px`, marginTop: s.marginTop, marginBottom: s.marginBottom, opacity: s.opacity }; };
+  function dock(on) {
+    const a = card.getBoundingClientRect(), from = intro.map(el => fold(el, el.offsetHeight));
+    for (const x of docking) x.cancel();
+    html.classList.toggle('map', on);
+    const b = card.getBoundingClientRect(), to = intro.map(el => fold(el, on ? 0 : el.scrollHeight));
+    docking = [
+      card.animate({ translate: [`${a.left - b.left}px ${a.top - b.top}px`, '0 0'], width: [`${a.width}px`, `${b.width}px`], height: [`${a.height}px`, `${b.height}px`], overflow: ['hidden', 'hidden'] }, EASE),
+      ...intro.map((el, i) => el.animate([{ ...from[i], overflow: 'hidden', visibility: 'visible' }, { ...to[i], overflow: 'hidden', visibility: 'visible' }], EASE)),
+    ];
+  }
 
   const map = { t: 0, camera, active: false };
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 10000);
@@ -303,8 +320,9 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
     Object.assign(map, { active: true, camera: ortho });
     controls.enabled = true;
     lenis.stop();
-    html.classList.add('map');
+    dock(true);
     ui.hidden = false;
+    ui.animate({ translate: ['0 100%', '0 0'], opacity: [0, 1] }, EASE);
     if (queued) { go(queued); queued = null; }
     if (!panelOpen()) toggles[0].focus(); // else focus stays in the panel a list pick opened
   }
@@ -326,7 +344,7 @@ export function initMap({ renderer, camera, scene, groups, landmarks, terrain, s
       ortho.lookAt(controls.target);
     }, onComplete() {
       Object.assign(map, { active: false, camera });
-      html.classList.remove('map');
+      dock(false);
       ui.hidden = true;
       lenis.start();
       const h = document.getElementById('map-title');

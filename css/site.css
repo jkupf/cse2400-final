@@ -291,7 +291,15 @@ html.no-3d #map .card { max-height: none; }
   padding: 0.4rem 0.9rem; font: inherit; font-size: 0.9rem; color: inherit; cursor: pointer;
   background: rgb(233 225 208 / 0.95); border: 1px solid rgb(59 51 38 / 0.5);
 }
-.sites-box summary { cursor: pointer; }
+/* The summary's own chevron, turning with the drop (js/map.js sets .dropped as the click starts it; the plain page goes by [open]). */
+.sites-box summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; list-style: none; cursor: pointer; font-size: 1.05rem; }
+.sites-box summary::-webkit-details-marker { display: none; }
+.sites-box summary::after {
+  content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin-right: 0.2rem; translate: 0 -25%;
+  border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 0.55s cubic-bezier(0.4, 0, 0.2, 1), translate 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+}
+:is(.sites-box.dropped, html.no-3d .sites-box[open]) summary::after { rotate: 225deg; translate: 0 25%; }
+.sites-box summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .sites h3 { margin: 1rem 0 0.25rem; font-size: 1.05rem; }
 .sites ul { margin: 0; padding: 0; list-style: none; }
 .sites button { padding: 0.15rem 0; font: inherit; font-size: 0.9rem; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: rgb(59 51 38 / 0.35); }
@@ -300,8 +308,8 @@ html.no-3d #map .card { max-height: none; }
 html.map { overflow: hidden; }
 html.map :is(header, main, .more, .eras) { visibility: hidden; }
 html.map #map { pointer-events: none; }
-html.map #map .card { position: fixed; top: 1rem; left: 1rem; max-width: 18rem; max-height: calc(100vh - 9rem); max-height: calc(100svh - 9rem); padding: 1rem 1.25rem; pointer-events: auto; }
-html.map #map .card > :not(.sites-box) { display: none; }
+html.map #map .card { position: fixed; top: 1rem; left: 1rem; width: 18rem; max-width: none; /* a set width, so folding the list moves only its height */ max-height: calc(100vh - 9rem); max-height: calc(100svh - 9rem); padding: 1rem 1.25rem; pointer-events: auto; }
+html.map #map .card > :not(.sites-box) { height: 0; margin-block: 0; opacity: 0; overflow: hidden; visibility: hidden; } /* folded, not removed, so js/map.js dock() can tween it */
 
 .map-ui {
   position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.5rem;
@@ -335,7 +343,7 @@ html.map #map .card > :not(.sites-box) { display: none; }
 #site a { color: inherit; }
 #site .photo { width: 100%; height: auto; }
 @media (max-width: 40rem) {
-  html.map #map .card { top: 4rem; right: 1rem; max-width: none; max-height: calc(100vh - 15rem); max-height: calc(100svh - 15rem); } /* under the sound switch, over the toggles */
+  html.map #map .card { top: 4rem; right: 1rem; width: auto; max-height: calc(100vh - 15rem); max-height: calc(100svh - 15rem); } /* under the sound switch, over the toggles */
   #site { max-height: calc(100vh - 15rem); max-height: calc(100svh - 15rem); background: #e9e1d0; }
   html.map:has(#site:not([hidden])) #map .card { visibility: hidden; } /* one panel at a time: the landmark over the list that opened it */
   .toggles legend { float: none; width: 100%; text-align: center; }
